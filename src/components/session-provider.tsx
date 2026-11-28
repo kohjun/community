@@ -17,9 +17,11 @@ export interface SessionView {
   available: boolean;
   authenticated: boolean;
   nickname: string | null;
+  analyticsId?: string | null;
   mode?: string;
   role?: string | null;
   restricted?: boolean;
+  analyticsExcluded?: boolean;
 }
 interface SessionState {
   session: SessionView | null;

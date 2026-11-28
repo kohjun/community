@@ -9,11 +9,14 @@ import {
   Heart,
   MapPin,
   MessageCircle,
+  Thermometer,
   UsersRound,
 } from "lucide-react";
 import type { CommunityPost } from "@/domain/community";
 import type { CrewPage, CrewSummary } from "@/domain/crew";
 import type { LibraryPage } from "@/domain/library";
+import { loginHref } from "@/domain/login-return";
+import { PLAYER_ROLE_LABELS, type PlayerCard, type PlayerDirectoryView } from "@/domain/player";
 import { CATEGORIES } from "@/domain/categories";
 import { GAME_CATALOG } from "@/domain/game-catalog";
 import { postPath } from "@/domain/post-sharing";
@@ -26,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { GameCover } from "./game-cover";
 import { RecruitTrack } from "./home-stage";
 
+const HOME_SECTION_LIMIT = 8;
 const categoryName = (slug: string) => CATEGORIES.find((c) => c.slug === slug)?.name ?? "";
 
 function Section({
@@ -33,33 +37,40 @@ function Section({
   title,
   description,
   action,
+  tinted = false,
   children,
 }: {
   id: string;
   title: string;
   description: string;
   action: ReactNode;
+  tinted?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="sl-section" aria-labelledby={id}>
-      <header className="sl-section__head">
-        <div>
-          <h2 id={id}>{title}</h2>
-          <p>{description}</p>
-        </div>
-        <div className="sl-section__actions">{action}</div>
-      </header>
-      {children}
+    <section
+      className={cn("sl-section-band", tinted && "sl-section-band--tinted")}
+      aria-labelledby={id}
+    >
+      <div className="sl-section">
+        <header className="sl-section__head">
+          <div>
+            <h2 id={id}>{title}</h2>
+            <p>{description}</p>
+          </div>
+          <div className="sl-section__actions">{action}</div>
+        </header>
+        {children}
+      </div>
     </section>
   );
 }
 
 function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link className="sl-text-link" href={href}>
+    <Link className="sl-pill-link" href={href}>
       {children}
-      <ArrowRight size={15} aria-hidden="true" />
+      <ArrowRight size={14} aria-hidden="true" />
     </Link>
   );
 }
@@ -67,21 +78,24 @@ function MoreLink({ href, children }: { href: string; children: ReactNode }) {
 function StoriesSection({
   posts,
   onOpen,
+  tinted = false,
 }: {
   posts: CommunityPost[];
   onOpen: (post: CommunityPost) => void;
+  tinted?: boolean;
 }) {
   const readPosts = useReadPosts();
   return (
     <Section
       id="sl-section-stories"
-      title="요즘 다들 이 얘기해요"
-      description="반응이 몰린 후기와 질문, 투표를 모았어요."
-      action={<MoreLink href="/stories?sort=popular">이야기 더 보기</MoreLink>}
+      title="지금 인기 있는 이야기"
+      description="반응이 모인 모임 후기와 예능 이야기를 한눈에 살펴보세요."
+      tinted={tinted}
+      action={<MoreLink href="/stories?sort=popular">이야기 전체 보기</MoreLink>}
     >
       {posts.length ? (
         <div className="sl-section__grid">
-          {posts.slice(0, 4).map((post, index) => (
+          {posts.slice(0, HOME_SECTION_LIMIT).map((post, index) => (
             <a
               key={post.id}
               className="sl-story-card"
@@ -123,7 +137,6 @@ function StoriesSection({
 }
 
 function RecruitSection({
-  audience,
   posts,
   onOpen,
   onSave,
@@ -131,8 +144,8 @@ function RecruitSection({
   busy,
   canWrite,
   onAll,
+  tinted = false,
 }: {
-  audience: Audience;
   posts: CommunityPost[];
   onOpen: (post: CommunityPost) => void;
   onSave: (id: string) => void;
@@ -140,32 +153,32 @@ function RecruitSection({
   busy: boolean;
   canWrite: boolean;
   onAll: () => void;
+  tinted?: boolean;
 }) {
+  const eventPosts = posts.filter((post) => post.meetupType !== "lightning");
+  const visible = (eventPosts.length ? eventPosts : posts).slice(0, HOME_SECTION_LIMIT);
   return (
     <Section
       id="sl-section-recruits"
-      title={audience === "host" ? "다른 호스트는 이렇게 모아요" : "마감 전에 잡아야 할 모임"}
-      description={
-        audience === "host"
-          ? "지금 모집 중인 모임의 일정·장소·참가비를 참고해보세요."
-          : "날짜와 장소, 참가비를 비교하고 바로 신청하세요."
-      }
+      title="이벤트·행사"
+      description="미션 레이스, 추리 게임, 예능 파티 등 예정된 행사를 한눈에 보고 바로 신청하세요."
+      tinted={tinted}
       action={
         <>
           <Link className="sl-chip-link" href="/discover/saved">
             <BellRing size={14} aria-hidden="true" />
             조건 저장·모집 알림
           </Link>
-          <button type="button" className="sl-text-link" onClick={onAll}>
-            전체 보기
-            <ArrowRight size={15} aria-hidden="true" />
+          <button type="button" className="sl-pill-link" onClick={onAll}>
+            전체 이벤트 보기
+            <ArrowRight size={14} aria-hidden="true" />
           </button>
         </>
       }
     >
-      {posts.length ? (
+      {visible.length ? (
         <RecruitTrack
-          posts={posts}
+          posts={visible}
           onOpen={onOpen}
           onSave={onSave}
           bookmarked={bookmarked}
@@ -174,24 +187,25 @@ function RecruitSection({
         />
       ) : (
         <p className="sl-section__empty">
-          지금은 모집 중인 모임이 없어요. 조건을 저장해두면 새 모임이 열릴 때 알려드려요.
+          지금은 모집 중인 이벤트·행사가 없어요. 조건을 저장해두면 새 행사가 열릴 때 알려드려요.
         </p>
       )}
     </Section>
   );
 }
 
-function GamesSection({ audience }: { audience: Audience }) {
+function GamesSection({ audience, tinted = false }: { audience: Audience; tinted?: boolean }) {
   const [saved, toggle] = useSavedGames();
   return (
     <Section
       id="sl-section-games"
-      title={audience === "host" ? "모임에 바로 꺼내 쓰는 웹게임" : "오늘 밤 한 판, 웹게임"}
-      description="링크 하나로 모이고, 설치나 가입 없이 휴대폰으로 함께해요."
-      action={<MoreLink href="/games">웹게임 전체</MoreLink>}
+      title={audience === "host" ? "모임에 바로 쓰는 웹게임" : "웹게임"}
+      description="링크 하나로 모이고, 설치나 가입 없이 휴대폰으로 바로 함께해요."
+      tinted={tinted}
+      action={<MoreLink href="/games">웹게임 전체 보기</MoreLink>}
     >
-      <div className="sl-section__track">
-        {GAME_CATALOG.map((game) => {
+      <div className="sl-section__grid">
+        {GAME_CATALOG.slice(0, HOME_SECTION_LIMIT).map((game) => {
           const isSaved = saved.includes(game.id);
           return (
             <div key={game.id} className="sl-game-card">
@@ -224,7 +238,8 @@ function GamesSection({ audience }: { audience: Audience }) {
   );
 }
 
-function CrewsSection({ audience }: { audience: Audience }) {
+/** Host home: partner crews for staffing and co-hosting. */
+function CrewsSection({ tinted = false }: { tinted?: boolean }) {
   const [crews, setCrews] = useState<CrewSummary[] | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -244,7 +259,7 @@ function CrewsSection({ audience }: { audience: Audience }) {
               Number(b.recruiting) - Number(a.recruiting) ||
               b.memberCount + b.eventCount - (a.memberCount + a.eventCount),
           );
-        setCrews(ranked.slice(0, 6));
+        setCrews(ranked.slice(0, HOME_SECTION_LIMIT));
       })
       .catch(() => {
         if (!controller.signal.aborted) setCrews([]);
@@ -254,20 +269,17 @@ function CrewsSection({ audience }: { audience: Audience }) {
   return (
     <Section
       id="sl-section-crews"
-      title={audience === "host" ? "같이 모임을 만들 크루" : "요즘 모이는 크루"}
-      description={
-        audience === "host"
-          ? "MC·스태프·기획 파트너를 찾는 크루와 함께 모임을 키워보세요."
-          : "취향이 맞는 사람들과 꾸준히 노는 팀을 찾아보세요."
-      }
-      action={<MoreLink href="/players?tab=crews">크루 전체</MoreLink>}
+      title="같이 모임을 만들 크루"
+      description="MC·스태프·기획 파트너를 찾는 크루와 함께 모임을 키워보세요."
+      tinted={tinted}
+      action={<MoreLink href="/players?tab=crews">크루 전체 보기</MoreLink>}
     >
       {crews === null ? (
         <p className="sl-section__empty" role="status">
           크루를 불러오고 있어요.
         </p>
       ) : crews.length ? (
-        <div className="sl-section__track">
+        <div className="sl-section__grid">
           {crews.map((crew) => (
             <Link key={crew.id} href={`/crews/${crew.id}`} className="sl-crew-card">
               <span className="sl-crew-card__avatar" aria-hidden="true">
@@ -303,7 +315,94 @@ function CrewsSection({ audience }: { audience: Audience }) {
   );
 }
 
-function TemplatesSection({ audience }: { audience: Audience }) {
+function PlayersSection({ signedIn, tinted = false }: { signedIn: boolean; tinted?: boolean }) {
+  const [players, setPlayers] = useState<PlayerCard[] | null>(null);
+  useEffect(() => {
+    // The directory is members-only, so visitors get a sign-in prompt instead of a request.
+    if (!signedIn) return;
+    const controller = new AbortController();
+    void appRequest<PlayerDirectoryView>("/api/players", "GET", undefined, controller.signal)
+      .then((page) => {
+        if (controller.signal.aborted) return;
+        // Players with a set role and verified attendance first: easier to judge at a glance.
+        const ranked = [...page.items].sort(
+          (a, b) =>
+            Number(!!b.preferredRole) - Number(!!a.preferredRole) ||
+            (b.careerVisible ? b.summary.attended : 0) - (a.careerVisible ? a.summary.attended : 0),
+        );
+        setPlayers(ranked.slice(0, HOME_SECTION_LIMIT));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPlayers([]);
+      });
+    return () => controller.abort();
+  }, [signedIn]);
+  return (
+    <Section
+      id="sl-section-players"
+      title="같이 놀 플레이어 찾기"
+      description="역할 성향과 매너 온도를 보고 나와 잘 맞는 플레이어를 찾아보세요."
+      tinted={tinted}
+      action={<MoreLink href="/players">플레이어 전체 보기</MoreLink>}
+    >
+      {!signedIn ? (
+        <div className="sl-player-card__login">
+          <strong>로그인하고 플레이어를 만나보세요</strong>
+          <span>플레이어의 성향과 공개한 참가 경험을 확인할 수 있어요.</span>
+          <Link className="sl-chip-link" href={loginHref("/players")}>
+            로그인하기
+          </Link>
+        </div>
+      ) : players === null ? (
+        <p className="sl-section__empty" role="status">
+          플레이어를 불러오고 있어요.
+        </p>
+      ) : players.length ? (
+        <div className="sl-section__grid">
+          {players.map((player) => (
+            <Link
+              key={player.publicId}
+              href={`/players/${player.publicId}`}
+              className="sl-crew-card sl-player-card"
+            >
+              <span className="sl-crew-card__avatar" aria-hidden="true">
+                {player.nickname.trim().slice(0, 1)}
+              </span>
+              <span className="sl-crew-card__top">
+                <span>
+                  {player.preferredRole ? PLAYER_ROLE_LABELS[player.preferredRole] : "성향 탐색 중"}
+                </span>
+              </span>
+              <strong>{player.nickname}</strong>
+              <span className="sl-crew-card__desc">{player.bio || "다음 게임에서 만나요."}</span>
+              <span className="sl-crew-card__stats">
+                <span>
+                  <Thermometer size={13} aria-hidden="true" />
+                  {player.summary.mannerTemperature.toFixed(1)}℃
+                </span>
+                {player.careerVisible && <span>참가 {player.summary.attended}회</span>}
+                {player.region && (
+                  <span>
+                    <MapPin size={13} aria-hidden="true" />
+                    {player.region}
+                  </span>
+                )}
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <p className="sl-section__empty">
+          아직 탐색을 공개한 플레이어가 없어요.{" "}
+          <Link href="/players">내 플레이어 프로필 공개하기</Link>
+        </p>
+      )}
+    </Section>
+  );
+}
+
+/** Host home: ready-to-run event templates. */
+function TemplatesSection({ tinted = false }: { tinted?: boolean }) {
   const [items, setItems] = useState<LibraryPage["items"] | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -317,7 +416,7 @@ function TemplatesSection({ audience }: { audience: Audience }) {
               (a, b) =>
                 b.recordedEvents - a.recordedEvents || b.recordedPlayers - a.recordedPlayers,
             )
-            .slice(0, 6),
+            .slice(0, HOME_SECTION_LIMIT),
         );
       })
       .catch(() => {
@@ -328,20 +427,17 @@ function TemplatesSection({ audience }: { audience: Audience }) {
   return (
     <Section
       id="sl-section-templates"
-      title={audience === "host" ? "그대로 열면 되는 이벤트 템플릿" : "이렇게 노는 모임도 있어요"}
-      description={
-        audience === "host"
-          ? "진행 순서와 준비물이 정리된 템플릿으로 기획 시간을 줄여보세요."
-          : "다른 호스트들이 실제로 운영한 이벤트 템플릿이에요."
-      }
-      action={<MoreLink href="/archive?kind=template">템플릿 전체</MoreLink>}
+      title="그대로 열면 되는 이벤트 템플릿"
+      description="진행 순서와 준비물이 정리된 템플릿으로 기획 시간을 줄여보세요."
+      tinted={tinted}
+      action={<MoreLink href="/archive?kind=template">템플릿 전체 보기</MoreLink>}
     >
       {items === null ? (
         <p className="sl-section__empty" role="status">
           템플릿을 불러오고 있어요.
         </p>
       ) : items.length ? (
-        <div className="sl-section__track">
+        <div className="sl-section__grid">
           {items.map((item) => (
             <Link key={item.id} href={`/archive/${item.id}`} className="sl-template-card">
               <span className="sl-template-card__top">
@@ -375,7 +471,10 @@ function TemplatesSection({ audience }: { audience: Audience }) {
   );
 }
 
-/** Home sections in reading order; hosts see planning material first. */
+/**
+ * Home sections in reading order. Participants find something to join and people to play with;
+ * hosts get planning material (templates, partner crews) and no recruitment browsing.
+ */
 export function HomeSections({
   audience,
   stories,
@@ -397,34 +496,28 @@ export function HomeSections({
   canWrite: boolean;
   onAllRecruits: () => void;
 }) {
-  const recruits = (
-    <RecruitSection
-      key="recruits"
-      audience={audience}
-      posts={recruitments}
-      onOpen={onOpen}
-      onSave={onSave}
-      bookmarked={bookmarked}
-      busy={busy}
-      canWrite={canWrite}
-      onAll={onAllRecruits}
-    />
-  );
   const sections =
     audience === "host"
       ? [
-          <TemplatesSection key="templates" audience={audience} />,
-          <CrewsSection key="crews" audience={audience} />,
-          recruits,
+          <TemplatesSection key="templates" />,
+          <CrewsSection key="crews" tinted />,
           <GamesSection key="games" audience={audience} />,
-          <StoriesSection key="stories" posts={stories} onOpen={onOpen} />,
+          <StoriesSection key="stories" posts={stories} onOpen={onOpen} tinted />,
         ]
       : [
-          <StoriesSection key="stories" posts={stories} onOpen={onOpen} />,
-          recruits,
+          <RecruitSection
+            key="recruits"
+            posts={recruitments}
+            onOpen={onOpen}
+            onSave={onSave}
+            bookmarked={bookmarked}
+            busy={busy}
+            canWrite={canWrite}
+            onAll={onAllRecruits}
+          />,
+          <StoriesSection key="stories" posts={stories} onOpen={onOpen} tinted />,
           <GamesSection key="games" audience={audience} />,
-          <CrewsSection key="crews" audience={audience} />,
-          <TemplatesSection key="templates" audience={audience} />,
+          <PlayersSection key="players" signedIn={canWrite} tinted />,
         ];
   return <div className="sl-sections">{sections}</div>;
 }

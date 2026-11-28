@@ -554,6 +554,90 @@
       "when": 1793542098231,
       "tag": "0078_toast_game",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1794231941611,
+      "tag": "0079_mind_temperature_game",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1794363228023,
+      "tag": "0080_crew_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1794363484709,
+      "tag": "0081_crew_chat_push",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1794654809862,
+      "tag": "0082_creative_web_games",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1794656477220,
+      "tag": "0083_game_media_cleanup",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1794657342057,
+      "tag": "0084_creative_game_results",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1795059089206,
+      "tag": "0085_lightning_room_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1795082320716,
+      "tag": "0086_general_post_category",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795190044352,
+      "tag": "0087_snap_pang_game",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795326183935,
+      "tag": "0088_confirmed_participant_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1795880000000,
+      "tag": "0089_mafia_game",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1795960000000,
+      "tag": "0090_clocktower_drop",
+      "breakpoints": true
     }
   ]
 }

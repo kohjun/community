@@ -28,12 +28,23 @@ import { PostDetailContent } from "./post-detail-content";
 import dynamic from "next/dynamic";
 import { HomeSections } from "./home-sections";
 import { CATEGORY_ICONS } from "./category-icons";
+import { CommunityCategoryMenu } from "./community-category-menu";
 import { useAudience } from "@/lib/audience";
 import { homeRecruitments } from "@/domain/home-discovery";
 import { HotStories } from "./home-stage";
 import { HomeHero } from "./home-hero";
+import { RecruitmentTypeDialog } from "./recruitment-type-dialog";
+import {
+  EVENT_COMPOSE_HREF,
+  EVENT_RECRUITMENTS_HREF,
+  LIGHTNING_COMPOSE_HREF,
+  MEETUP_TYPE_LABELS,
+  type MeetupType,
+} from "@/domain/meetup-types";
+import { OPEN_EVENT_COMPOSE_EVENT } from "@/lib/recruit-compose-events";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
+import { DynamicHeaderSearch } from "./dynamic-search-box";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { AdSlot } from "./ad-slot";
 import { CommunitySort } from "./community-sort";
@@ -68,67 +79,27 @@ const WriteDialog = dynamic(() => import("./write-dialog").then((module) => modu
 
 const icons = CATEGORY_ICONS;
 const kinds = ["전체", "이야기", "모집", "투표"] as const;
+const storyKinds = ["전체", "이야기", "질문", "투표"] as const;
 type View = "home" | "stories" | "popular" | "bookmarks" | "mine";
 type Sheet = "categories" | "guide" | null;
 const label = (category: CategorySlug) => CATEGORIES.find((item) => item.slug === category)!.name;
-
-function CategoryMenu({
-  category,
-  onSelect,
-  className,
-  label,
-  showAllIcon = false,
-}: {
-  category: CategorySlug | "all";
-  onSelect: (value: CategorySlug | "all") => void;
-  className: string;
-  label: string;
-  showAllIcon?: boolean;
-}) {
-  return (
-    <nav className={className} aria-label={label}>
-      <button
-        type="button"
-        className={cn(category === "all" && "active")}
-        aria-pressed={category === "all"}
-        data-category="all"
-        onClick={() => onSelect("all")}
-      >
-        {showAllIcon && <Grid2X2 size={17} strokeWidth={1.8} />}
-        <span>전체</span>
-      </button>
-      {CATEGORIES.map((item) => {
-        const Icon = icons[item.slug];
-        return (
-          <button
-            type="button"
-            key={item.slug}
-            className={cn(category === item.slug && "active")}
-            aria-pressed={category === item.slug}
-            data-category={item.slug}
-            onClick={() => onSelect(item.slug)}
-          >
-            <Icon size={17} strokeWidth={1.8} />
-            <span>{item.name}</span>
-          </button>
-        );
-      })}
-    </nav>
-  );
-}
 
 export function SliperCommunity({
   initialState,
   initialView = "home",
   initialQuery = {},
   initialComposeTopic,
+  initialComposeKind,
 }: {
   initialState: CommunitySnapshot;
   initialView?: "home" | "stories";
   initialQuery?: FeedQuery;
   initialComposeTopic?: TopicSlug;
+  initialComposeKind?: "모집" | "투표";
 }) {
   const router = useRouter();
+  const storyBoard = initialView === "stories";
+  const meetupBoard = initialQuery.meetupType;
   function startWriting() {
     if (!store.canWrite) {
       router.push(
@@ -143,9 +114,7 @@ export function SliperCommunity({
   );
   const [category, setCategory] = useState<CategorySlug | "all">(initialQuery.category ?? "all");
   const [kind, setKind] = useState<(typeof kinds)[number]>(
-    initialQuery.kind === "후기"
-      ? "이야기"
-      : (initialQuery.kind ?? (initialView === "stories" ? "이야기" : "전체")),
+    initialQuery.kind === "후기" ? "이야기" : (initialQuery.kind ?? "전체"),
   );
   const [recruitmentLayout, setRecruitmentLayout] = useState<RecruitmentLayout>("list");
   useEffect(() => {
@@ -156,7 +125,11 @@ export function SliperCommunity({
   const [rankingAt, setRankingAt] = useState<string | undefined>(
     initialQuery.rankingAt ?? initialState.rankingAt,
   );
-  const [discovery, setDiscovery] = useState<EventDiscoveryFilters>(DEFAULT_DISCOVERY_FILTERS);
+  const [discovery, setDiscovery] = useState<EventDiscoveryFilters>(
+    initialQuery.meetupType
+      ? { ...DEFAULT_DISCOVERY_FILTERS, meetupType: initialQuery.meetupType }
+      : DEFAULT_DISCOVERY_FILTERS,
+  );
   const [discoveryOpen, setDiscoveryOpen] = useState(false);
   const [sortCoordinates, setSortCoordinates] = useState<GeoCoordinates | null>(null);
   const [query, setQuery] = useState(initialQuery.search ?? "");
@@ -169,8 +142,13 @@ export function SliperCommunity({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [composeTopic, setComposeTopic] = useState(initialComposeTopic ?? null);
-  const [writing, setWriting] = useState(!!initialComposeTopic && initialState.canWrite);
-  const [composeKind, setComposeKind] = useState<"모집" | null>(null);
+  const [writing, setWriting] = useState(
+    (!!initialComposeTopic || !!initialComposeKind) && initialState.canWrite,
+  );
+  const [composeKind, setComposeKind] = useState<"모집" | "투표" | null>(
+    initialComposeKind ?? null,
+  );
+  const [choosingRecruitment, setChoosingRecruitment] = useState(false);
   const [audience] = useAudience();
   const [searchOpen, setSearchOpen] = useState(!!initialQuery.search);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -181,6 +159,25 @@ export function SliperCommunity({
     url.searchParams.delete("composeTopic");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
   }, [initialComposeTopic]);
+  useEffect(() => {
+    if (!initialComposeKind) return;
+    if (initialState.canWrite) {
+      setComposeKind(initialComposeKind);
+      setWriting(true);
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete("compose");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, [initialComposeKind, initialState.canWrite]);
+  const openEventComposeRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    const onOpenEventCompose = (event: Event) => {
+      event.preventDefault();
+      openEventComposeRef.current();
+    };
+    window.addEventListener(OPEN_EVENT_COMPOSE_EVENT, onOpenEventCompose);
+    return () => window.removeEventListener(OPEN_EVENT_COMPOSE_EVENT, onOpenEventCompose);
+  }, []);
   function changeWriting(open: boolean) {
     setWriting(open);
     if (!open) {
@@ -192,6 +189,7 @@ export function SliperCommunity({
   const store = useCommunity(
     initialState,
     {
+      board: storyBoard ? "stories" : undefined,
       category: category === "all" ? undefined : category,
       kind: kind === "전체" ? undefined : kind,
       search: query || undefined,
@@ -204,7 +202,8 @@ export function SliperCommunity({
       period,
       rankingAt: sort === "popular" && period !== "all" ? rankingAt : undefined,
       eventOnly: discovery.eventOnly || undefined,
-      meetupType: discovery.meetupType === "all" ? undefined : discovery.meetupType,
+      meetupType:
+        meetupBoard ?? (discovery.meetupType === "all" ? undefined : discovery.meetupType),
       latitude: (sort === "nearest" ? sortCoordinates : discovery.coordinates)?.latitude,
       longitude: (sort === "nearest" ? sortCoordinates : discovery.coordinates)?.longitude,
       radiusKm: discovery.radiusKm ?? undefined,
@@ -260,6 +259,11 @@ export function SliperCommunity({
       setFocus(state.focus ?? "all");
       setTopic(state.topic ?? "");
       setTag(state.tag ?? "");
+      setDiscovery((current) =>
+        (state.meetupType ?? "all") === current.meetupType
+          ? current
+          : { ...current, meetupType: state.meetupType ?? "all" },
+      );
     };
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
@@ -278,8 +282,12 @@ export function SliperCommunity({
       }).catch(() => {});
   }, []);
   const active = store.detailPost?.id === activeId ? store.detailPost : null;
-  const discoveryActive = hasDiscoveryFilters(discovery);
+  const activeFilters = meetupBoard
+    ? { ...discovery, eventOnly: false, meetupType: "all" as const }
+    : discovery;
+  const discoveryActive = hasDiscoveryFilters(activeFilters);
   const isHome =
+    !storyBoard &&
     view === "home" &&
     category === "all" &&
     kind === "전체" &&
@@ -308,6 +316,17 @@ export function SliperCommunity({
   useAdSenseContentGuard(advertisingBlocked);
   const recruitmentCards = kind === "모집" && recruitmentLayout === "card";
   const PostPreview = recruitmentCards ? CommunityRecruitmentCard : CommunityPostRow;
+  const questionTab = storyBoard && kind === "이야기" && discussionType === "question";
+  function writeForBoard() {
+    if (meetupBoard === "lightning") {
+      router.push(LIGHTNING_COMPOSE_HREF);
+      return;
+    }
+    setComposeKind(
+      meetupBoard === "event" ? "모집" : storyBoard && kind === "투표" ? "투표" : null,
+    );
+    startWriting();
+  }
   function changeRecruitmentLayout(layout: RecruitmentLayout) {
     setRecruitmentLayout(layout);
     writeRecruitmentLayout(layout);
@@ -316,45 +335,41 @@ export function SliperCommunity({
     setCategory(value);
     setTopic("");
     setTag("");
-    setView(view === "stories" ? "stories" : "home");
-    setKind(
-      sort === "nearest" && sortCoordinates
-        ? "모집"
-        : view === "stories"
-          ? kind === "모집"
-            ? "모집"
-            : "이야기"
-          : discovery.eventOnly
-            ? "모집"
-            : "전체",
-    );
+    setView(storyBoard ? "stories" : "home");
+    if (!storyBoard) {
+      setKind(
+        meetupBoard || (sort === "nearest" && sortCoordinates) || discovery.eventOnly
+          ? "모집"
+          : "전체",
+      );
+    }
     setSort((current) => (current === "nearest" && sortCoordinates ? "nearest" : "latest"));
     setQuery("");
     setSheet(null);
   }
   function resetDiscovery() {
-    setDiscovery({ ...DEFAULT_DISCOVERY_FILTERS });
+    setDiscovery({ ...DEFAULT_DISCOVERY_FILTERS, meetupType: meetupBoard ?? "all" });
     setSort((current) => (current === "nearest" ? "latest" : current));
-    setKind(view === "stories" ? (kind === "모집" ? "모집" : "이야기") : "전체");
+    setKind(meetupBoard ? "모집" : "전체");
   }
   function updateDiscovery(next: EventDiscoveryFilters) {
-    setDiscovery(next);
+    setDiscovery({ ...next, meetupType: meetupBoard ?? next.meetupType });
     if (hasDiscoveryFilters(next)) {
       setFocus("all");
       setDiscussionType(undefined);
     }
     if (!next.eventOnly && sort !== "nearest")
-      setKind(view === "stories" ? (kind === "모집" ? "모집" : "이야기") : "전체");
+      setKind(meetupBoard || next.meetupType !== "all" ? "모집" : "전체");
   }
   function navigate(value: View) {
-    setView(value);
+    setView(value === "home" && storyBoard ? "stories" : value);
     setFocus("all");
     setDiscussionType(undefined);
-    setDiscovery({ ...DEFAULT_DISCOVERY_FILTERS });
+    setDiscovery({ ...DEFAULT_DISCOVERY_FILTERS, meetupType: meetupBoard ?? "all" });
     setTopic("");
     setTag("");
     setCategory("all");
-    setKind(value === "stories" ? "이야기" : "전체");
+    setKind(meetupBoard ? "모집" : "전체");
     setSort(value === "popular" ? "popular" : "latest");
     if (value === "popular") {
       setPeriod("today");
@@ -376,6 +391,10 @@ export function SliperCommunity({
   }
 
   const savedMeetups = view === "bookmarks" && kind === "모집";
+  // Only the format filter is set: the list is simply 이벤트·행사 or 번개·모임, not a custom search.
+  const discoveryOnlyMeetupType =
+    discovery.meetupType !== "all" &&
+    !hasDiscoveryFilters({ ...discovery, meetupType: "all", eventOnly: false });
   const heading =
     view === "stories"
       ? "이야기"
@@ -393,11 +412,13 @@ export function SliperCommunity({
                 ? `‘${query}’ 검색 결과`
                 : sort === "nearest"
                   ? "내 주변 가까운 모임"
-                  : discoveryActive
-                    ? "내 취향에 맞는 모임"
-                    : kind === "모집"
-                      ? "모집 중인 모임"
-                      : "커뮤니티";
+                  : kind === "모집" && discoveryOnlyMeetupType
+                    ? MEETUP_TYPE_LABELS[discovery.meetupType as MeetupType]
+                    : discoveryActive
+                      ? "내 취향에 맞는 모임"
+                      : kind === "모집"
+                        ? "모집 중인 이벤트·번개"
+                        : "커뮤니티";
   const subheading =
     view === "stories"
       ? "모임 후기부터 기획 노하우, 질문까지 편하게 나눠요."
@@ -423,27 +444,41 @@ export function SliperCommunity({
           ? "검색된 글"
           : kind === "모집"
             ? "모집글"
-            : kind === "이야기"
-              ? "이야기"
-              : kind === "투표"
-                ? "투표"
-                : "최근 올라온 글";
-  const recruitments = homeRecruitments(store.upcoming, store.featured);
+            : questionTab
+              ? "질문"
+              : kind === "이야기" || kind === "투표"
+                ? kind
+                : storyBoard
+                  ? "전체 이야기"
+                  : "최근 올라온 글";
+  const recruitments = homeRecruitments(store.upcoming, store.featured, filtered);
   const homeLanding = isHome && view === "home";
   // The landing page carries its own sections, so the side rail is for list views only.
   const showRail = wide !== false && !homeLanding;
-  const sectionStories = store.hot?.length
-    ? store.hot
-    : filtered.filter((post) => post.kind !== "모집");
+  const hotStories = store.hot ?? [];
+  const hotStoryIds = new Set(hotStories.map((post) => post.id));
+  const sectionStories = [
+    ...hotStories,
+    ...filtered.filter((post) => post.kind !== "모집" && !hotStoryIds.has(post.id)),
+  ];
   function browseRecruitments() {
-    chooseCategory("all");
-    setKind("모집");
-    setView("home");
-    feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    router.push(EVENT_RECRUITMENTS_HREF);
   }
-  function startHosting() {
+  openEventComposeRef.current = () => {
+    if (!store.canWrite) {
+      router.push(loginHref(EVENT_COMPOSE_HREF));
+      return;
+    }
+    setChoosingRecruitment(false);
     setComposeKind("모집");
-    startWriting();
+    setWriting(true);
+  };
+  function startHosting() {
+    if (!store.canWrite) {
+      startWriting();
+      return;
+    }
+    setChoosingRecruitment(true);
   }
   function feedModule(index: number) {
     if (index === 5) return <AdSlot onCategory={chooseCategory} disabled={advertisingBlocked} />;
@@ -456,8 +491,13 @@ export function SliperCommunity({
         본문으로 바로가기
       </a>
       <SiteHeader
-        activeSection={view === "stories" ? "stories" : "home"}
-        savedMeetupsActive={savedMeetups}
+        activeSection={
+          view === "stories"
+            ? "stories"
+            : kind === "모집" && discovery.meetupType === "event"
+              ? "events"
+              : "home"
+        }
         search={
           <>
             <button
@@ -473,51 +513,38 @@ export function SliperCommunity({
             >
               {searchOpen ? <X size={20} /> : <Search size={20} />}
             </button>
-            <form
-              className={cn("sl-search", searchOpen && "is-open")}
-              role="search"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (window.matchMedia("(max-width:720px)").matches)
-                  event.currentTarget.querySelector("input")?.blur();
+            <DynamicHeaderSearch
+              inputRef={searchInput}
+              open={searchOpen}
+              value={query}
+              ariaLabel="커뮤니티 검색"
+              onChange={(next) => {
+                setQuery(next);
+                if (view !== "stories") setView("home");
+              }}
+              onSubmitQuery={() => {
                 feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
-            >
-              <Search size={17} aria-hidden="true" />
-              <input
-                ref={searchInput}
-                aria-label="커뮤니티 검색"
-                maxLength={100}
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  if (view !== "stories") setView("home");
-                }}
-                placeholder={view === "stories" ? "이야기 검색" : "모임·이야기 검색"}
-              />
-              {query && (
-                <button type="button" onClick={() => setQuery("")} aria-label="검색 지우기">
-                  <X size={15} />
-                </button>
-              )}
-            </form>
+              onSelectKeyword={(keyword) => {
+                setQuery(keyword);
+                if (view !== "stories") setView("home");
+                setSearchOpen(false);
+                requestAnimationFrame(() => {
+                  feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+              }}
+            />
           </>
         }
       />
 
-      <div className="sl-page">
+      <main
+        className={cn("sl-page", homeLanding && "sl-page--home")}
+        id="main-content"
+        tabIndex={-1}
+      >
         {homeLanding ? (
-          <HomeHero
-            audience={audience}
-            recruitments={recruitments}
-            onCategory={(value) => {
-              chooseCategory(value);
-              // The landing collapses into the category list, so start from its heading.
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            onHost={startHosting}
-            onOpen={openPost}
-          />
+          <HomeHero audience={audience} onHost={startHosting} />
         ) : (
           <div className="sl-page-head">
             <h1>{heading}</h1>
@@ -538,8 +565,8 @@ export function SliperCommunity({
           />
         )}
 
-        <div className={cn("sl-layout", showRail && "has-rail")}>
-          <main id="main-content" className="sl-feed">
+        <div className={cn("sl-layout", homeLanding && "sl-layout--home", showRail && "has-rail")}>
+          <div className="sl-feed">
             <section ref={feedRef} className="sl-feed__section" aria-labelledby="feed-title">
               <div className="sl-feed__head">
                 <h2 id="feed-title">
@@ -549,14 +576,15 @@ export function SliperCommunity({
                   </span>
                 </h2>
                 <div className="sl-feed__tools">
-                  <EventDiscoveryButton
-                    active={discoveryActive}
-                    onClick={() => {
-                      setDiscoveryOpen(true);
-                    }}
-                  />
+                  {!storyBoard && (
+                    <EventDiscoveryButton
+                      active={discoveryActive}
+                      onClick={() => setDiscoveryOpen(true)}
+                    />
+                  )}
                   <CommunitySort
                     value={sort}
+                    allowNearest={!storyBoard}
                     coordinates={sortCoordinates}
                     contextKey={`${view}|${category}|${kind}|${query}|${focus}|${discussionType ?? ""}|${topic}|${tag}`}
                     onChange={(next, coordinates) => {
@@ -569,48 +597,48 @@ export function SliperCommunity({
                       }
                       setSort(next);
                       if (next === "popular") setRankingAt(undefined);
-                      if (view === "popular") setView("home");
+                      if (view === "popular") setView(storyBoard ? "stories" : "home");
                     }}
                   />
                   <button
                     type="button"
                     className="sl-button sl-button--primary sl-feed__write"
                     disabled={store.busy}
-                    onClick={() => {
-                      setComposeKind(null);
-                      startWriting();
-                    }}
+                    onClick={writeForBoard}
                   >
                     <Pencil size={15} aria-hidden="true" />
-                    글쓰기
+                    {meetupBoard ? "모집글 쓰기" : "글쓰기"}
                   </button>
                 </div>
               </div>
 
               <div className="sl-tabs" role="group" aria-label="글 유형">
-                {kinds.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={kind === value}
-                    className={cn(kind === value && "active")}
-                    onClick={() => {
-                      setKind(value);
-                      if (value !== "이야기") {
-                        setDiscussionType(undefined);
-                        if (focus === "unanswered") setFocus("all");
-                      }
-                      if (view === "stories" && value !== "이야기" && value !== "모집")
-                        setView("home");
-                      if (value !== "모집" && sort === "nearest") setSort("latest");
-                      if (value !== "모집" && discoveryActive) {
-                        setDiscovery({ ...DEFAULT_DISCOVERY_FILTERS });
-                      }
-                    }}
-                  >
-                    {value}
-                  </button>
-                ))}
+                {(storyBoard ? storyKinds : meetupBoard ? (["모집"] as const) : kinds).map(
+                  (value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={(questionTab ? "질문" : kind) === value}
+                      className={cn((questionTab ? "질문" : kind) === value && "active")}
+                      onClick={() => {
+                        if (value === "모집" && !meetupBoard && !discoveryActive) {
+                          browseRecruitments();
+                          return;
+                        }
+                        setKind(value === "질문" ? "이야기" : value);
+                        setDiscussionType(value === "질문" ? "question" : undefined);
+                        if (focus === "unanswered" || value === "질문" || value === "투표")
+                          setFocus("all");
+                        if (value !== "모집" && sort === "nearest") setSort("latest");
+                        if (value !== "모집" && discoveryActive) {
+                          setDiscovery({ ...DEFAULT_DISCOVERY_FILTERS });
+                        }
+                      }}
+                    >
+                      {value}
+                    </button>
+                  ),
+                )}
                 {kind === "모집" && (
                   <div className="sl-layout-switch" role="group" aria-label="모집글 보기 방식">
                     <button
@@ -644,12 +672,10 @@ export function SliperCommunity({
                 </p>
               )}
 
-              <CategoryMenu
-                category={category}
-                onSelect={chooseCategory}
-                className="sl-chips"
-                label="카테고리"
-              />
+              {/* Categories belong to 이야기; elsewhere the menu only stays to clear a linked filter. */}
+              {(storyBoard || category !== "all") && (
+                <CommunityCategoryMenu category={category} onSelect={chooseCategory} />
+              )}
 
               {category in BOARD_TOPICS && (
                 <div className="sl-subfilter" aria-label="세부 주제">
@@ -667,7 +693,28 @@ export function SliperCommunity({
                   ))}
                 </div>
               )}
-              {kind === "이야기" && (
+              {questionTab && (
+                <div className="sl-subfilter" role="group" aria-label="질문 탐색">
+                  <button
+                    type="button"
+                    aria-pressed={focus !== "unanswered"}
+                    onClick={() => setFocus("all")}
+                  >
+                    모든 질문
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={focus === "unanswered"}
+                    onClick={() => {
+                      setFocus("unanswered");
+                      setSort("latest");
+                    }}
+                  >
+                    답변 기다리는 질문
+                  </button>
+                </div>
+              )}
+              {kind === "이야기" && !questionTab && (
                 <div className="sl-subfilter" role="group" aria-label="이야기 탐색">
                   <button
                     aria-pressed={focus === "all" && !discussionType}
@@ -678,28 +725,32 @@ export function SliperCommunity({
                   >
                     모든 이야기
                   </button>
-                  {DISCUSSION_TYPES.map((value) => (
+                  {DISCUSSION_TYPES.filter((value) => !storyBoard || value !== "question").map(
+                    (value) => (
+                      <button
+                        key={value}
+                        aria-pressed={discussionType === value && focus !== "unanswered"}
+                        onClick={() => {
+                          setDiscussionType(value);
+                          if (focus === "unanswered") setFocus("all");
+                        }}
+                      >
+                        {DISCUSSION_LABELS[value]}
+                      </button>
+                    ),
+                  )}
+                  {!storyBoard && (
                     <button
-                      key={value}
-                      aria-pressed={discussionType === value && focus !== "unanswered"}
+                      aria-pressed={focus === "unanswered"}
                       onClick={() => {
-                        setDiscussionType(value);
-                        if (focus === "unanswered") setFocus("all");
+                        setFocus("unanswered");
+                        setDiscussionType("question");
+                        setSort("latest");
                       }}
                     >
-                      {DISCUSSION_LABELS[value]}
+                      답변 기다리는 질문
                     </button>
-                  ))}
-                  <button
-                    aria-pressed={focus === "unanswered"}
-                    onClick={() => {
-                      setFocus("unanswered");
-                      setDiscussionType("question");
-                      setSort("latest");
-                    }}
-                  >
-                    답변 기다리는 질문
-                  </button>
+                  )}
                   <button
                     aria-pressed={focus === "interests"}
                     onClick={() => {
@@ -733,7 +784,7 @@ export function SliperCommunity({
                 </button>
               )}
               <EventDiscoveryChips
-                value={discovery}
+                value={activeFilters}
                 onChange={updateDiscovery}
                 onReset={resetDiscovery}
                 onEdit={() => {
@@ -867,7 +918,7 @@ export function SliperCommunity({
                   <Button
                     variant="outline"
                     onClick={() => {
-                      if (view === "mine") setWriting(true);
+                      if (view === "mine") writeForBoard();
                       else if (savedMeetups) browseRecruitments();
                       else navigate("home");
                     }}
@@ -891,7 +942,7 @@ export function SliperCommunity({
                 />
               )}
             </section>
-          </main>
+          </div>
 
           {showRail && (
             <aside className="sl-rail" aria-label="커뮤니티 소식">
@@ -939,20 +990,17 @@ export function SliperCommunity({
             </aside>
           )}
         </div>
-      </div>
+      </main>
       <SiteFooter />
 
       <Button
         className={cn("mobile-compose", !feedVisible && "is-away")}
         aria-label={store.canWrite ? "새 글 쓰기" : "로그인하고 글쓰기"}
         disabled={store.busy}
-        onClick={() => {
-          setComposeKind(null);
-          startWriting();
-        }}
+        onClick={writeForBoard}
       >
         <Pencil size={19} />
-        <span>글쓰기</span>
+        <span>{meetupBoard ? "모집글 쓰기" : "글쓰기"}</span>
       </Button>
 
       <Dialog
@@ -1007,19 +1055,32 @@ export function SliperCommunity({
         </DialogContent>
       </Dialog>
 
-      <EventDiscoveryDialog
-        open={discoveryOpen}
-        onOpenChange={setDiscoveryOpen}
-        value={discovery}
-        category={category}
-        onApply={(next, nextCategory) => {
-          setDiscovery(next);
-          setCategory(nextCategory);
-          setView((current) => (current === "stories" ? "stories" : "home"));
-          setKind("모집");
-          setTopic("");
-          setTag("");
-          feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      {!storyBoard && (
+        <EventDiscoveryDialog
+          open={discoveryOpen}
+          onOpenChange={setDiscoveryOpen}
+          value={discovery}
+          category={category}
+          fixedMeetupType={meetupBoard}
+          onApply={(next, nextCategory) => {
+            updateDiscovery(next);
+            setCategory(nextCategory);
+            setView("home");
+            setKind("모집");
+            setTopic("");
+            setTag("");
+            feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
+      )}
+
+      <RecruitmentTypeDialog
+        open={choosingRecruitment}
+        onOpenChange={setChoosingRecruitment}
+        onEvent={() => {
+          setChoosingRecruitment(false);
+          setComposeKind("모집");
+          startWriting();
         }}
       />
 
@@ -1030,9 +1091,10 @@ export function SliperCommunity({
           onOpenChange={changeWriting}
           initialCategory={
             (composeTopic && topicForSlug(composeTopic)?.category) ||
-            (category === "all" ? "party" : category)
+            (category === "all" ? (composeKind === "모집" ? "party" : "general") : category)
           }
-          initialKind={composeKind ?? (kind === "모집" || kind === "투표" ? kind : "이야기")}
+          initialKind={composeKind ?? "이야기"}
+          initialDiscussionType={questionTab ? "question" : undefined}
           {...(composeTopic ? { initialTopic: composeTopic } : {})}
           post={null}
           upload={store.upload}
@@ -1041,7 +1103,13 @@ export function SliperCommunity({
             if (!saved) return false;
             changeWriting(false);
             navigate("mine");
-            setToast("새 이야기를 등록했어요.");
+            setToast(
+              input.kind === "모집"
+                ? "이벤트·행사 모집글을 등록했어요."
+                : input.kind === "투표"
+                  ? "새 투표를 등록했어요."
+                  : "새 이야기를 등록했어요.",
+            );
             return true;
           }}
         />

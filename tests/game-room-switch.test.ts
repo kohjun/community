@@ -1,0 +1,242 @@
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { after, before, test } from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import type { Database } from "../src/db/connection";
+import { profiles } from "../src/db/schema";
+import {
+  defaultAuctionRoundsForCount,
+  defaultDrawingModeForCount,
+  evaluateSwitchGameCompatibility,
+} from "../src/domain/game-room-switch";
+import { gameRoomService, type GamePrincipal } from "../src/server/game-room-service";
+
+const pg = new PGlite();
+const db = drizzle(pg);
+const connection = db as unknown as Database;
+
+let nowMs = Date.parse("2026-11-29T01:00:00Z");
+let hostId: string;
+const service = gameRoomService(connection, { now: () => new Date(nowMs) });
+const hash = () => randomBytes(32).toString("hex");
+const network = hash();
+const makePrincipal = (actor: string | null = null): GamePrincipal => ({
+  identityHash: hash(),
+  networkHash: network,
+  actor,
+});
+
+before(async () => {
+  await pg.exec(
+    "create schema auth;create table auth.users(id uuid primary key);create role anon;create role authenticated;",
+  );
+  await migrate(db, { migrationsFolder: "drizzle" });
+  hostId = randomUUID();
+  await pg.query("insert into auth.users values($1)", [hostId]);
+  await db.insert(profiles).values({ id: hostId, nickname: "진행자" });
+});
+
+after(async () => {
+  await pg.close();
+});
+
+test("evaluateSwitchGameCompatibility enforces capacity bounds, immediate start eligibility and smart defaults", () => {
+  const tooManyForSnap = evaluateSwitchGameCompatibility("snap-pang", {
+    admittedCount: 15,
+    allOnlineWithNicknames: true,
+    hostWaiting: false,
+  });
+  assert.equal(tooManyForSnap.canSwitch, false);
+  assert.equal(tooManyForSnap.canStartImmediately, false);
+
+  const twoPlayersSnap = evaluateSwitchGameCompatibility("snap-pang", {
+    admittedCount: 2,
+    allOnlineWithNicknames: true,
+    hostWaiting: false,
+  });
+  assert.equal(twoPlayersSnap.canSwitch, true);
+  assert.equal(twoPlayersSnap.canStartImmediately, true);
+
+  const twoPlayersLiar = evaluateSwitchGameCompatibility("word-liar", {
+    admittedCount: 2,
+    allOnlineWithNicknames: true,
+    hostWaiting: false,
+  });
+  assert.equal(twoPlayersLiar.canSwitch, true);
+  assert.equal(twoPlayersLiar.canStartImmediately, false);
+
+  const introAlwaysLobby = evaluateSwitchGameCompatibility("mbti-intro", {
+    admittedCount: 5,
+    allOnlineWithNicknames: true,
+    hostWaiting: false,
+  });
+  assert.equal(introAlwaysLobby.canSwitch, true);
+  assert.equal(introAlwaysLobby.canStartImmediately, false);
+
+  assert.equal(defaultDrawingModeForCount(2), "live");
+  assert.equal(defaultDrawingModeForCount(3), "live");
+  assert.equal(defaultDrawingModeForCount(4), "mix");
+  assert.equal(defaultAuctionRoundsForCount(3), 12);
+  assert.equal(defaultAuctionRoundsForCount(20), 21);
+});
+
+test("host can switch games in place with the same members, both immediately and into lobby", async () => {
+  const host = makePrincipal(hostId);
+  const { id: roomId } = await service.create(host.actor, {
+    gameType: "word-liar",
+    title: "제시어 라이어 게임",
+    capacity: 20,
+    minPlayers: 3,
+    wordCategory: "food",
+    wordMode: "classic",
+  });
+
+  const p1 = makePrincipal();
+  const p2 = makePrincipal();
+  const p3 = makePrincipal();
+  for (const [who, nick] of [
+    [p1, "지은"],
+    [p2, "민수"],
+    [p3, "현우"],
+  ] as const) {
+    await service.connect(roomId, who);
+    await service.player(roomId, who, { action: "nickname", nickname: nick });
+    await service.player(roomId, who, { action: "ready", ready: true });
+  }
+
+  const lobbyView = await service.read(roomId, host);
+  assert.equal(lobbyView.canStart, true);
+
+  const started = await service.host(roomId, host, {
+    action: "start",
+    revision: lobbyView.revision,
+  });
+  assert.equal(started.phase, "playing");
+  assert.equal(started.gameType, "word-liar");
+
+  // Cannot switch while a game is actively playing.
+  await assert.rejects(
+    () =>
+      service.host(roomId, host, {
+        action: "switch-game",
+        revision: started.revision,
+        gameType: "toast",
+        startImmediately: true,
+      }),
+    /진행 중인 게임을 먼저 종료/,
+  );
+
+  // Non-host cannot switch games.
+  const finished = await service.host(roomId, host, {
+    action: "finish",
+    revision: started.revision,
+  });
+  assert.equal(finished.phase, "finished");
+  await assert.rejects(
+    () =>
+      service.host(roomId, p1, {
+        action: "switch-game",
+        revision: finished.revision,
+        gameType: "toast",
+        startImmediately: true,
+      }),
+    /호스트만/,
+  );
+
+  // 1) Switch from finished word-liar -> toast with startImmediately: true!
+  const switchedToast = await service.host(roomId, host, {
+    action: "switch-game",
+    revision: finished.revision,
+    gameType: "toast",
+    startImmediately: true,
+  });
+  assert.equal(switchedToast.phase, "playing");
+  assert.equal(switchedToast.gameType, "toast");
+  assert.equal(switchedToast.round, 2);
+  assert.equal(switchedToast.title, "건배의 눈치");
+  assert.equal(switchedToast.mbti, null);
+  assert.ok(switchedToast.toast);
+  assert.equal(switchedToast.players.length, 3);
+  assert.deepEqual(
+    switchedToast.players.map((p) => p.nickname),
+    ["지은", "민수", "현우"],
+  );
+
+  // 2) Finish toast -> switch to snap-pang into lobby (startImmediately: false).
+  const toastDone = await service.host(roomId, host, {
+    action: "finish",
+    revision: switchedToast.revision,
+  });
+  const switchedSnapLobby = await service.host(roomId, host, {
+    action: "switch-game",
+    revision: toastDone.revision,
+    gameType: "snap-pang",
+    startImmediately: false,
+  });
+  assert.equal(switchedSnapLobby.phase, "lobby");
+  assert.equal(switchedSnapLobby.gameType, "snap-pang");
+  assert.equal(switchedSnapLobby.round, 3);
+  assert.equal(switchedSnapLobby.capacity, 12);
+  assert.equal(switchedSnapLobby.toast, null);
+  assert.ok(switchedSnapLobby.snapPang);
+  assert.equal(switchedSnapLobby.players.length, 3);
+  assert.equal(switchedSnapLobby.canStart, true);
+
+  // 3) Switch from lobby -> mbti-intro even with startImmediately: true lands safely in lobby with ready=false.
+  const switchedIntro = await service.host(roomId, host, {
+    action: "switch-game",
+    revision: switchedSnapLobby.revision,
+    gameType: "mbti-intro",
+    startImmediately: true,
+  });
+  assert.equal(switchedIntro.phase, "lobby");
+  assert.equal(switchedIntro.gameType, "mbti-intro");
+  assert.equal(switchedIntro.snapPang, null);
+  assert.ok(switchedIntro.mbtiIntro);
+  assert.equal(switchedIntro.readyCount, 0);
+
+  // 4) Switch from lobby -> drawing with 3 players automatically picks 2+ "live" mode and starts immediately!
+  const switchedDrawing = await service.host(roomId, host, {
+    action: "switch-game",
+    revision: switchedIntro.revision,
+    gameType: "drawing",
+    startImmediately: true,
+  });
+  assert.equal(switchedDrawing.phase, "playing");
+  assert.equal(switchedDrawing.gameType, "drawing");
+  assert.equal(switchedDrawing.drawing?.settings.mode, "live");
+  assert.equal(switchedDrawing.players.length, 3);
+});
+
+test("switch-game rejects switching to a 12-player game when 13 players are admitted", async () => {
+  nowMs += 60_000;
+  const host = makePrincipal(hostId);
+  const { id: roomId } = await service.create(host.actor, {
+    gameType: "toast",
+    title: "건배의 눈치",
+    capacity: 20,
+    minPlayers: 3,
+    toastMode: "basic",
+    toastRounds: 2,
+    toastAnswerSeconds: 30,
+  });
+  for (let i = 1; i <= 13; i++) {
+    const who = makePrincipal();
+    await service.connect(roomId, who);
+    await service.player(roomId, who, { action: "nickname", nickname: `참가자${i}` });
+  }
+  const view = await service.read(roomId, host);
+  assert.equal(view.players.length, 13);
+  await assert.rejects(
+    () =>
+      service.host(roomId, host, {
+        action: "switch-game",
+        revision: view.revision,
+        gameType: "snap-pang",
+        startImmediately: false,
+      }),
+    /최대 12명/,
+  );
+});

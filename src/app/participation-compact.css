@@ -709,7 +709,7 @@
 }
 .participation-flow .participation-flow-summary {
   padding: 20px;
-  background: #fafbfd;
+  background: #fff;
 }
 .participation-flow-summary dl {
   display: grid;
@@ -724,14 +724,14 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #738095;
-  font-size: 11px;
+  color: #56647a;
+  font-size: 0.8125rem;
   margin-bottom: 6px;
 }
 .participation-flow-summary dd {
   margin: 0;
   color: #263345;
-  font-size: 13px;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -892,9 +892,12 @@
   .participation-flow .participation-flow-steps li {
     justify-content: center;
     padding: 11px 5px;
-    font-size: 10px;
+    font-size: 0.75rem;
+    line-height: 1.5;
     gap: 4px;
-    white-space: nowrap;
+    text-align: center;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
   .participation-flow .participation-flow-steps li > svg {
     display: none;
@@ -906,6 +909,22 @@
   }
   .participation-flow-form-heading {
     margin-bottom: 18px;
+  }
+}
+
+@media (max-width: 24rem) {
+  .participation-flow-summary dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .participation-flow-summary dl > div {
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 8px;
+  }
+  .participation-flow-summary dt {
+    margin: 0;
   }
 }
 
@@ -975,5 +994,99 @@
   .lightning-dashboard .dashboard-row-actions button {
     min-height: 38px;
     padding: 8px 10px;
+  }
+}
+
+.event-workspace-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 5px;
+  border: 1px solid #e1e9f1;
+  border-radius: 12px;
+  background: #f5f8fb;
+}
+.event-workspace-nav > :is(a, span) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #465d77;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.event-workspace-nav svg {
+  flex: none;
+}
+.event-workspace-nav > a:hover {
+  background: #fff;
+}
+.event-workspace-nav > a[aria-current="page"] {
+  border-color: #a9d1f9;
+  background: #fff;
+  color: #086ac9;
+}
+.event-workspace-nav > a:focus-visible,
+.event-workspace-action:focus-visible,
+.event-schedule-close:focus-visible {
+  outline: 2px solid #086ac9;
+  outline-offset: 2px;
+}
+.event-workspace-nav > span {
+  color: #6b7e93;
+}
+.participation-workspace .room-chat-control {
+  margin-bottom: 14px;
+  border: 1px solid #c8def7;
+  border-radius: 12px;
+  background: #f3f8ff;
+}
+.participation-workspace .event-workspace-action {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  color: #25415f;
+  text-align: left;
+  cursor: pointer;
+}
+.event-workspace-action > svg {
+  color: #086ac9;
+}
+.event-workspace-action:hover {
+  border-color: #b5d5f5;
+}
+.event-workspace-action :is(strong, small) {
+  display: block;
+}
+.event-workspace-action small {
+  margin-top: 3px;
+}
+.event-manager-settings form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+}
+.participation-page .event-manager-settings form label {
+  flex: 1 1 250px;
+  min-width: 0;
+  margin: 0;
+}
+.participation-workspace .room-heading > .room-participation-link {
+  margin-block-start: 12px;
+}
+@media (pointer: coarse) {
+  .participation-workspace .room-heading > .room-participation-link {
+    min-block-size: 44px;
   }
 }

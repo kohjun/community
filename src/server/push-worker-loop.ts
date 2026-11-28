@@ -1,9 +1,14 @@
+import { cleanupGameAssets } from "./game-media-core";
 import { objectCleanupService } from "./object-cleanup-service";
 import { removeCleanupObject } from "./object-cleanup-runtime";
 import type { Database } from "../db/connection";
 import { pushDispatcher } from "./push-dispatcher";
 import { engagementWorker } from "./engagement-worker";
 import type { PushConfiguration } from "./push-configuration";
+import { createLogger, logSafeError } from "./logger";
+import { captureServerException } from "./sentry-init";
+
+const workerLogger = createLogger("notification-worker");
 
 export function startPushWorker(
   db: Database,
@@ -29,13 +34,19 @@ export function startPushWorker(
         await options.onProgress?.();
         if (Date.now() - lastCleanup >= 30_000) {
           lastCleanup = Date.now();
+          await cleanupGameAssets(db);
           await cleanup.drain(5);
           if (!stopped) await options.onProgress?.();
         }
       })()
-        .catch(() => {
+        .catch((error) => {
           // No credentials, endpoints, message bodies or private member IDs in logs.
-          console.error("Sliper notification worker: batch could not be processed.");
+          logSafeError(
+            workerLogger,
+            "Sliper notification worker: batch could not be processed.",
+            error,
+          );
+          captureServerException(error, { service: "sliper-notification-worker" });
         })
         .finally(() => schedule());
     }, delay);

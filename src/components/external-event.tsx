@@ -21,6 +21,7 @@ import {
 import { externalClaimSchema, STATUS_LABELS, type EventOverview } from "@/domain/participation";
 import { participationRequest as request } from "@/lib/participation-client";
 import { RequestError } from "@/lib/api-client";
+import { trackEvent } from "@/lib/analytics-client";
 import { EventPrivateContact } from "./event-private-contact";
 import { AdmissionTicket } from "./admission-ticket";
 import { RecordBacklink } from "./record-discovery";
@@ -40,6 +41,22 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
     [showConfirm, setShowConfirm] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const viewedPostRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (viewedPostRef.current === initial.postId) return;
+    viewedPostRef.current = initial.postId;
+    trackEvent("event_viewed", {
+      meetupType: initial.config?.meetupType === "lightning" ? "lightning" : "event",
+      paid: (initial.config?.amountKRW ?? 0) > 0,
+      external: true,
+      isMember: Boolean(initial.applicantProfile),
+    });
+  }, [
+    initial.postId,
+    initial.config?.meetupType,
+    initial.config?.amountKRW,
+    initial.applicantProfile,
+  ]);
   useEffect(() => {
     if (event.application?.status !== "confirmed") return;
     const timer = setTimeout(() => notifyPushOnboardingMoment("participation"), 0);

@@ -73,7 +73,7 @@ export function RecruitStrip({
         </button>
       </header>
       <RecruitTrack
-        posts={posts}
+        posts={posts.slice(0, 8)}
         onOpen={onOpen}
         onSave={onSave}
         bookmarked={bookmarked}
@@ -103,7 +103,7 @@ export function RecruitTrack({
   const readPosts = useReadPosts();
   return (
     <div className="sl-recruits__track">
-      {posts.slice(0, 8).map((post) => {
+      {posts.map((post) => {
         const status = recruitStatus(post);
         const image = post.image ?? post.images[0]?.src;
         const saved = bookmarked.includes(post.id);
@@ -145,7 +145,7 @@ export function RecruitTrack({
             <div className="sl-recruit__body">
               <span className="sl-recruit__meta">
                 {CATEGORIES.find((c) => c.slug === post.category)?.name} ·{" "}
-                {post.meetupType === "lightning" ? "번개" : "이벤트"}
+                {post.meetupType === "lightning" ? "번개·모임" : "이벤트·행사"}
               </span>
               <a href={postPath(post.id)} onClick={open}>
                 <h3 className={cn(readPosts.includes(post.id) && "title-is-read")}>{post.title}</h3>

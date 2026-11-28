@@ -4,10 +4,16 @@
   padding: 20px 0 40px;
   color: #20242c;
 }
+.screen.catalogScreen {
+  inline-size: 100%;
+}
 .screen button,
 .screen input,
 .screen select {
   font: inherit;
+}
+.screen.catalogScreen {
+  inline-size: 100%;
 }
 .screen button,
 .screen a,
@@ -637,4 +643,10 @@
 }
 .recent a:last-child {
   border-bottom: 0;
+}
+
+/* Keep focus and action targets stable in long, live-updating game forms.
+   Explicit user-requested scroll animations can still opt in with behavior:smooth. */
+:global(html):has(.screen) {
+  scroll-behavior: auto;
 }

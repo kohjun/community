@@ -27,6 +27,7 @@ import {
   categorySlugSchema,
   createCommentSchema,
   createPostSchema,
+  publishPostSchema,
   updateCommentSchema,
   updatePostSchema,
   uuidSchema,
@@ -79,6 +80,7 @@ const booleanQuery = z.preprocess(
 );
 export const feedQuerySchema = z
   .strictObject({
+    board: z.literal("stories").optional(),
     category: categorySlugSchema.optional(),
     kind: z.enum(["모집", "후기", "이야기", "투표"]).optional(),
     discussionType: z.enum(DISCUSSION_TYPES).optional(),
@@ -177,6 +179,7 @@ export function feedCursorScope(
     q.minPriceKRW,
     q.maxPriceKRW,
     q.availableOnly,
+    ...(q.board ? [q.board] : []),
   ]);
 }
 // Shared by RSC, Route Handlers and future Server Actions. Never trusts client authors.
@@ -199,6 +202,11 @@ export function communityService(db: Database, clock: () => Date = () => new Dat
       authorVisible(posts.authorId, actor),
     ];
     if (q.sort === "popular" && q.period !== "all") conditions.push(sql`${score}>0`);
+    if (q.board === "stories") {
+      conditions.push(inArray(posts.kind, ["이야기", "후기", "투표"]));
+      if (q.kind === "이야기" && !q.discussionType && q.focus !== "unanswered")
+        conditions.push(sql`${posts.discussionType} is distinct from 'question'`);
+    }
     if (q.category) conditions.push(eq(posts.categorySlug, q.category));
     if (q.kind)
       conditions.push(
@@ -308,6 +316,7 @@ export function communityService(db: Database, clock: () => Date = () => new Dat
     if (q.availableOnly === true) conditions.push(eventAvailable);
     if (
       q.view === "home" &&
+      !q.board &&
       !q.category &&
       !q.kind &&
       !q.search &&
@@ -648,6 +657,10 @@ export function communityService(db: Database, clock: () => Date = () => new Dat
       await tx.update(videoAssets).set({ postId, sortOrder }).where(eq(videoAssets.id, id));
   }
 
+  async function publishPost(actor: string | null, input: unknown) {
+    const user = requireActor(actor);
+    return createPost(user, publishPostSchema.parse(input));
+  }
   async function createPost(actor: string | null, input: unknown) {
     const userId = requireActor(actor),
       value = createPostSchema.parse(input);
@@ -739,6 +752,13 @@ export function communityService(db: Database, clock: () => Date = () => new Dat
         .select({ type: eventSettings.meetupType, amountKRW: eventSettings.amountKRW })
         .from(eventSettings)
         .where(eq(eventSettings.postId, value.postId));
+      if (
+        configuration?.type !== "lightning" &&
+        value.kind === "모집" &&
+        !value.applicationUrl &&
+        (previous.kind !== "모집" || !!previous.applicationUrl)
+      )
+        throw new AppError("VALIDATION", "모집글에는 외부 신청 링크가 필요해요.");
       if (configuration?.type === "lightning" && !previous.applicationUrl && value.applicationUrl)
         throw new AppError(
           "VALIDATION",
@@ -1056,6 +1076,7 @@ export function communityService(db: Database, clock: () => Date = () => new Dat
     commentPage,
     resolveQuestion: changed(resolveQuestion),
     createPost: changed(createPost),
+    publishPost: changed(publishPost),
     updatePost: changed(updatePost),
     deletePost: changed(deletePost),
     createComment: changed(createComment),

@@ -15,22 +15,41 @@ export function communityLocation(
   const at = params.get("rankingAt"),
     page = Number(params.get("page") ?? 1);
   const discussion = params.get("discussionType"),
-    focus = params.get("focus");
+    focus = params.get("focus"),
+    meetupType = params.get("meetupType");
+  const selectedKind =
+    kind && ["모집", "이야기", "후기", "투표"].includes(kind)
+      ? (kind as FeedQuery["kind"])
+      : undefined;
+  const eventType =
+    !stories && (meetupType === "event" || meetupType === "lightning") ? meetupType : undefined;
+  const discussionType =
+    !eventType &&
+    selectedKind !== "투표" &&
+    discussion &&
+    (DISCUSSION_TYPES as readonly string[]).includes(discussion)
+      ? (discussion as FeedQuery["discussionType"])
+      : undefined;
   return {
-    discussionType:
-      discussion && (DISCUSSION_TYPES as readonly string[]).includes(discussion)
-        ? (discussion as FeedQuery["discussionType"])
+    ...(stories ? { board: "stories" as const } : {}),
+    discussionType,
+    focus:
+      !eventType && (focus === "interests" || (focus === "unanswered" && selectedKind !== "투표"))
+        ? focus
         : undefined,
-    focus: focus === "unanswered" || focus === "interests" ? focus : undefined,
     ...(category && (CATEGORY_SLUGS as readonly string[]).includes(category)
       ? { category: category as FeedQuery["category"] }
       : {}),
-    kind:
-      kind && ["모집", "이야기", "후기", "투표"].includes(kind)
-        ? (kind as FeedQuery["kind"])
-        : stories
-          ? "이야기"
-          : undefined,
+    kind: eventType
+      ? "모집"
+      : stories && (discussionType || (focus === "unanswered" && selectedKind !== "투표"))
+        ? "이야기"
+        : stories && selectedKind === "모집"
+          ? undefined
+          : stories && selectedKind === "후기"
+            ? "이야기"
+            : selectedKind,
+    ...(eventType ? { meetupType: eventType } : {}),
     sort: sort === "popular" || (!sort && view === "popular") ? "popular" : "latest",
     period: period === "week" || period === "month" || period === "all" ? period : "today",
     ...(at &&
@@ -61,6 +80,7 @@ export function communityLocationUrl(current: string, query: FeedQuery, page: nu
     "discussionType",
     "focus",
     "tag",
+    "meetupType",
   ] as const) {
     const value = query[key];
     if (value !== undefined) url.searchParams.set(key, String(value));

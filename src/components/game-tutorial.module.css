@@ -810,3 +810,53 @@
     scroll-behavior: auto;
   }
 }
+
+/* 낙서톡 example: the chain of sentences and drawings, one card per hand-off. */
+.flowChain {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: flow;
+}
+
+.flowChain li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px 9px 40px;
+  border: 1px solid #dbe6f5;
+  border-radius: 12px;
+  background: #ffffff;
+  counter-increment: flow;
+}
+
+.flowChain li::before {
+  content: counter(flow);
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #0a84fe;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  transform: translateY(-50%);
+}
+
+.flowChain small {
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.flowChain span {
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+}

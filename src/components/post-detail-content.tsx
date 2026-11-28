@@ -22,6 +22,7 @@ import { evaluateContentPolicy } from "@/domain/content-policy";
 import { contentPolicyFields, ContentPolicyInputError } from "@/domain/content-policy-fields";
 import type { CommunityComment, CommunityPost } from "@/domain/community";
 import type { useCommunity } from "@/lib/use-community";
+import { trackEvent } from "@/lib/analytics-client";
 import { notifyPushOnboardingMoment } from "@/lib/push-onboarding-events";
 const WriteDialog = dynamic(() => import("./write-dialog").then((module) => module.WriteDialog), {
   ssr: false,
@@ -141,12 +142,25 @@ export function PostDetailContent({
       return;
     }
     if (!(await store.addComment(parsed.data))) return;
+    trackEvent("comment_created", {
+      boardKind: active.kind,
+      isReply: Boolean(replyTo),
+      isAnonymous: commentAnonymous,
+    });
     setCommentBody("");
     setReplyTo(null);
     setCommentError("");
     setToast("댓글을 남겼어요.");
   }
-  return (
+  const applyButton =
+    active.kind === "모집" ? (
+      <RecruitmentApplyButton
+        postId={active.id}
+        url={active.applicationUrl}
+        cancelledAt={active.eventCancelledAt}
+      />
+    ) : null;
+  const detail = (
     <>
       <div className="detail-overline">
         <span>{label(active.category)}</span>
@@ -162,13 +176,7 @@ export function PostDetailContent({
       </div>
       <div className="detail-title-row">
         <Title className="detail-title">{concealed ? safePostTitle(active) : active.title}</Title>
-        {active.kind === "모집" && (
-          <RecruitmentApplyButton
-            postId={active.id}
-            url={active.applicationUrl}
-            cancelledAt={active.eventCancelledAt}
-          />
-        )}
+        {applyButton && <div className="post-title-apply">{applyButton}</div>}
       </div>
       <Description className="detail-author">
         <span className="avatar">
@@ -600,6 +608,14 @@ export function PostDetailContent({
           {toast}
         </p>
       )}
+    </>
+  );
+
+  if (!applyButton) return detail;
+  return (
+    <>
+      {presentation === "dialog" ? <div className="post-detail-scroll">{detail}</div> : detail}
+      <div className="post-mobile-apply">{applyButton}</div>
     </>
   );
 }
