@@ -35,13 +35,16 @@ import { HotStories } from "./home-stage";
 import { HomeHero } from "./home-hero";
 import { RecruitmentTypeDialog } from "./recruitment-type-dialog";
 import {
+  EVENT_COMPOSE_HREF,
   EVENT_RECRUITMENTS_HREF,
   LIGHTNING_COMPOSE_HREF,
   MEETUP_TYPE_LABELS,
   type MeetupType,
 } from "@/domain/meetup-types";
+import { OPEN_EVENT_COMPOSE_EVENT } from "@/lib/recruit-compose-events";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
+import { DynamicHeaderSearch } from "./dynamic-search-box";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { AdSlot } from "./ad-slot";
 import { CommunitySort } from "./community-sort";
@@ -86,11 +89,13 @@ export function SliperCommunity({
   initialView = "home",
   initialQuery = {},
   initialComposeTopic,
+  initialComposeKind,
 }: {
   initialState: CommunitySnapshot;
   initialView?: "home" | "stories";
   initialQuery?: FeedQuery;
   initialComposeTopic?: TopicSlug;
+  initialComposeKind?: "모집" | "투표";
 }) {
   const router = useRouter();
   const storyBoard = initialView === "stories";
@@ -137,8 +142,12 @@ export function SliperCommunity({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [composeTopic, setComposeTopic] = useState(initialComposeTopic ?? null);
-  const [writing, setWriting] = useState(!!initialComposeTopic && initialState.canWrite);
-  const [composeKind, setComposeKind] = useState<"모집" | "투표" | null>(null);
+  const [writing, setWriting] = useState(
+    (!!initialComposeTopic || !!initialComposeKind) && initialState.canWrite,
+  );
+  const [composeKind, setComposeKind] = useState<"모집" | "투표" | null>(
+    initialComposeKind ?? null,
+  );
   const [choosingRecruitment, setChoosingRecruitment] = useState(false);
   const [audience] = useAudience();
   const [searchOpen, setSearchOpen] = useState(!!initialQuery.search);
@@ -150,6 +159,25 @@ export function SliperCommunity({
     url.searchParams.delete("composeTopic");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
   }, [initialComposeTopic]);
+  useEffect(() => {
+    if (!initialComposeKind) return;
+    if (initialState.canWrite) {
+      setComposeKind(initialComposeKind);
+      setWriting(true);
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete("compose");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, [initialComposeKind, initialState.canWrite]);
+  const openEventComposeRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    const onOpenEventCompose = (event: Event) => {
+      event.preventDefault();
+      openEventComposeRef.current();
+    };
+    window.addEventListener(OPEN_EVENT_COMPOSE_EVENT, onOpenEventCompose);
+    return () => window.removeEventListener(OPEN_EVENT_COMPOSE_EVENT, onOpenEventCompose);
+  }, []);
   function changeWriting(open: boolean) {
     setWriting(open);
     if (!open) {
@@ -436,6 +464,15 @@ export function SliperCommunity({
   function browseRecruitments() {
     router.push(EVENT_RECRUITMENTS_HREF);
   }
+  openEventComposeRef.current = () => {
+    if (!store.canWrite) {
+      router.push(loginHref(EVENT_COMPOSE_HREF));
+      return;
+    }
+    setChoosingRecruitment(false);
+    setComposeKind("모집");
+    setWriting(true);
+  };
   function startHosting() {
     if (!store.canWrite) {
       startWriting();
@@ -461,7 +498,6 @@ export function SliperCommunity({
               ? "events"
               : "home"
         }
-        savedMeetupsActive={savedMeetups}
         search={
           <>
             <button
@@ -477,39 +513,36 @@ export function SliperCommunity({
             >
               {searchOpen ? <X size={20} /> : <Search size={20} />}
             </button>
-            <form
-              className={cn("sl-search", searchOpen && "is-open")}
-              role="search"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (window.matchMedia("(max-width:720px)").matches)
-                  event.currentTarget.querySelector("input")?.blur();
+            <DynamicHeaderSearch
+              inputRef={searchInput}
+              open={searchOpen}
+              value={query}
+              ariaLabel="커뮤니티 검색"
+              onChange={(next) => {
+                setQuery(next);
+                if (view !== "stories") setView("home");
+              }}
+              onSubmitQuery={() => {
                 feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
-            >
-              <Search size={17} aria-hidden="true" />
-              <input
-                ref={searchInput}
-                aria-label="커뮤니티 검색"
-                maxLength={100}
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  if (view !== "stories") setView("home");
-                }}
-                placeholder={view === "stories" ? "이야기 검색" : "모임·이야기 검색"}
-              />
-              {query && (
-                <button type="button" onClick={() => setQuery("")} aria-label="검색 지우기">
-                  <X size={15} />
-                </button>
-              )}
-            </form>
+              onSelectKeyword={(keyword) => {
+                setQuery(keyword);
+                if (view !== "stories") setView("home");
+                setSearchOpen(false);
+                requestAnimationFrame(() => {
+                  feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+              }}
+            />
           </>
         }
       />
 
-      <main className="sl-page" id="main-content" tabIndex={-1}>
+      <main
+        className={cn("sl-page", homeLanding && "sl-page--home")}
+        id="main-content"
+        tabIndex={-1}
+      >
         {homeLanding ? (
           <HomeHero audience={audience} onHost={startHosting} />
         ) : (

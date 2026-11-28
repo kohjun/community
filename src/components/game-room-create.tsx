@@ -1,4 +1,15 @@
 "use client";
+import { SnapPangSettingsFields } from "./snap-pang-settings-fields";
+import { DEFAULT_SNAP_PANG_SETTINGS, type SnapPangSettings } from "@/domain/snap-pang";
+import { ClocktowerSettingsFields } from "./clocktower-settings-fields";
+import { DEFAULT_CLOCKTOWER_SETTINGS, type ClocktowerSettings } from "@/domain/clocktower-game";
+import { MafiaSettingsFields } from "./mafia-settings-fields";
+import {
+  DEFAULT_MAFIA_SETTINGS,
+  MAFIA_MAX_PLAYERS,
+  MAFIA_MIN_PLAYERS,
+  type MafiaSettings,
+} from "@/domain/mafia-game";
 import {
   CreativeSettingsFields,
   DEFAULT_CREATIVE_OPTIONS,
@@ -8,6 +19,8 @@ import type { GameRoomSettings } from "@/domain/game-room";
 import { DRAWING_MODES } from "@/domain/creative-games";
 import { DEFAULT_TEMPERATURE_SETTINGS } from "@/domain/temperature-game";
 import { TemperatureSettingsFields } from "./temperature-settings-fields";
+import { ToastSettingsFields } from "./toast-settings-fields";
+import { AuctionSettingsFields } from "./auction-settings-fields";
 import type { ToastMode } from "@/domain/toast-game";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,6 +38,7 @@ import {
 } from "lucide-react";
 import { useSession } from "./session-provider";
 import { appRequest } from "@/lib/api-client";
+import { trackEvent } from "@/lib/analytics-client";
 import {
   WORD_CATEGORIES,
   WORD_MODE_LABELS,
@@ -79,8 +93,15 @@ export function GameRoomCreate() {
   }
   function chooseGame(id: CatalogGameId) {
     const next = GAME_CATALOG.find((game) => game.id === id)!;
+    trackEvent("web_game_selected", { gameType: id });
     setGameType(id);
-    if (id === "drawing" || id === "clue") {
+    if (id === "mafia") {
+      setCapacity((v) => Math.min(MAFIA_MAX_PLAYERS, Math.max(MAFIA_MIN_PLAYERS, v)));
+      setMinPlayers(MAFIA_MIN_PLAYERS);
+    } else if (id === "clocktower") {
+      setCapacity((v) => Math.min(30, Math.max(2, v)));
+      setMinPlayers(2);
+    } else if (id === "drawing" || id === "clue" || id === "snap-pang") {
       const min = id === "drawing" ? DRAWING_MODES[creative.drawingMode].minimum : 2;
       setCapacity((v) => Math.min(12, Math.max(min, v)));
       setMinPlayers(min);
@@ -94,17 +115,30 @@ export function GameRoomCreate() {
     setShowSetup(true);
     reveal(setupHeading);
   }
+  const [snapPang, setSnapPang] = useState<SnapPangSettings>(DEFAULT_SNAP_PANG_SETTINGS);
+  const [clocktower, setClocktower] = useState<ClocktowerSettings>(DEFAULT_CLOCKTOWER_SETTINGS);
+  const [mafia, setMafia] = useState<MafiaSettings>(DEFAULT_MAFIA_SETTINGS);
   const [temperature, setTemperature] = useState(DEFAULT_TEMPERATURE_SETTINGS);
   const [creative, setCreative] = useState<
     Pick<GameRoomSettings, keyof typeof DEFAULT_CREATIVE_OPTIONS>
   >({ ...DEFAULT_CREATIVE_OPTIONS });
   const minimum =
-    gameType === "drawing"
-      ? DRAWING_MODES[creative.drawingMode].minimum
-      : gameType === "clue" || gameType === "lobby"
-        ? 2
-        : 3;
-  const maximum = gameType === "drawing" || gameType === "clue" ? 12 : 30;
+    gameType === "mafia"
+      ? MAFIA_MIN_PLAYERS
+      : gameType === "drawing"
+        ? DRAWING_MODES[creative.drawingMode].minimum
+        : gameType === "clue" ||
+            gameType === "lobby" ||
+            gameType === "snap-pang" ||
+            gameType === "clocktower"
+          ? 2
+          : 3;
+  const maximum =
+    gameType === "mafia"
+      ? MAFIA_MAX_PLAYERS
+      : gameType === "drawing" || gameType === "clue" || gameType === "snap-pang"
+        ? 12
+        : 30;
   const changeCreative = (next: Partial<CreativeOptions>) => {
     const { capacity: cap, minPlayers: min, ...fields } = next;
     if (cap !== undefined) setCapacity(cap);
@@ -149,6 +183,31 @@ export function GameRoomCreate() {
       const room = await appRequest<{ id: string }>("/api/games", "POST", {
         gameType,
         ...creative,
+        ...(gameType === "clocktower"
+          ? {
+              clocktowerWinRule: clocktower.winRule,
+              clocktowerPickCount: clocktower.pickCount,
+              clocktowerCourseStyle: clocktower.courseStyle,
+              clocktowerInputMode: clocktower.inputMode,
+              clocktowerCustomEntries: clocktower.customEntries,
+            }
+          : {}),
+        ...(gameType === "snap-pang"
+          ? {
+              snapPreset: snapPang.preset,
+              snapRounds: snapPang.rounds,
+              snapSeconds: snapPang.seconds,
+            }
+          : {}),
+        ...(gameType === "mafia"
+          ? {
+              mafiaNightSeconds: mafia.nightSeconds,
+              mafiaDaySeconds: mafia.daySeconds,
+              mafiaVoteSeconds: mafia.voteSeconds,
+              mafiaIncludeJester: mafia.includeJester,
+              mafiaRevealRoleOnDeath: mafia.revealRoleOnDeath,
+            }
+          : {}),
         ...(gameType === "temperature"
           ? {
               temperatureMode: temperature.mode,
@@ -169,6 +228,7 @@ export function GameRoomCreate() {
         capacity,
         minPlayers,
       });
+      trackEvent("web_game_room_created", { gameType, fromTown });
       router.push(`/games/${room.id}?host=1${fromTown ? "&from=town" : ""}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "방을 만들지 못했어요.");
@@ -352,6 +412,16 @@ export function GameRoomCreate() {
                   <span>{selected.format}</span>
                   <span>호스트 참가 가능</span>
                 </div>
+                {gameType === "clocktower" && (
+                  <Link
+                    href="/games/clocktower"
+                    className={styles.primary}
+                    style={{ marginBottom: 14, display: "inline-flex", width: "100%" }}
+                  >
+                    ⚡ 로그인 없이 1폰으로 바로 돌리기
+                    <ArrowRight size={16} />
+                  </Link>
+                )}
                 <button
                   type="button"
                   className={catalog.openSettings}
@@ -368,7 +438,22 @@ export function GameRoomCreate() {
                     </li>
                   ))}
                 </ol>
-                <GameTutorial game={gameType} wordMode={wordMode} audience="host" />
+                <GameTutorial
+                  game={gameType}
+                  wordMode={wordMode}
+                  variant={
+                    gameType === "drawing"
+                      ? creative.drawingMode
+                      : gameType === "clue"
+                        ? creative.clueMode
+                        : gameType === "temperature"
+                          ? temperature.mode
+                          : gameType === "toast"
+                            ? toastMode
+                            : undefined
+                  }
+                  audience="host"
+                />
               </div>
             </div>
             <section
@@ -396,6 +481,20 @@ export function GameRoomCreate() {
                 aria-labelledby="game-settings-heading"
                 className={styles.form}
               >
+                {gameType === "clocktower" && (
+                  <ClocktowerSettingsFields
+                    value={clocktower}
+                    disabled={busy}
+                    onChange={(next) => setClocktower((prev) => ({ ...prev, ...next }))}
+                  />
+                )}
+                {gameType === "snap-pang" && (
+                  <SnapPangSettingsFields
+                    value={snapPang}
+                    disabled={busy}
+                    onChange={(next) => setSnapPang((prev) => ({ ...prev, ...next }))}
+                  />
+                )}
                 {(gameType === "drawing" || gameType === "clue") && (
                   <CreativeSettingsFields
                     kind={gameType}
@@ -414,104 +513,56 @@ export function GameRoomCreate() {
                   />
                 )}
                 {gameType === "toast" && (
-                  <>
-                    <label>
-                      게임 모드
-                      <select
-                        aria-label="건배 게임 모드"
-                        value={toastMode}
-                        onChange={(e) => setToastMode(e.target.value as ToastMode)}
-                      >
-                        <option value="basic">기본 · 건배 인원 맞히기</option>
-                        <option value="target">심화 · 목표 인원에 맞는 질문 만들기</option>
-                      </select>
-                    </label>
-                    <div className={styles.fields}>
-                      <label>
-                        라운드 수
-                        <select
-                          aria-label="건배 라운드 수"
-                          value={toastRounds}
-                          onChange={(e) => setToastRounds(Number(e.target.value))}
-                        >
-                          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                            <option key={n} value={n}>
-                              {n}라운드
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        선택 제한시간
-                        <select
-                          aria-label="건배 선택 제한시간"
-                          value={toastAnswerSeconds}
-                          onChange={(e) => setToastAnswerSeconds(Number(e.target.value))}
-                        >
-                          {[15, 30, 60, 90].map((n) => (
-                            <option key={n} value={n}>
-                              {n}초
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                    <small className={styles.muted}>
-                      모두 한 번씩 질문하면 1라운드예요. 정원 기준 총 {toastRounds * capacity}차례,
-                      한 사람당 {toastRounds}번 질문해요. 미응답은 패스, 개인 선택은 끝까지
-                      비공개예요.
-                    </small>
-                  </>
+                  <ToastSettingsFields
+                    value={{
+                      mode: toastMode,
+                      rounds: toastRounds,
+                      answerSeconds: toastAnswerSeconds,
+                    }}
+                    capacity={capacity}
+                    disabled={busy}
+                    rowClassName={styles.fields}
+                    roundsLabel="건배 라운드 수"
+                    secondsLabel="건배 선택 제한시간"
+                    onChange={(next) => {
+                      if (next.mode) setToastMode(next.mode);
+                      if (next.rounds !== undefined) setToastRounds(next.rounds);
+                      if (next.answerSeconds !== undefined)
+                        setToastAnswerSeconds(next.answerSeconds);
+                    }}
+                  />
+                )}
+                {gameType === "mafia" && (
+                  <MafiaSettingsFields
+                    value={mafia}
+                    capacity={capacity}
+                    disabled={busy}
+                    onChange={(next) => setMafia((current) => ({ ...current, ...next }))}
+                  />
                 )}
                 {gameType === "auction" && (
-                  <>
-                    <label>
-                      총 경매 라운드
-                      <input
-                        aria-label="총 경매 라운드"
-                        type="number"
-                        min={capacity + 1}
-                        max={120}
-                        required
-                        value={auctionRounds}
-                        onChange={(e) => setAuctionRounds(Number(e.target.value))}
-                      />
-                    </label>
-                    <div className={styles.fields}>
-                      <label>
-                        시작 게임 머니
-                        <select
-                          aria-label="시작 게임 머니"
-                          value={auctionInitialMoney}
-                          onChange={(e) => setAuctionInitialMoney(Number(e.target.value))}
-                        >
-                          {[500, 1000, 2000, 5000, 10000].map((v) => (
-                            <option key={v} value={v}>
-                              {v.toLocaleString()}G
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        물건당 입찰 시간
-                        <select
-                          aria-label="물건당 입찰 시간"
-                          value={auctionBidSeconds}
-                          onChange={(e) => setAuctionBidSeconds(Number(e.target.value))}
-                        >
-                          {[30, 60, 90, 120].map((v) => (
-                            <option key={v} value={v}>
-                              {v}초
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                    <small className={styles.muted}>
-                      라운드는 실제 참가자 수보다 많아야 해요. 순서대로 판매하고, 현금 + 구입한
-                      물건의 감정가로 순위를 정해요. 실제 결제는 없어요.
-                    </small>
-                  </>
+                  <AuctionSettingsFields
+                    value={{
+                      rounds: auctionRounds,
+                      initialMoney: auctionInitialMoney,
+                      bidSeconds: auctionBidSeconds,
+                    }}
+                    capacity={capacity}
+                    minRounds={capacity + 1}
+                    disabled={busy}
+                    rowClassName={styles.fields}
+                    labels={{
+                      rounds: "총 경매 라운드",
+                      money: "시작 게임 머니",
+                      seconds: "물건당 입찰 시간",
+                    }}
+                    onChange={(next) => {
+                      if (next.rounds !== undefined) setAuctionRounds(next.rounds);
+                      if (next.initialMoney !== undefined)
+                        setAuctionInitialMoney(next.initialMoney);
+                      if (next.bidSeconds !== undefined) setAuctionBidSeconds(next.bidSeconds);
+                    }}
+                  />
                 )}
                 {gameType === "word-liar" && (
                   <>
@@ -683,21 +734,25 @@ export function GameRoomCreate() {
             여러 탭은 한 참가자로 연결돼요.
           </p>
           <p className={styles.templateNote}>
-            {gameType === "drawing"
-              ? "그림은 게임 참가자끼리만 공유해요. 완료된 결과와 개인 자료는 종료 후 24시간 동안 볼 수 있어요."
-              : gameType === "clue"
-                ? "현재 위치를 수집하지 않아요. 문제의 정답을 지도에서 선택해요. 개인 사진은 해당 게임 참가자만 볼 수 있어요."
-                : gameType === "temperature"
-                  ? "상황과 제출 결과는 이 게임의 참가자와 진행자가 결과 화면에서 확인해요."
-                  : gameType === "toast"
-                    ? "건배 버튼은 질문에 대한 선택이에요. 음주는 자유이며 물이나 음료로도 함께할 수 있어요."
-                    : gameType === "mbti-intro"
-                      ? "참가자가 입력한 MBTI는 게임 종료 후 해당 게임 참가자들에게 공개돼요."
-                      : gameType === "auction"
-                        ? "게임 머니는 현금으로 교환할 수 없어요. 판매자는 음수 잔액으로 진행할 수 있고, 유찰이면 매입금을 환급해요."
-                        : gameType === "word-liar"
-                          ? "제시어를 직접 말하지 말고 특징이나 경험으로 설명해보세요. 실제 개인 MBTI는 입력하지 않아요."
-                          : "호스트가 규칙을 직접 안내하는 대기실이에요. 자동 문제·점수·승패 집계는 제공하지 않아요."}
+            {gameType === "clocktower"
+              ? "모든 구슬은 서버 시드 기반 물리엔진으로 공정하게 낙하해요. 로그인 없이 1폰으로 바로 돌리거나 QR로 친구들과 동시에 관전할 수 있어요."
+              : gameType === "snap-pang"
+              ? "모든 라운드는 카메라로 진행해요. 카메라 영상은 내 기기 안에서만 분석하며 서버로 전송하거나 저장하지 않아요."
+              : gameType === "drawing"
+                ? "그림은 게임 참가자끼리만 공유해요. 완료된 결과와 개인 자료는 종료 후 24시간 동안 볼 수 있어요."
+                : gameType === "clue"
+                  ? "현재 위치를 수집하지 않아요. 문제의 정답을 지도에서 선택해요. 개인 사진은 해당 게임 참가자만 볼 수 있어요."
+                  : gameType === "temperature"
+                    ? "상황과 제출 결과는 이 게임의 참가자와 진행자가 결과 화면에서 확인해요."
+                    : gameType === "toast"
+                      ? "건배 버튼은 질문에 대한 선택이에요. 음주는 자유이며 물이나 음료로도 함께할 수 있어요."
+                      : gameType === "mbti-intro"
+                        ? "참가자가 입력한 MBTI는 게임 종료 후 해당 게임 참가자들에게 공개돼요."
+                        : gameType === "auction"
+                          ? "게임 머니는 현금으로 교환할 수 없어요. 판매자는 음수 잔액으로 진행할 수 있고, 유찰이면 매입금을 환급해요."
+                          : gameType === "word-liar"
+                            ? "제시어를 직접 말하지 말고 특징이나 경험으로 설명해보세요. 실제 개인 MBTI는 입력하지 않아요."
+                            : "호스트가 규칙을 직접 안내하는 대기실이에요. 자동 문제·점수·승패 집계는 제공하지 않아요."}
           </p>
         </section>
       )}

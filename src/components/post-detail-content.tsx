@@ -22,6 +22,7 @@ import { evaluateContentPolicy } from "@/domain/content-policy";
 import { contentPolicyFields, ContentPolicyInputError } from "@/domain/content-policy-fields";
 import type { CommunityComment, CommunityPost } from "@/domain/community";
 import type { useCommunity } from "@/lib/use-community";
+import { trackEvent } from "@/lib/analytics-client";
 import { notifyPushOnboardingMoment } from "@/lib/push-onboarding-events";
 const WriteDialog = dynamic(() => import("./write-dialog").then((module) => module.WriteDialog), {
   ssr: false,
@@ -141,6 +142,11 @@ export function PostDetailContent({
       return;
     }
     if (!(await store.addComment(parsed.data))) return;
+    trackEvent("comment_created", {
+      boardKind: active.kind,
+      isReply: Boolean(replyTo),
+      isAnonymous: commentAnonymous,
+    });
     setCommentBody("");
     setReplyTo(null);
     setCommentError("");

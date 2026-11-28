@@ -1,4 +1,25 @@
 import {
+  snapPangSettingsFields,
+  snapPangPlayerActions,
+  snapPangHostActionSchema,
+  SNAP_PANG_MAX_PLAYERS,
+  type SnapPangView,
+} from "./snap-pang";
+import {
+  clocktowerSettingsFields,
+  clocktowerHostActionSchema,
+  type ClocktowerView,
+} from "./clocktower-game";
+import {
+  mafiaSettingsFields,
+  mafiaPlayerActions,
+  mafiaHostActionSchema,
+  MAFIA_MIN_PLAYERS,
+  MAFIA_MAX_PLAYERS,
+  type MafiaView,
+} from "./mafia-game";
+import { SWITCHABLE_GAME_IDS } from "./game-room-switch";
+import {
   DEFAULT_TEMPERATURE_SETTINGS,
   TEMPERATURE_MODES,
   TEMPERATURE_SECONDS,
@@ -35,9 +56,15 @@ const cleanText = (min: number, max: number) =>
     );
 export const createGameRoomSchema = z
   .object({
+    ...snapPangSettingsFields,
+    ...clocktowerSettingsFields,
+    ...mafiaSettingsFields,
     ...creativeSettingsFields,
     gameType: z
       .enum([
+        "clocktower",
+        "snap-pang",
+        "mafia",
         "lobby",
         "mbti",
         "mbti-intro",
@@ -76,8 +103,8 @@ export const createGameRoomSchema = z
   .refine((v) => v.minPlayers <= v.capacity, "최소 인원은 정원 이하여야 해요.")
   .refine(
     (v) =>
-      !["drawing", "clue"].includes(v.gameType) ||
-      (v.capacity <= 12 &&
+      !["drawing", "clue", "snap-pang"].includes(v.gameType) ||
+      (v.capacity <= SNAP_PANG_MAX_PLAYERS &&
         (v.gameType !== "drawing" || v.minPlayers >= DRAWING_MODES[v.drawingMode].minimum)),
     "새 게임은 최대 12명이며 선택한 모드의 최소 인원이 필요해요.",
   )
@@ -87,7 +114,13 @@ export const createGameRoomSchema = z
       v.clueSource !== "basic" ||
       v.clueMode === "member" ||
       v.clueRounds <= CLUE_BASIC_LIMITS[v.clueMode],
-    "기본 문제는 사진 20개·소리 10개까지예요. 더 많은 문제는 직접 출제로 준비해주세요.",
+    "기본 거리뷰 문제는 한 게임에 20문제까지예요. 더 많은 문제는 직접 출제로 준비해주세요.",
+  )
+  .refine(
+    (v) =>
+      v.gameType !== "mafia" ||
+      (v.minPlayers >= MAFIA_MIN_PLAYERS && v.capacity <= MAFIA_MAX_PLAYERS),
+    `자동 사회자 마피아는 ${MAFIA_MIN_PLAYERS}~${MAFIA_MAX_PLAYERS}명 범위로 설정해주세요.`,
   )
   .refine(
     (v) => v.gameType !== "auction" || v.auctionRounds > v.minPlayers,
@@ -98,6 +131,8 @@ const temperatureTurn = z.number().int().min(1).max(300);
 const temperatureValue = z.number().int().min(0).max(100);
 const temperatureSubmission = { turn: temperatureTurn, runId: gameRoomId };
 export const gamePlayerActionSchema = z.discriminatedUnion("action", [
+  ...snapPangPlayerActions,
+  ...mafiaPlayerActions,
   ...creativePlayerActions,
   z.strictObject({
     action: z.literal("temperature-guess"),
@@ -197,6 +232,9 @@ export const gamePlayerActionSchema = z.discriminatedUnion("action", [
 ]);
 const revision = z.number().int().nonnegative();
 export const gameHostActionSchema = z.discriminatedUnion("action", [
+  snapPangHostActionSchema,
+  clocktowerHostActionSchema,
+  mafiaHostActionSchema,
   z.strictObject({
     action: z.literal("creative-control"),
     revision,
@@ -239,12 +277,23 @@ export const gameHostActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("start"), revision }).strict(),
   z.object({ action: z.literal("finish"), revision }).strict(),
   z.object({ action: z.literal("reset"), revision }).strict(),
+  z
+    .object({
+      action: z.literal("switch-game"),
+      revision,
+      gameType: z.enum(SWITCHABLE_GAME_IDS),
+      startImmediately: z.boolean().default(false),
+    })
+    .strict(),
   z.object({ action: z.literal("close"), revision }).strict(),
   z.object({ action: z.literal("kick"), revision, playerId: gameRoomId }).strict(),
 ]);
 export type GamePhase = "lobby" | "playing" | "finished" | "closed";
 export type GamePlayerStatus = "waiting" | "admitted" | "left" | "kicked";
 export type GameRoomView = {
+  snapPang?: SnapPangView | null;
+  clocktower?: ClocktowerView | null;
+  mafia?: MafiaView | null;
   drawing?: DrawingView | null;
   clue?: ClueView | null;
   settings?: GameRoomSettings | null;

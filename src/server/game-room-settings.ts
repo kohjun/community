@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { createGameRoomSchema } from "../domain/game-room";
+import { normalizeSnapPangPreset } from "../domain/snap-pang";
 import type { gameRooms } from "../db/game-room-schema";
 type Room = typeof gameRooms.$inferSelect;
 export function roomSettings(room: Room) {
@@ -7,6 +8,31 @@ export function roomSettings(room: Room) {
     title: room.title,
     capacity: room.capacity,
     minPlayers: room.minPlayers,
+    ...(room.snapPang
+      ? {
+          snapPreset: normalizeSnapPangPreset(room.snapPang.settings.preset),
+          snapRounds: room.snapPang.settings.rounds,
+          snapSeconds: room.snapPang.settings.seconds,
+        }
+      : {}),
+    ...(room.clocktower
+      ? {
+          clocktowerWinRule: room.clocktower.settings.winRule,
+          clocktowerPickCount: room.clocktower.settings.pickCount,
+          clocktowerCourseStyle: room.clocktower.settings.courseStyle,
+          clocktowerInputMode: room.clocktower.settings.inputMode,
+          clocktowerCustomEntries: room.clocktower.settings.customEntries,
+        }
+      : {}),
+    ...(room.mafia
+      ? {
+          mafiaNightSeconds: room.mafia.settings.nightSeconds,
+          mafiaDaySeconds: room.mafia.settings.daySeconds,
+          mafiaVoteSeconds: room.mafia.settings.voteSeconds,
+          mafiaIncludeJester: room.mafia.settings.includeJester,
+          mafiaRevealRoleOnDeath: room.mafia.settings.revealRoleOnDeath,
+        }
+      : {}),
     ...(room.drawing
       ? {
           drawingMode: room.drawing.settings.mode,
@@ -23,23 +49,29 @@ export function roomSettings(room: Room) {
           clueSource: room.clue.settings.source,
         }
       : {}),
-    gameType: room.drawing
-      ? "drawing"
-      : room.clue
-        ? "clue"
-        : room.temperature
-          ? "temperature"
-          : room.toast
-            ? "toast"
-            : room.auction
-              ? "auction"
-              : room.intro
-                ? "mbti-intro"
-                : room.mbti?.words
-                  ? "word-liar"
-                  : room.mbti
-                    ? "mbti"
-                    : "lobby",
+    gameType: room.clocktower
+      ? "clocktower"
+      : room.snapPang
+        ? "snap-pang"
+        : room.mafia
+          ? "mafia"
+          : room.drawing
+            ? "drawing"
+            : room.clue
+              ? "clue"
+              : room.temperature
+                ? "temperature"
+                : room.toast
+                  ? "toast"
+                  : room.auction
+                    ? "auction"
+                    : room.intro
+                      ? "mbti-intro"
+                      : room.mbti?.words
+                        ? "word-liar"
+                        : room.mbti
+                          ? "mbti"
+                          : "lobby",
     ...(room.temperature
       ? {
           temperatureMode: room.temperature.settings.mode,

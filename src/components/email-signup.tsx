@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { loginHref } from "@/domain/login-return";
+import { trackEvent } from "@/lib/analytics-client";
 import { appRequest } from "@/lib/api-client";
 import { notifyPushSettingsChanged } from "@/lib/push-onboarding-events";
 import { ParticipationShell } from "./participation-shell";
@@ -42,6 +43,7 @@ export function EmailSignup({ returnTo }: { returnTo: string }) {
         controller.signal,
       );
       if (controller.signal.aborted) return;
+      trackEvent("user_signed_up", { method: "email", hasInterests: false });
       if (result.status === "confirmation_required") {
         setConfirmationRequired(true);
       } else {

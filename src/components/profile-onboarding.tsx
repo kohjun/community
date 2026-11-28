@@ -7,6 +7,7 @@ import type { MyProfile, ProfileAgeBand, ProfileGender } from "@/domain/profile"
 import { isProfileReadyForApplication, safeProfileReturnTo } from "@/domain/profile";
 import { onboardingInputSchema } from "@/domain/validation";
 import { CATEGORIES } from "@/domain/categories";
+import { trackEvent } from "@/lib/analytics-client";
 import { communityRequest } from "@/lib/api-client";
 import { Button } from "./ui/button";
 import { ParticipationShell } from "./participation-shell";
@@ -61,6 +62,12 @@ export function ProfileOnboarding({
     try {
       await communityRequest<MyProfile>("/me/onboarding", "POST", parsed.data, controller.signal);
       if (!mounted.current || controller.signal.aborted) return;
+      if (!ready) {
+        trackEvent("user_signed_up", {
+          method: "onboarding",
+          hasInterests: parsed.data.interests.length > 0,
+        });
+      }
       router.push(safeProfileReturnTo(returnTo));
       router.refresh();
     } catch (cause) {

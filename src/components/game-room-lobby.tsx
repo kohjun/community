@@ -1,4 +1,7 @@
 "use client";
+import { SnapPangStage } from "./snap-pang-stage";
+import { ClocktowerGameStage } from "./clocktower-game-stage";
+import { MafiaGameStage } from "./mafia-game-stage";
 import { DrawingGameStage } from "./drawing-game-stage";
 import { ClueGameStage } from "./clue-game-stage";
 import { ClueQuestionPreparation } from "./clue-question-preparation";
@@ -17,15 +20,21 @@ import {
   LogOut,
   Play,
   RefreshCw,
+  Shuffle,
   UsersRound,
   X,
 } from "lucide-react";
+import { GAME_CATALOG } from "@/domain/game-catalog";
 import type { GameRoomView } from "@/domain/game-room";
+import type { SwitchableGameId } from "@/domain/game-room-switch";
 import { appRequest, RequestError } from "@/lib/api-client";
 import { connectGameRoom } from "@/lib/game-room-client";
+import { trackEvent } from "@/lib/analytics-client";
 import styles from "./game-room.module.css";
 import { GameTutorial } from "./game-tutorial";
 import { GameRoomQr } from "./game-room-qr";
+import { GamePostPlayHub } from "./game-post-play-hub";
+import { GameSwitchDialog } from "./game-switch-dialog";
 import { MbtiIntroStage, MbtiPicker } from "./mbti-intro-stage";
 import type { Mbti } from "@/domain/mbti-game";
 import { AuctionGameStage } from "./auction-game-stage";
@@ -46,6 +55,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     [connected, setConnected] = useState(false),
     [attempt, setAttempt] = useState(0);
   const [myMbti, setMyMbti] = useState<Mbti | "">("");
+  const [switchOpen, setSwitchOpen] = useState(false);
   const current = useRef<GameRoomView | null>(null),
     mounted = useRef(false),
     editing = useRef(false),
@@ -62,6 +72,18 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
       )
         return;
       if (
+        current.current?.gameType &&
+        view.gameType &&
+        current.current.gameType !== view.gameType
+      ) {
+        const nextTitle =
+          GAME_CATALOG.find((game) => game.id === view.gameType)?.title ?? view.title;
+        setNotice(
+          view.phase === "playing"
+            ? `호스트가 〈${nextTitle}〉 게임을 바로 시작했어요!`
+            : `호스트가 다음 게임으로 〈${nextTitle}〉을 골랐어요.`,
+        );
+      } else if (
         current.current?.settingsVersion &&
         view.settingsVersion &&
         current.current.settingsVersion !== view.settingsVersion
@@ -125,6 +147,10 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
         const view = await connectGameRoom(roomId, host);
         if (!alive) return;
         apply(view);
+        trackEvent("web_game_room_joined", {
+          gameType: view.gameType ?? "lobby",
+          isHost: view.isHost,
+        });
         setError("");
         if (view.phase === "closed" || ["left", "kicked"].includes(view.viewer.status)) return;
         source = new EventSource(`${base}/stream${suffix}`);
@@ -281,6 +307,15 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                     : "lobby")
         }
         wordMode={room.mbti?.words?.mode}
+        variant={
+          room.drawing?.settings.mode ??
+          room.clue?.settings.mode ??
+          (room.gameType === "temperature"
+            ? room.settings?.temperatureMode
+            : room.gameType === "toast"
+              ? room.settings?.toastMode
+              : undefined)
+        }
         revealLiar={room.mbti?.revealLiar}
         audience={room.isHost ? "host" : "player"}
         compact
@@ -293,6 +328,40 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
           act({ action: "settings", settings, settingsVersion }, true)
         }
       />
+      {room.clocktower && room.clocktower.stage !== "lobby" && (
+        <ClocktowerGameStage
+          room={room}
+          game={room.clocktower}
+          busy={busy}
+          onAction={act}
+        />
+      )}
+      {room.snapPang && room.snapPang.stage !== "lobby" && (
+        <SnapPangStage
+          room={room}
+          game={room.snapPang}
+          busy={busy}
+          onAction={act}
+          onRefresh={() => {
+            void appRequest<GameRoomView>(base + suffix)
+              .then(apply)
+              .catch(() => {});
+          }}
+        />
+      )}
+      {room.mafia && room.mafia.stage !== "lobby" && (
+        <MafiaGameStage
+          room={room}
+          game={room.mafia}
+          busy={busy}
+          onAction={act}
+          onRefresh={() => {
+            void appRequest<GameRoomView>(base + suffix)
+              .then(apply)
+              .catch(() => {});
+          }}
+        />
+      )}
       {room.clue && <ClueQuestionPreparation room={room} busy={busy} onAction={act} />}
       {room.drawing && room.drawing.stage !== "lobby" && (
         <DrawingGameStage
@@ -379,14 +448,25 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
           }}
         />
       )}
-      {room.phase === "finished" && (room.drawing?.runId || room.clue?.runId) && (
-        <Link
-          className={styles.primary}
-          href={`/games/${room.id}/results/${room.drawing?.runId ?? room.clue?.runId}${room.isHost ? "?host=1" : ""}`}
-        >
-          이 게임 결과 다시 보기 · 24시간 보관
-        </Link>
-      )}
+      {room.phase === "finished" &&
+        (room.drawing?.runId || room.clue?.runId || room.snapPang?.runId) && (
+          <Link
+            className={styles.primary}
+            href={`/games/${room.id}/results/${room.drawing?.runId ?? room.clue?.runId ?? room.snapPang?.runId}${room.isHost ? "?host=1" : ""}`}
+          >
+            이 게임 결과 다시 보기 · 24시간 보관
+          </Link>
+        )}
+      <GamePostPlayHub
+        room={room}
+        busy={busy}
+        {...(room.isHost && room.phase === "finished"
+          ? {
+              onSwitchGame: () => setSwitchOpen(true),
+              onReplaySameGame: () => void act({ action: "reset", revision: room.revision }, true),
+            }
+          : {})}
+      />
       <div className={styles.stats}>
         <span>
           <UsersRound size={18} />
@@ -525,6 +605,14 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                       <LogOut size={16} /> 플레이어 참가 취소
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    disabled={busy}
+                    onClick={() => setSwitchOpen(true)}
+                  >
+                    <Shuffle size={16} /> 다른 게임으로 바꾸기
+                  </button>
                 </>
               )}
               {room.phase === "playing" && (
@@ -536,15 +624,17 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                       confirm(
                         room.drawing || room.clue
                           ? "지금 게임을 중단할까요? 지금까지의 그림·완료된 결과는 참가자에게 남아요."
-                          : room.temperature ||
-                              room.mbti ||
-                              room.mbtiIntro ||
-                              room.auction ||
-                              room.toast
-                            ? room.auction
-                              ? "진행 중인 경매를 취소하고 중단할까요? 이번 매입금은 환급하며 완료된 거래는 유지해요."
-                              : "정답 공개 없이 현재 게임을 중단할까요?"
-                            : "현재 라운드를 종료할까요?",
+                          : room.mafia
+                            ? "진행 중인 마피아 게임을 중단하고 모두의 정체를 공개할까요?"
+                            : room.temperature ||
+                                room.mbti ||
+                                room.mbtiIntro ||
+                                room.auction ||
+                                room.toast
+                              ? room.auction
+                                ? "진행 중인 경매를 취소하고 중단할까요? 이번 매입금은 환급하며 완료된 거래는 유지해요."
+                                : "정답 공개 없이 현재 게임을 중단할까요?"
+                              : "현재 라운드를 종료할까요?",
                       )
                     )
                       void act({ action: "finish", revision: room.revision }, true);
@@ -552,6 +642,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                 >
                   {room.drawing ||
                   room.clue ||
+                  room.mafia ||
                   room.temperature ||
                   room.mbti ||
                   room.mbtiIntro ||
@@ -562,14 +653,25 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                 </button>
               )}
               {room.phase === "finished" && (
-                <button
-                  className={styles.primary}
-                  disabled={busy}
-                  onClick={() => void act({ action: "reset", revision: room.revision }, true)}
-                >
-                  <RefreshCw size={18} />
-                  다음 라운드 준비
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className={styles.primary}
+                    disabled={busy}
+                    onClick={() => setSwitchOpen(true)}
+                  >
+                    <Shuffle size={18} />이 멤버로 다른 게임 바로 시작
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    disabled={busy}
+                    onClick={() => void act({ action: "reset", revision: room.revision }, true)}
+                  >
+                    <RefreshCw size={18} />
+                    같은 게임 다음 라운드 준비
+                  </button>
+                </>
               )}
             </>
           )}
@@ -729,7 +831,11 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
               <button
                 className={styles.primary}
                 disabled={busy || !room.canStart}
-                onClick={() => void act({ action: "start", revision: room.revision }, true)}
+                onClick={() => {
+                  void act({ action: "start", revision: room.revision }, true).then((ok) => {
+                    if (ok) trackEvent("web_game_started", { gameType: room.gameType ?? "lobby" });
+                  });
+                }}
               >
                 <Play size={18} />
                 게임 시작
@@ -800,6 +906,8 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
         </aside>
       </div>
       {room.phase === "playing" &&
+        !room.snapPang &&
+        !room.mafia &&
         !room.mbti &&
         !room.mbtiIntro &&
         !room.auction &&
@@ -824,6 +932,35 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
             </small>
           </section>
         )}
+      {room.isHost && (room.phase === "finished" || room.phase === "lobby") && (
+        <GameSwitchDialog
+          open={switchOpen}
+          onOpenChange={setSwitchOpen}
+          room={room}
+          busy={busy}
+          onSwitch={async (gameType: SwitchableGameId, startImmediately: boolean) => {
+            const fromGame = room.gameType ?? "lobby";
+            const ok = await act(
+              {
+                action: "switch-game",
+                revision: room.revision,
+                gameType,
+                startImmediately,
+              },
+              true,
+            );
+            if (ok) {
+              trackEvent("web_game_switched", {
+                fromGame,
+                toGame: gameType,
+                startImmediately,
+                playerCount: room.players.length,
+              });
+            }
+            return ok;
+          }}
+        />
+      )}
       <p className={styles.templateNote}>
         화면을 2분 이상 닫으면 대기실 자리가 해제될 수 있어요. 진행 중인 라운드는 연결이 끊겨도
         자리를 유지해요.

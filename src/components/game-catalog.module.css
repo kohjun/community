@@ -204,6 +204,21 @@
   color: var(--accent);
   flex-shrink: 0;
 }
+.cover[data-game="clocktower"] {
+  --accent: #92400e;
+  --base: linear-gradient(135deg, #fef3c7 0%, #dbeafe 100%);
+  --tile: #d97706;
+}
+.cover[data-game="snap-pang"] {
+  --accent: #095eac;
+  --base: linear-gradient(135deg, #dff0ff 0%, #e9e4ff 100%);
+  --tile: #0a84fe;
+}
+.cover[data-game="mafia"] {
+  --accent: #9f1239;
+  --base: linear-gradient(135deg, #ffe4e6 0%, #e2e8f0 100%);
+  --tile: #be123c;
+}
 .cover[data-game="auction"] {
   --accent: #a87326;
   --base: #fff0d8;

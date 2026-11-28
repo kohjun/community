@@ -706,7 +706,7 @@
 .lightning-footer-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 18px;
 }
 .lightning-footer-note strong {

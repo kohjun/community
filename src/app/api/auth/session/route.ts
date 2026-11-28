@@ -14,20 +14,27 @@ export async function GET() {
     const [profileRows, role] = await Promise.all([
       raw
         ? getDatabase()
-            .select({ nickname: profiles.nickname })
+            .select({
+              publicId: profiles.publicId,
+              nickname: profiles.nickname,
+              analyticsExcluded: profiles.analyticsExcluded,
+            })
             .from(profiles)
             .where(eq(profiles.id, raw))
         : [],
       actor ? safetyService(getDatabase()).role(actor) : null,
     ]);
     const [profile] = profileRows;
+    const analyticsExcluded = profile?.analyticsExcluded ?? false;
     return {
       available: !!authConfiguration() || localTestAuthAvailable((await headers()).get("host")),
       authenticated: !!actor,
       nickname: profile?.nickname ?? null,
+      analyticsId: actor && !role && !analyticsExcluded ? (profile?.publicId ?? null) : null,
       restricted: !!raw && !actor,
       mode: authConfiguration() ? "supabase" : "development",
       role,
+      analyticsExcluded,
     };
   });
 }

@@ -1,12 +1,23 @@
 export type CatalogGameId =
-  "mbti-intro" | "auction" | "word-liar" | "lobby" | "toast" | "temperature" | "drawing" | "clue";
+  | "clocktower"
+  | "snap-pang"
+  | "mafia"
+  | "mbti-intro"
+  | "auction"
+  | "word-liar"
+  | "lobby"
+  | "toast"
+  | "temperature"
+  | "drawing"
+  | "clue";
 export const GAME_GENRES = [
   "전체",
+  "카메라·3D 파티",
   "아이스브레이킹",
   "심리·추리",
   "경매·전략",
   "그림·창작",
-  "사진·단서",
+  "거리뷰·추리",
   "자유 진행",
 ] as const;
 export type GameGenre = (typeof GAME_GENRES)[number];
@@ -26,6 +37,57 @@ export type CatalogGame = {
 // Public, static discovery metadata. Game rules and secret round data stay on the server.
 export const GAME_CATALOG: readonly CatalogGame[] = [
   {
+    id: "clocktower",
+    title: "시계탑 드롭 3D",
+    roomTitle: "시계탑 드롭 3D",
+    genre: "카메라·3D 파티",
+    eyebrow: "GEAR. DROP. FLIP.",
+    summary: "톱니바퀴·무게 시소·뒤집히는 바가지! 3D 골드버그 시계탑 물리 추첨기.",
+    hook: "벌칙자 뽑기, 점심 메뉴 룰렛, 술값 내기, 순서 정하기까지 막판 대역전!",
+    players: "2~30명 · 1폰 즉석 실행 지원",
+    format: "1등·꼴등·N명·전체 순위 · 3종 코스",
+    tags: ["3D 물리", "룰렛·벌칙", "비로그인 즉시"],
+    highlights: [
+      "톱니바퀴·무게 반응 시소·가득 차면 와르르 뒤집히는 틸트 바가지가 연쇄 역전을 만들어요.",
+      "1등 당첨·꼴등 당첨·상위/하위 N명·전체 순위표까지 벌칙·메뉴·내기에 범용으로 써요.",
+      "방 멤버 자동 참여는 물론, 로그인 없이 1폰으로 2~30개 룰렛 항목을 바로 돌릴 수 있어요.",
+    ],
+  },
+  {
+    id: "snap-pang",
+    title: "스냅 팡 3D",
+    roomTitle: "스냅 팡 3D",
+    genre: "카메라·3D 파티",
+    eyebrow: "SNAP. POP. 3D.",
+    summary: "카메라로 찍고 3D로 터뜨려요! 색깔·물건 찾기와 웃음 참기 테이블 파티.",
+    hook: "얼굴 비노출 모드부터 3D 풍선 폭탄까지, 오프라인 모임 전용 3D 게임",
+    players: "2~12명 · 테이블 모임 추천",
+    format: "색깔·물건·표정·랜덤 모드",
+    tags: ["3D 물리", "카메라", "오프라인 파티"],
+    highlights: [
+      "색깔 찾기: 알림으로 뜬 색깔과 같은 색 물건을 찾아 찍어요.",
+      "물건 찾기: 컵·병·휴대폰 같은 물건을 카메라에 비추면 자동으로 찍혀요.",
+      "웃음 참기·표정 릴레이: 웃으면 폭탄이 팡! 제시된 표정을 순서대로 지어요.",
+    ],
+  },
+  {
+    id: "mafia",
+    title: "자동 사회자 마피아",
+    roomTitle: "자동 사회자 마피아",
+    genre: "심리·추리",
+    eyebrow: "NIGHT. VOTE. SURVIVE.",
+    summary: "사회자 없이 모두가 플레이어로! 밤 20초 고속 파티 마피아.",
+    hook: "마피아·경찰·의사·광대까지 자동 진행, MT·연말파티 필수 추리전",
+    players: "4~20명 · MT·단체 모임 추천",
+    format: "밤·낮·변론·찬반 투표 자동 진행",
+    tags: ["자동 사회자", "심리전", "광대 모드"],
+    highlights: [
+      "사회자가 따로 필요 없어요. 역할 배정·밤 행동·투표 집계를 서버가 자동 진행해요.",
+      "마피아·경찰·의사·광대(6인 이상 옵션)까지 인원에 맞게 자동 밸런스 배정!",
+      "시민도 밤에 가짜 확인 버튼을 눌러 옆 사람이 정체를 눈치채지 못하게 설계했어요.",
+    ],
+  },
+  {
     id: "drawing",
     title: "낙서톡",
     roomTitle: "낙서톡",
@@ -33,30 +95,30 @@ export const GAME_CATALOG: readonly CatalogGame[] = [
     eyebrow: "DRAW. PASS. GUESS.",
     summary: "그리면 전해지고, 맞히면 터진다. 우리만의 그림 파티!",
     hook: "문장이 그림으로, 그림이 뜻밖의 이야기로",
-    players: "2~12명 · 믹스는 4명부터",
-    format: "믹스·라이브·릴레이",
+    players: "2~12명 · 방식마다 최소 인원이 달라요",
+    format: "그림 맞히기 · 전달 + 맞히기 · 전달 놀이",
     tags: ["그림", "실시간", "전달"],
     highlights: [
-      "믹스는 문장 → 그림 → 해석 → 실시간 맞히기로 이어져요.",
-      "마지막 해석 문장이 정답! 문장 작성자와 화가는 추리에서 쉬어요.",
-      "라이브 맞히기나 점수 없는 그림 릴레이도 골라요.",
+      "🎨 그림 맞히기: 한 명이 그리면 나머지가 먼저 맞혀요. 2명부터 가장 쉽게!",
+      "🔀 전달 + 맞히기: 문장과 그림을 전달하다 바뀐 마지막 문장을 다 같이 맞혀요.",
+      "📜 그림 전달 놀이: 점수 없이 이야기가 바뀌는 과정을 보고 재미 투표해요.",
     ],
   },
   {
     id: "clue",
     title: "단서각",
     roomTitle: "단서각",
-    genre: "사진·단서",
-    eyebrow: "LOOK. LISTEN. PIN.",
-    summary: "보고 듣고 찍어라. 단서 하나로 감이 맞는 순간.",
-    hook: "사진 속 여기는 어디? 이 소리의 정체는?",
+    genre: "거리뷰·추리",
+    eyebrow: "LOOK. THINK. PIN.",
+    summary: "실제 거리뷰 한 장면으로 여기가 어디인지 맞혀요.",
+    hook: "이 거리, 어디인지 알겠어요?",
     players: "2~12명",
-    format: "사진 핀·줌 아웃·퀴즈·우리 사진",
-    tags: ["지도", "추리", "추억"],
+    format: "거리뷰 퀴즈·위치 찾기·줌 아웃·우리 사진",
+    tags: ["거리뷰", "지도", "추리"],
     highlights: [
-      "사진을 보고 네이버 지도에 비밀리에 핀을 찍어요.",
-      "가장 가까운 사람 모두 1점. 소리·영상은 정답자 모두 1점!",
-      "우리 사진에서는 장소와 사진 주인을 함께 맞혀요.",
+      "AI 사진이 아닌 실제 네이버 거리뷰를 끌어서 둘러봐요.",
+      "보기에서 고르거나 지도에 핀을 꽂아 위치를 맞혀요.",
+      "우리 사진 모드에서는 친구가 찍은 곳과 사진 주인을 함께 맞혀요.",
     ],
   },
   {
@@ -68,12 +130,12 @@ export const GAME_CATALOG: readonly CatalogGame[] = [
     summary: "같은 상황을 보는 서로의 기준을 0부터 100까지 추리해요.",
     hook: "어떤 상황이 77만큼 당황스러울까요?",
     players: "3~30명",
-    format: "기본·추리 2가지 모드",
+    format: "숫자 맞히기·순서 맞히기",
     tags: ["대화", "눈치", "순서 추리"],
     highlights: [
-      "기본 모드는 설명을 듣고 숨겨진 숫자에 가깝게 답해요.",
-      "추리 모드는 참가자가 낸 상황들을 낮은 숫자부터 정렬해요.",
-      "가장 가까운 참가자는 모두 1점을 얻고, 결과를 보며 이유를 나눠요.",
+      "숫자 맞히기: 한 명이 비밀 숫자에 맞는 상황을 말하면 나머지가 맞혀요.",
+      "순서 맞히기: 모두 상황을 쓰고 낮은 숫자 순서대로 줄 세워요.",
+      "가장 가까운 사람이 1점! 결과를 보며 서로의 기준을 이야기해요.",
     ],
   },
   {

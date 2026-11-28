@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Home,
@@ -16,11 +16,22 @@ import {
   CalendarDays,
   Handshake,
   Lightbulb,
+  Plus,
+  Search,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dialog";
-import { NotificationBell } from "./notification-bell";
+import { RecruitmentTypeDialog } from "./recruitment-type-dialog";
+import { useSession } from "./session-provider";
+import { loginHref } from "@/domain/login-return";
 import { mobileNavigationHidden, mobileSection } from "@/domain/mobile-navigation";
-import { EVENT_RECRUITMENTS_HREF, MEETUP_TYPE_LABELS } from "@/domain/meetup-types";
+import {
+  EVENT_COMPOSE_HREF,
+  EVENT_RECRUITMENTS_HREF,
+  LIGHTNING_COMPOSE_HREF,
+  MEETUP_TYPE_LABELS,
+} from "@/domain/meetup-types";
+import { requestInPlaceCompose } from "@/lib/recruit-compose-events";
+
 const groups = [
   {
     title: "플레이",
@@ -47,13 +58,45 @@ const groups = [
     ],
   },
 ];
+
 export function MobileNavigation() {
   const path = usePathname() ?? "/",
     query = useSearchParams(),
+    router = useRouter(),
+    { session, ready } = useSession(),
     [open, setOpen] = useState(false),
+    [recruitOpen, setRecruitOpen] = useState(false),
     active = mobileSection(path, query);
-  useEffect(() => setOpen(false), [path]);
+
+  useEffect(() => {
+    setOpen(false);
+    setRecruitOpen(false);
+  }, [path]);
+
   if (mobileNavigationHidden(path)) return null;
+
+  function chooseEventRecruitment() {
+    setRecruitOpen(false);
+    if (ready && !session?.authenticated) {
+      router.push(loginHref(EVENT_COMPOSE_HREF));
+      return;
+    }
+    if (!requestInPlaceCompose("event")) {
+      router.push(EVENT_COMPOSE_HREF);
+    }
+  }
+
+  function chooseLightningRecruitment() {
+    setRecruitOpen(false);
+    if (ready && !session?.authenticated) {
+      router.push(loginHref(LIGHTNING_COMPOSE_HREF));
+      return;
+    }
+    if (!requestInPlaceCompose("lightning")) {
+      router.push(LIGHTNING_COMPOSE_HREF);
+    }
+  }
+
   return (
     <>
       <nav className="mobile-app-nav" aria-label="모바일 메뉴">
@@ -79,14 +122,31 @@ export function MobileNavigation() {
           <Compass size={23} />
           <span>탐색</span>
         </button>
-        <div className="mobile-app-notifications" data-active={active === "notifications"}>
-          <NotificationBell mobile />
-        </div>
+        <button
+          type="button"
+          className="mobile-app-create"
+          aria-label="모집글 올리기"
+          aria-expanded={recruitOpen}
+          aria-haspopup="dialog"
+          data-active={recruitOpen}
+          onClick={() => setRecruitOpen(true)}
+        >
+          <span className="mobile-app-create__icon" aria-hidden="true">
+            <Plus size={17} strokeWidth={2.75} />
+          </span>
+          <span>모집</span>
+        </button>
         <Link href="/mypage" aria-current={active === "my" ? "page" : undefined}>
           <UserRound size={22} />
           <span>마이</span>
         </Link>
       </nav>
+      <RecruitmentTypeDialog
+        open={recruitOpen}
+        onOpenChange={setRecruitOpen}
+        onEvent={chooseEventRecruitment}
+        onLightning={chooseLightningRecruitment}
+      />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="mobile-explore-sheet sl-explore">
           <div className="mobile-sheet-handle" aria-hidden="true" />
@@ -95,6 +155,11 @@ export function MobileNavigation() {
             <DialogDescription>찾는 곳을 골라보세요.</DialogDescription>
           </header>
           <div className="mobile-explore-scroll">
+            {/* The phone header keeps only notifications, so search lives here and on the home. */}
+            <Link href="/search" className="sl-explore__search" onClick={() => setOpen(false)}>
+              <Search size={18} aria-hidden="true" />
+              <span>모임·이야기 통합 검색</span>
+            </Link>
             {groups.map((group) => (
               <section className="sl-explore__group" key={group.title}>
                 <h3>{group.title}</h3>

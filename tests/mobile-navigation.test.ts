@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mobileSection, mobileNavigationHidden } from "../src/domain/mobile-navigation";
+import { EVENT_COMPOSE_HREF, LIGHTNING_COMPOSE_HREF } from "../src/domain/meetup-types";
 test("mobile navigation follows real routes and home query state", () => {
   const q = (s = "") => new URLSearchParams(s);
   assert.equal(mobileSection("/", q()), "home");
@@ -21,6 +22,10 @@ test("mobile navigation follows real routes and home query state", () => {
     assert.equal(mobileSection(path, q()), "my");
   assert.equal(mobileSection("/notifications", q()), "notifications");
   assert.equal(mobileSection("/archive", q()), "explore");
+});
+test("mobile recruitment compose shortcuts point to event and lightning compose routes", () => {
+  assert.equal(EVENT_COMPOSE_HREF, "/?compose=event");
+  assert.equal(LIGHTNING_COMPOSE_HREF, "/lightning?open=1");
 });
 test("authentication, checkout and editing screens stay focused without the mobile navigation", () => {
   for (const path of [
