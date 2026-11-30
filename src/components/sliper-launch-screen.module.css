@@ -14,7 +14,8 @@
     padding-block-end: max(clamp(24px, 16vh, 196px), calc(env(safe-area-inset-bottom, 0px) + 20px));
     background: var(--sl-signature);
     pointer-events: none;
-    animation: dismiss-launch 0s 1.4s forwards;
+    /* This instant fallback also runs when the site disables motion effects. */
+    animation: dismiss-launch 0s 1.4s forwards !important;
   }
 
   .field {
