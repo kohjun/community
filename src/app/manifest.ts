@@ -1,3 +1,4 @@
+import { SLIPER_BRAND_BLUE } from "@/domain/sliper-brand";
 import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
@@ -10,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#0A84FE",
+    background_color: SLIPER_BRAND_BLUE,
+    theme_color: SLIPER_BRAND_BLUE,
     icons: [
       { src: "/images/sliper-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/images/sliper-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

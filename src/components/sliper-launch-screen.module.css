@@ -1,0 +1,53 @@
+.cover {
+  display: none;
+}
+
+@media (display-mode: standalone) {
+  .cover {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    display: grid;
+    justify-items: center;
+    align-items: end;
+    box-sizing: border-box;
+    padding-block-end: max(clamp(24px, 16vh, 196px), calc(env(safe-area-inset-bottom, 0px) + 20px));
+    background: var(--sl-signature);
+    pointer-events: none;
+    animation: dismiss-launch 0s 1.4s forwards;
+  }
+
+  .field {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .lockup {
+    position: relative;
+    display: block;
+    inline-size: min(176px, 43vw, 38vh);
+    block-size: auto;
+    fill: #fff;
+  }
+
+  .cover[data-dismissed] {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+@media (display-mode: standalone) and (prefers-reduced-motion: no-preference) {
+  .cover {
+    transition:
+      opacity 160ms ease-out,
+      visibility 160ms;
+  }
+}
+
+@keyframes dismiss-launch {
+  to {
+    visibility: hidden;
+  }
+}
