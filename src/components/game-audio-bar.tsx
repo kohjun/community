@@ -13,35 +13,27 @@ import {
 } from "lucide-react";
 import { BGM_MOODS } from "@/lib/audio/bgmMoods";
 import { resolveBgmFile, resolveBgmTrack } from "@/lib/gameAudioConfig";
-import { juice } from "@/lib/juiceHelper";
-import {
-  soundManager,
-  useSelectedBgmKey,
-  useSoundSettings,
-  type SoundEventKey,
-} from "@/lib/soundManager";
+import { soundManager, useSelectedBgmKey, useSoundSettings } from "@/lib/soundManager";
 import styles from "./game-audio-bar.module.css";
 
-/** Every game soundtrack and its signature cue, for side-by-side listening in the mixer. */
 const SOUNDTRACK_PREVIEWS: readonly {
   id: string;
   gameId: string;
   variant?: string;
   label: string;
-  cue: SoundEventKey;
 }[] = [
-  { id: "lobby", gameId: "lobby", label: "대기실", cue: "door_chime" },
-  { id: "clocktower", gameId: "clocktower", label: "시계탑 드롭", cue: "peg_hit" },
-  { id: "snap-pang", gameId: "snap-pang", label: "스냅 팡", cue: "shutter" },
-  { id: "mafia-night", gameId: "mafia", variant: "night", label: "마피아 · 밤", cue: "night_bell" },
-  { id: "mafia-day", gameId: "mafia", variant: "day", label: "마피아 · 낮", cue: "gavel" },
-  { id: "word-liar", gameId: "word-liar", label: "제시어 라이어", cue: "sneak_step" },
-  { id: "drawing", gameId: "drawing", label: "낙서톡", cue: "scribble" },
-  { id: "clue", gameId: "clue", label: "단서각", cue: "sonar_ping" },
-  { id: "temperature", gameId: "temperature", label: "마음의 온도", cue: "thermo_tick" },
-  { id: "toast", gameId: "toast", label: "건배의 눈치", cue: "fizz" },
-  { id: "auction", gameId: "auction", label: "수상한 경매장", cue: "coin" },
-  { id: "mbti-intro", gameId: "mbti-intro", label: "MBTI 자기소개", cue: "bubble" },
+  { id: "lobby", gameId: "lobby", label: "대기실" },
+  { id: "clocktower", gameId: "clocktower", label: "시계탑 드롭" },
+  { id: "snap-pang", gameId: "snap-pang", label: "스냅 팡" },
+  { id: "mafia-night", gameId: "mafia", variant: "night", label: "마피아 · 밤" },
+  { id: "mafia-day", gameId: "mafia", variant: "day", label: "마피아 · 낮" },
+  { id: "word-liar", gameId: "word-liar", label: "제시어 라이어" },
+  { id: "drawing", gameId: "drawing", label: "낙서톡" },
+  { id: "clue", gameId: "clue", label: "단서각" },
+  { id: "temperature", gameId: "temperature", label: "마음의 온도" },
+  { id: "toast", gameId: "toast", label: "건배의 눈치" },
+  { id: "auction", gameId: "auction", label: "수상한 경매장" },
+  { id: "mbti-intro", gameId: "mbti-intro", label: "MBTI 자기소개" },
 ];
 
 function soundtrackDescription(gameId: string, variant?: string): string {
@@ -96,7 +88,6 @@ export function GameAudioBar() {
     (option) => resolveBgmTrack(option.gameId, option.variant)?.key === gameBgmKey,
   );
   const [open, setOpen] = useState(false);
-  const [pegStep, setPegStep] = useState(0);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const popoverId = useId();
   const previewSelectId = useId();
@@ -307,10 +298,9 @@ export function GameAudioBar() {
             </div>
           </div>
 
-          {/* Per-game soundtrack & signature cue preview */}
-          <div className={styles.testBox}>
-            <label htmlFor={previewSelectId}>
-              <small>게임별 음악 · 효과음 미리 듣기</small>
+          <div className={styles.previewBox}>
+            <label className={styles.previewLabel} htmlFor={previewSelectId}>
+              게임별 BGM 미리 듣기
             </label>
             <div className={styles.previewRow}>
               <select
@@ -331,8 +321,7 @@ export function GameAudioBar() {
               </select>
               <button
                 type="button"
-                className={styles.testBtn}
-                aria-pressed={previewing}
+                className={styles.previewBtn}
                 onClick={() => (previewing ? stopPreview() : startPreview(previewId))}
               >
                 {previewing ? (
@@ -340,98 +329,12 @@ export function GameAudioBar() {
                 ) : (
                   <Play size={11} aria-hidden="true" />
                 )}
-                {previewing ? "정지" : "음악"}
-              </button>
-              <button
-                type="button"
-                className={styles.testBtn}
-                disabled={settings.muted || !settings.sfxEnabled}
-                onClick={() => {
-                  soundManager.unlockAudio();
-                  soundManager.play(preview.cue, { gameId: preview.gameId, throttleMs: 0 });
-                }}
-              >
-                효과음
+                {previewing ? "정지" : "재생"}
               </button>
             </div>
             <small className={styles.previewGenre}>
               {soundtrackDescription(preview.gameId, preview.variant)}
             </small>
-          </div>
-
-          {/* Quick Sound Test */}
-          <div className={styles.testBox}>
-            <small>효과음 미리 듣기 (외부 파일 없이 실시간 합성)</small>
-            <div className={styles.testGrid}>
-              <button
-                type="button"
-                className={styles.testBtn}
-                disabled={settings.muted || !settings.sfxEnabled}
-                onClick={() => juice.click()}
-              >
-                클릭
-              </button>
-              <button
-                type="button"
-                className={styles.testBtn}
-                disabled={settings.muted || !settings.sfxEnabled}
-                onClick={() => juice.bounce()}
-              >
-                젤리팝
-              </button>
-              <button
-                type="button"
-                className={styles.testBtn}
-                disabled={settings.muted || !settings.sfxEnabled}
-                onClick={() => {
-                  const next = (pegStep + 1) % 8;
-                  setPegStep(next);
-                  juice.clank({ pitchStep: pegStep });
-                }}
-              >
-                금속 콤보
-              </button>
-              <button
-                type="button"
-                className={styles.testBtn}
-                disabled={settings.muted || !settings.sfxEnabled}
-                onClick={() => juice.beep(2)}
-              >
-                카운트다운
-              </button>
-              <button
-                type="button"
-                className={styles.testBtn}
-                disabled={settings.muted || !settings.sfxEnabled}
-                onClick={() => juice.reveal()}
-              >
-                반전 공개
-              </button>
-              <button
-                type="button"
-                className={styles.testBtn}
-                disabled={settings.muted || !settings.sfxEnabled}
-                onClick={() => juice.correct()}
-              >
-                정답
-              </button>
-              <button
-                type="button"
-                className={styles.testBtn}
-                disabled={settings.muted || !settings.sfxEnabled}
-                onClick={() => juice.win()}
-              >
-                당첨
-              </button>
-              <button
-                type="button"
-                className={styles.testBtn}
-                disabled={settings.muted || !settings.sfxEnabled}
-                onClick={() => juice.penalty()}
-              >
-                벌칙
-              </button>
-            </div>
           </div>
 
           <p className={styles.note}>

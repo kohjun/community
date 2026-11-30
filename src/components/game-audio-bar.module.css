@@ -246,22 +246,16 @@
   font-variant-numeric: tabular-nums;
 }
 
-.testBox {
+.previewBox {
   display: grid;
   gap: 7px;
   padding-top: 2px;
 }
 
-.testBox small {
+.previewLabel {
   font-size: 11px;
   font-weight: 700;
   color: #64748b;
-}
-
-.testGrid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 .previewRow {
@@ -283,11 +277,12 @@
 }
 
 .previewGenre {
-  font-weight: 600 !important;
-  color: #0a84fe !important;
+  font-size: 11px;
+  font-weight: 600;
+  color: #0a84fe;
 }
 
-.testBtn {
+.previewBtn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -301,15 +296,10 @@
   cursor: pointer;
 }
 
-.testBtn:hover {
+.previewBtn:hover {
   border-color: #0a84fe;
   color: #0a84fe;
   background: #eff6ff;
-}
-
-.testBtn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .note {
