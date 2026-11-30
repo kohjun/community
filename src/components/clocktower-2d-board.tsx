@@ -297,15 +297,6 @@ function roundedRect(
   ctx.closePath();
 }
 
-/** Short inside-marble glyph: uses 2-char Korean/alpha initial for <=8 entries or crisp number for large groups. */
-function marbleGlyph(label: string, num: number, totalMarbles: number): string {
-  const clean = label.trim();
-  if (totalMarbles <= 10 && clean.length > 0 && clean.length <= 2) {
-    return clean;
-  }
-  return String(num);
-}
-
 export function Clocktower2dBoard({
   worldRef,
   running,
@@ -948,31 +939,29 @@ export function Clocktower2dBoard({
           ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
           ctx.fill();
 
-          // Bold centered number or short initial inside marble
-          const glyph = marbleGlyph(m.label, m.entryNumber, w.marbles.length);
-          const glyphSize = Math.max(10, Math.round(r * (glyph.length > 1 ? 0.78 : 0.96)));
-          ctx.font = `800 ${glyphSize}px ${FONT_STACK}`;
+          const numberSize = Math.max(7, Math.round(r * 1.08));
+          ctx.font = `800 ${numberSize}px ${FONT_STACK}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = "rgba(11, 16, 32, 0.85)";
-          ctx.strokeText(glyph, mx, my + 0.5);
-          ctx.fillStyle = "#FFFFFF";
-          ctx.fillText(glyph, mx, my + 0.5);
+          ctx.fillStyle = ink;
+          ctx.fillText(String(m.entryNumber), mx, my + 0.5, r * 1.65);
 
           // Collect mini name-tag bubble above marble if enabled
-          if (showLabels) {
-            const shortText = m.label.length > 7 ? `${m.label.slice(0, 6)}…` : m.label;
+          if (showLabels && width > 54) {
             ctx.font = `700 12px ${FONT_STACK}`;
-            const pillW = Math.min(112, Math.max(46, ctx.measureText(shortText).width + 22));
+            const pillW = Math.min(
+              width - 8,
+              224,
+              Math.max(46, ctx.measureText(m.label).width + 22),
+            );
             const pillH = 22;
-            const clampedX = Math.max(wallL + 4 + pillW / 2, Math.min(wallR - 4 - pillW / 2, mx));
+            const clampedX = Math.max(4 + pillW / 2, Math.min(width - 4 - pillW / 2, mx));
             labelBoxes.push({
               x: clampedX,
               y: my - r - 15,
               w: pillW,
               h: pillH,
-              text: shortText,
+              text: m.label,
               color: m.color,
               highlight: isMe,
             });
@@ -992,7 +981,7 @@ export function Clocktower2dBoard({
                 cur.y = prev.y - cur.h - 2;
               }
             }
-            cur.y = Math.max(frameTop + 14, cur.y);
+            cur.y = Math.max(cur.h / 2 + 4, cur.y);
           }
 
           for (const tag of labelBoxes) {
@@ -1143,7 +1132,7 @@ export function Clocktower2dBoard({
           <div key={slot.id} className={styles.slotCell} data-tone={slot.tone} data-lit={slot.lit}>
             <div className={styles.slotTitle}>
               {slot.icon && <GameMark name={slot.icon} size={14} />}
-              {slot.title}
+              <span>{slot.title}</span>
             </div>
             <div className={styles.slotSub}>{slot.subtitle}</div>
             {slot.entries.length > 0 && (

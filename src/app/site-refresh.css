@@ -3590,6 +3590,21 @@ body {
     grid-area: 1 / 1;
     justify-self: start;
   }
+  .sl-header[data-mobile-slogan] .sl-header__top {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .sl-header[data-mobile-slogan] .sl-header__brand {
+    max-width: 100%;
+    gap: 8px;
+  }
+  .sl-header[data-mobile-slogan] .sl-header__slogan {
+    display: block;
+    padding-left: 8px;
+    font-size: clamp(0.6875rem, 2.85vw, 0.8125rem);
+    line-height: 1.25;
+    white-space: normal;
+    word-break: keep-all;
+  }
   .sl-header__top .sl-header__desktop-only,
   .sl-header__top .sl-header__search {
     display: none;

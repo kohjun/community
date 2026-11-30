@@ -27,13 +27,15 @@ export function SiteBrand({ mark = true }: { mark?: boolean }) {
  */
 export function SiteHeader({
   activeSection,
+  mobileSlogan = false,
   search,
 }: {
   activeSection?: SiteNavigationOverride;
+  mobileSlogan?: boolean;
   search?: ReactNode;
 }) {
   return (
-    <header className="sl-header">
+    <header className="sl-header" data-mobile-slogan={mobileSlogan || undefined}>
       <div className="sl-header__inner">
         <div className="sl-header__top">
           <div className="sl-header__brand">

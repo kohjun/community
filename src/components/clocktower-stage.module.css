@@ -212,6 +212,10 @@
 }
 
 .slotTitle {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
   font-size: 13px;
   font-weight: 800;
   line-height: 1.25;
@@ -220,7 +224,6 @@
 }
 
 .slotTitle svg {
-  margin-inline-end: 3px;
   color: var(--clock-accent);
 }
 

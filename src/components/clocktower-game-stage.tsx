@@ -37,7 +37,7 @@ export function ClocktowerGameStage({
   onAction: Send;
   onRefresh: () => void;
 }) {
-  const [showLabels, setShowLabels] = useState(true);
+  const [showLabels, setShowLabels] = useState(false);
   const audioSettings = useSoundSettings();
   const muted = audioSettings.muted || !audioSettings.sfxEnabled;
   const [hud, setHud] = useState<ClocktowerHudSnapshot | null>(null);

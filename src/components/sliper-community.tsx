@@ -487,6 +487,7 @@ export function SliperCommunity({
         본문으로 바로가기
       </a>
       <SiteHeader
+        mobileSlogan={!storyBoard}
         activeSection={
           view === "stories"
             ? "stories"
