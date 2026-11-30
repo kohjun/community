@@ -18,15 +18,7 @@
     animation: dismiss-launch 0s 1.4s forwards !important;
   }
 
-  .field {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-  }
-
   .lockup {
-    position: relative;
     display: block;
     inline-size: min(176px, 43vw, 38vh);
     block-size: auto;

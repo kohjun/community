@@ -1,12 +1,5 @@
 export const SLIPER_BRAND_BLUE = "#0a84fe";
 
-export const SLIPER_LAUNCH_TONES = [
-  { offset: 0, color: "#2996ff" },
-  { offset: 0.43, color: SLIPER_BRAND_BLUE },
-  { offset: 1, color: "#086bd8" },
-];
-export const SLIPER_LAUNCH_CURVE = "M-32 626C116 633 279 525 432 338V800H-32Z";
-
 export const SLIPER_SLIPPER_PATH =
   "M3.8 18.2c0-1.3.8-1.9 2.4-2 2.8-.2 5.2.4 7.6.5l2.6-4.1c.5-.8 1.2-1.1 1.9-.8 1.6.6 3.2 1.4 4.4 2.2.4.3.5.8.5 1.4 0 1.2.3 2.1 1.2 2.2 1 .1 2.1-.3 3-.5.6-.1.9.3.9.9 0 1.7-1.9 2.5-4.7 2.5H8.2c-2.8 0-4.4-.7-4.4-2.3Z";
 

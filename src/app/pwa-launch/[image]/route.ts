@@ -1,9 +1,8 @@
 import sharp from "sharp";
 import {
-  SLIPER_LAUNCH_CURVE,
+  SLIPER_BRAND_BLUE,
   SLIPER_LAUNCH_LOCKUP_VIEWBOX,
   SLIPER_LAUNCH_SLIPPER_TRANSFORM,
-  SLIPER_LAUNCH_TONES,
   SLIPER_LAUNCH_WORDMARK_PATH,
   SLIPER_SLIPPER_PATH,
 } from "@/domain/sliper-brand";
@@ -27,16 +26,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ image: str
   const lockupHeight = lockupWidth * (108 / 160);
   const x = (width - lockupWidth) / 2;
   const y = height - Math.max(24, Math.min(196, height * 0.16)) - lockupHeight;
-  const stops = SLIPER_LAUNCH_TONES.map(
-    ({ offset, color }) => `<stop offset="${offset}" stop-color="${color}"/>`,
-  ).join("");
-
   const artwork = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * scale}" height="${height * scale}" viewBox="0 0 ${width} ${height}">
-    <svg width="${width}" height="${height}" viewBox="0 0 400 800" preserveAspectRatio="none">
-      <defs><linearGradient id="blue" x1="6%" y1="0%" x2="91%" y2="100%">${stops}</linearGradient></defs>
-      <rect width="400" height="800" fill="url(#blue)"/>
-      <path fill="#054db6" fill-opacity=".12" d="${SLIPER_LAUNCH_CURVE}"/>
-    </svg>
+    <rect width="${width}" height="${height}" fill="${SLIPER_BRAND_BLUE}"/>
     <svg x="${x}" y="${y}" width="${lockupWidth}" height="${lockupHeight}" viewBox="${SLIPER_LAUNCH_LOCKUP_VIEWBOX}" fill="#fff">
       <path d="${SLIPER_SLIPPER_PATH}" transform="${SLIPER_LAUNCH_SLIPPER_TRANSFORM}"/>
       <path d="${SLIPER_LAUNCH_WORDMARK_PATH}"/>
