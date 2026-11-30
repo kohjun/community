@@ -49,6 +49,7 @@ export function ClocktowerGameStage({
   // A room update serializes a fresh entries array even when the race has not changed, so key the
   // world on its content — otherwise every update would restart the running race.
   const entrySnapshot = JSON.stringify(game.entries);
+  const rankingSnapshot = game.stage === "result" ? JSON.stringify(game.rankings) : null;
   const world = useMemo(() => {
     const w = createClocktowerWorld({
       seed: game.seed,
@@ -57,8 +58,19 @@ export function ClocktowerGameStage({
       winRule: game.settings.winRule,
       pickCount: game.settings.pickCount,
     });
-    if (game.stage === "result") {
-      runClocktowerToCompletion(w);
+    if (rankingSnapshot) {
+      // Completed rooms can contain results recorded by a previous physics engine.
+      const rankings = JSON.parse(rankingSnapshot) as ClocktowerView["rankings"];
+      const marblesById = new Map(w.marbles.map((marble) => [marble.id, marble]));
+      for (const row of rankings) {
+        const marble = marblesById.get(row.entryId);
+        if (!marble) continue;
+        marble.finished = true;
+        marble.finishMs = row.finishMs;
+        w.finishOrder.push(marble);
+        w.elapsedMs = Math.max(w.elapsedMs, row.finishMs);
+      }
+      w.completed = true;
     }
     return w;
   }, [
@@ -68,6 +80,7 @@ export function ClocktowerGameStage({
     game.settings.winRule,
     game.settings.pickCount,
     game.stage,
+    rankingSnapshot,
   ]);
 
   const worldRef = useRef(world);
