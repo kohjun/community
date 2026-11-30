@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dialog";
+import { trackEvent } from "@/lib/analytics-client";
 import { sharePost } from "@/lib/post-sharing";
 
 export function PostShareButton({ postId, title }: { postId: string; title: string }) {
@@ -29,8 +30,17 @@ export function PostShareButton({ postId, title }: { postId: string; title: stri
             : {}),
         },
       );
-      if (result.status === "copied") setCopied(true);
-      if (result.status === "manual") setManualUrl(result.url);
+      if (result.status === "shared") {
+        trackEvent("share_clicked", { targetType: "post", method: "web-share" });
+      }
+      if (result.status === "copied") {
+        setCopied(true);
+        trackEvent("share_clicked", { targetType: "post", method: "copy" });
+      }
+      if (result.status === "manual") {
+        setManualUrl(result.url);
+        trackEvent("share_clicked", { targetType: "post", method: "manual" });
+      }
     } catch {
       setError("공유 링크를 만들지 못했어요. 잠시 후 다시 시도해주세요.");
     } finally {

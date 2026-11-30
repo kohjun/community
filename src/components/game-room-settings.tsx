@@ -1,6 +1,14 @@
 "use client";
 import { SnapPangSettingsFields } from "./snap-pang-settings-fields";
 import { SNAP_PANG_PRESET_META, snapPangSettingsFrom } from "@/domain/snap-pang";
+import { ClocktowerSettingsFields } from "./clocktower-settings-fields";
+import {
+  CLOCKTOWER_COURSE_META,
+  CLOCKTOWER_WIN_RULE_META,
+  clocktowerSettingsFrom,
+} from "@/domain/clocktower-game";
+import { MafiaSettingsFields } from "./mafia-settings-fields";
+import { MAFIA_MAX_PLAYERS, MAFIA_MIN_PLAYERS, mafiaSettingsFrom } from "@/domain/mafia-game";
 import { CreativeSettingsFields } from "./creative-settings-fields";
 import { DRAWING_MODES, CLUE_MODES } from "@/domain/creative-games";
 import { TemperatureSettingsFields } from "./temperature-settings-fields";
@@ -35,15 +43,24 @@ export function GameRoomSettingsPanel({
   if (!config || !room.settingsVersion || room.phase !== "lobby") return null;
   const activeConfig = draft ?? config;
   const minimum =
-    config.gameType === "drawing"
-      ? DRAWING_MODES[activeConfig.drawingMode].minimum
-      : config.gameType === "clue" || config.gameType === "lobby" || config.gameType === "snap-pang"
-        ? 2
-        : 3;
+    config.gameType === "mafia"
+      ? MAFIA_MIN_PLAYERS
+      : config.gameType === "drawing"
+        ? DRAWING_MODES[activeConfig.drawingMode].minimum
+        : config.gameType === "clue" ||
+            config.gameType === "lobby" ||
+            config.gameType === "snap-pang" ||
+            config.gameType === "clocktower"
+          ? 2
+          : 3;
   const maximum =
-    config.gameType === "drawing" || config.gameType === "clue" || config.gameType === "snap-pang"
-      ? 12
-      : 30;
+    config.gameType === "mafia"
+      ? MAFIA_MAX_PLAYERS
+      : config.gameType === "drawing" ||
+          config.gameType === "clue" ||
+          config.gameType === "snap-pang"
+        ? 12
+        : 30;
   const stale = open && version !== room.settingsVersion;
   const patch = (next: Partial<GameRoomSettings>) =>
     setDraft((value) => (value ? { ...value, ...next } : value));
@@ -55,11 +72,25 @@ export function GameRoomSettingsPanel({
   const info = [
     `정원 ${config.capacity}명`,
     `최소 ${config.minPlayers}명`,
+    ...(config.gameType === "clocktower"
+      ? [
+          CLOCKTOWER_WIN_RULE_META[config.clocktowerWinRule].label,
+          CLOCKTOWER_COURSE_META[config.clocktowerCourseStyle].label,
+          config.clocktowerInputMode === "custom" ? "룰렛 항목 모드" : "방 멤버 자동 등록",
+        ]
+      : []),
     ...(config.gameType === "snap-pang"
       ? [
           SNAP_PANG_PRESET_META[config.snapPreset].title,
           `${config.snapRounds}라운드`,
           `${config.snapSeconds}초`,
+        ]
+      : []),
+    ...(config.gameType === "mafia"
+      ? [
+          `밤 ${config.mafiaNightSeconds}초`,
+          `낮 ${config.mafiaDaySeconds}초`,
+          config.mafiaIncludeJester ? "광대 포함(6인+)" : "기본 직업",
         ]
       : []),
     ...(config.gameType === "drawing"
@@ -236,6 +267,29 @@ export function GameRoomSettingsPanel({
               </select>
             </label>
           </div>
+          {config.gameType === "clocktower" && (
+            <ClocktowerSettingsFields
+              value={clocktowerSettingsFrom(draft)}
+              disabled={busy}
+              onChange={(value) =>
+                patch({
+                  ...(value.winRule !== undefined ? { clocktowerWinRule: value.winRule } : {}),
+                  ...(value.pickCount !== undefined
+                    ? { clocktowerPickCount: value.pickCount }
+                    : {}),
+                  ...(value.courseStyle !== undefined
+                    ? { clocktowerCourseStyle: value.courseStyle }
+                    : {}),
+                  ...(value.inputMode !== undefined
+                    ? { clocktowerInputMode: value.inputMode }
+                    : {}),
+                  ...(value.customEntries !== undefined
+                    ? { clocktowerCustomEntries: value.customEntries }
+                    : {}),
+                })
+              }
+            />
+          )}
           {config.gameType === "snap-pang" && (
             <SnapPangSettingsFields
               value={snapPangSettingsFrom(draft)}
@@ -245,6 +299,30 @@ export function GameRoomSettingsPanel({
                   ...(value.preset !== undefined ? { snapPreset: value.preset } : {}),
                   ...(value.rounds !== undefined ? { snapRounds: value.rounds } : {}),
                   ...(value.seconds !== undefined ? { snapSeconds: value.seconds } : {}),
+                })
+              }
+            />
+          )}
+          {config.gameType === "mafia" && (
+            <MafiaSettingsFields
+              value={mafiaSettingsFrom(draft)}
+              capacity={draft.capacity}
+              disabled={busy}
+              onChange={(value) =>
+                patch({
+                  ...(value.nightSeconds !== undefined
+                    ? { mafiaNightSeconds: value.nightSeconds }
+                    : {}),
+                  ...(value.daySeconds !== undefined ? { mafiaDaySeconds: value.daySeconds } : {}),
+                  ...(value.voteSeconds !== undefined
+                    ? { mafiaVoteSeconds: value.voteSeconds }
+                    : {}),
+                  ...(value.includeJester !== undefined
+                    ? { mafiaIncludeJester: value.includeJester }
+                    : {}),
+                  ...(value.revealRoleOnDeath !== undefined
+                    ? { mafiaRevealRoleOnDeath: value.revealRoleOnDeath }
+                    : {}),
                 })
               }
             />

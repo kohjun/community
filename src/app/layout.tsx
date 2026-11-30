@@ -54,6 +54,8 @@ import "./site-refresh.css";
 import { NotificationProvider } from "@/components/notification-bell";
 import { SessionProvider } from "@/components/session-provider";
 import { PendingReviewPromptModal } from "@/components/pending-review-prompt-modal";
+import { AnalyticsProvider } from "@/components/analytics-provider";
+import { getObservabilityClientConfig } from "@/server/observability-config";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -77,7 +79,10 @@ const siteMetadata: Metadata = {
   robots: { index: false, follow: false },
   applicationName: "Sliper",
   appleWebApp: { capable: true, title: "Sliper", statusBarStyle: "default" },
-  icons: { apple: "/images/sliper-icon-192.png" },
+  icons: {
+    icon: { url: "/images/sliper-icon-192.png", type: "image/png", sizes: "192x192" },
+    apple: "/images/sliper-icon-192.png",
+  },
 };
 
 export function generateMetadata(): Metadata {
@@ -92,6 +97,7 @@ export function generateMetadata(): Metadata {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const advertising = getAdvertisingConfiguration();
+  const observability = getObservabilityClientConfig();
   return (
     <html lang="ko" className={pretendard.variable} data-scroll-behavior="smooth">
       <head>
@@ -101,6 +107,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteOperationsProvider value={readSiteOperations(process.env)}>
           <SessionProvider>
             <PendingReviewPromptModal />
+            <AnalyticsProvider config={observability} />
             <PushOnboardingProvider>
               <NotificationProvider>
                 <ActivityDayTracker />

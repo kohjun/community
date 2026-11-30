@@ -1,4 +1,7 @@
 "use client";
+
+import { GameMark } from "./party-game-marks";
+import type { GameGlyph } from "@/domain/game-glyphs";
 import { useEffect, useState, useMemo, useRef, useId } from "react";
 import { MapPin as MapPinIcon, Send } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
@@ -15,7 +18,7 @@ import {
 } from "./creative-game-common";
 import styles from "./creative-games.module.css";
 
-type Task = { emoji: string; title: string; detail: string; tone: "act" | "wait" | "watch" };
+type Task = { icon: GameGlyph; title: string; detail: string; tone: "act" | "wait" | "watch" };
 const distanceText = (m: number) =>
   m >= 100_000 ? `${Math.round(m / 1000)}km` : m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${m}m`;
 /** Zoom-out mode: how wide the street view is in each third of the time limit. */
@@ -205,21 +208,21 @@ export function ClueGameStage({
 
   const task: Task = finished
     ? {
-        emoji: "🏁",
+        icon: "flag",
         title: "게임 끝!",
         detail: "최종 점수와 문제별 정답을 확인해요.",
         tone: "watch",
       }
     : game.paused
       ? {
-          emoji: "⏸️",
+          icon: "pause",
           title: "잠깐 쉬는 중",
           detail: "진행자가 다시 시작하면 이어서 해요.",
           tone: "wait",
         }
       : result
         ? {
-            emoji: "🎯",
+            icon: "target",
             title: `정답은 ‘${result.question.label}’`,
             detail: member
               ? `${who(result.question.authorId)}의 사진이었어요. ${winnerLine}`
@@ -228,34 +231,34 @@ export function ClueGameStage({
           }
         : !game.canAnswer
           ? {
-              emoji: "🙈",
+              icon: "lock",
               title: "내가 낸 문제예요",
               detail: "이번엔 쉬어요. 다른 사람들이 맞히는 모습을 지켜봐요.",
               tone: "watch",
             }
           : submitted
             ? {
-                emoji: "✅",
+                icon: "check",
                 title: "제출했어요",
                 detail: "모두 내면 정답과 다른 사람의 답이 공개돼요.",
                 tone: "wait",
               }
             : quiz
               ? {
-                  emoji: "🧭",
+                  icon: "compass",
                   title: "여기는 어디일까요?",
                   detail: "거리뷰를 끌어서 둘러보고, 아래 보기에서 하나를 골라요.",
                   tone: "act",
                 }
               : member
                 ? {
-                    emoji: "📸",
+                    icon: "camera",
                     title: "누가 어디서 찍었을까요?",
                     detail: "지도에 찍은 곳을 꽂고, 아래에서 사진 주인도 골라요.",
                     tone: "act",
                   }
                 : {
-                    emoji: "📍",
+                    icon: "pin",
                     title: "이 거리는 어디일까요?",
                     detail:
                       game.settings.mode === "zoom"
@@ -273,7 +276,7 @@ export function ClueGameStage({
     }
     if (announced.current === game.phaseId) return;
     announced.current = game.phaseId;
-    setToast({ id: game.phaseId, text: `${task.emoji} ${task.title}` });
+    setToast({ id: game.phaseId, text: task.title });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.phaseId]);
   useEffect(() => {
@@ -294,7 +297,7 @@ export function ClueGameStage({
       )}
       <header className={styles.dgTop}>
         <span className={styles.dgMode}>
-          {mode.emoji} {mode.title}
+          <GameMark name={mode.icon} /> {mode.title}
         </span>
         {!finished && (
           <span className={styles.dgRound}>
@@ -306,7 +309,7 @@ export function ClueGameStage({
             className={styles.dgRound}
             aria-label={`${game.expected}명 중 ${game.submitted}명 제출`}
           >
-            ✋ {game.submitted}/{game.expected}명
+            <GameMark name="crowd" size={16} /> {game.submitted}/{game.expected}명
           </span>
         )}
         <CreativeClock
@@ -319,7 +322,7 @@ export function ClueGameStage({
 
       <div className={styles.dgTask} data-tone={task.tone}>
         <span className={styles.dgTaskEmoji} aria-hidden="true">
-          {task.emoji}
+          <GameMark name={task.icon} />
         </span>
         <div>
           <small>
@@ -394,7 +397,9 @@ export function ClueGameStage({
                 <b>{zoomStage < 2 ? "곧 더 넓게 보여요" : "전체 화면이에요"}</b>
               </span>
             ) : q.media === "street" && game.stage === "guess" ? (
-              <span>👆 끌어서 둘러볼 수 있어요</span>
+              <span>
+                <GameMark name="compass" size={16} /> 끌어서 둘러볼 수 있어요
+              </span>
             ) : (
               <span />
             )}
@@ -448,7 +453,7 @@ export function ClueGameStage({
               <li key={i} data-correct={i === result.question.correctChoice}>
                 <strong>
                   {String.fromCharCode(65 + i)}. {v}
-                  {i === result.question.correctChoice && " ✅"}
+                  {i === result.question.correctChoice && <GameMark name="check" size={15} />}
                 </strong>
                 <small>{pickers.length ? pickers.join(", ") : "아무도 안 골랐어요"}</small>
               </li>
@@ -556,7 +561,13 @@ export function ClueGameStage({
         <ol className={styles.clueRanking} aria-label="이번 문제 결과">
           {ranked.map(({ player, answer }, index) => (
             <li key={player.id} data-self={player.id === self}>
-              <b>{answer?.points ? (index === 0 ? "🥇" : "✅") : "·"}</b>
+              <b>
+                {answer?.points ? (
+                  <GameMark name={index === 0 ? "medal" : "check"} size={17} />
+                ) : (
+                  "·"
+                )}
+              </b>
               <div>
                 <strong>
                   {player.nickname}

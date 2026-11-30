@@ -14,7 +14,7 @@ export function creativeTutorial(game: "drawing" | "clue", variant?: string): Ga
     action: step.action,
   }));
   return {
-    title: `낙서톡 · ${mode.emoji} ${mode.title}`,
+    title: `낙서톡 · ${mode.title}`,
     summary: mode.description,
     goal:
       drawingMode === "relay"
@@ -67,7 +67,7 @@ function clueTutorial(clueMode: ClueMode): GameTutorialCopy {
     action: step.action,
   }));
   return {
-    title: `단서각 · ${mode.emoji} ${mode.title}`,
+    title: `단서각 · ${mode.title}`,
     summary: mode.description,
     goal: `${mode.rules} 점수를 가장 많이 모으면 우승!`,
     facts: [

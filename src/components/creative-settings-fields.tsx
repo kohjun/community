@@ -108,7 +108,7 @@ export function CreativeSettingsFields({
           </label>
         )}
         <p className={styles.drawEstimate}>
-          ⏱️ {value.capacity}명이 모두 참여하면 길어야 약{" "}
+          {value.capacity}명이 모두 참여하면 길어야 약{" "}
           <strong>
             {drawingPlayMinutes(
               value.drawingMode,
@@ -224,7 +224,7 @@ export function CreativeSettingsFields({
         </label>
       </div>
       <p className={styles.drawEstimate}>
-        ⏱️ {member ? `${value.capacity}명이 모두 사진을 내면 ` : ""}길어야 약{" "}
+        {member ? `${value.capacity}명이 모두 사진을 내면 ` : ""}길어야 약{" "}
         <strong>{clueMinutes}분</strong>이에요. 모두 빨리 제출하면 더 일찍 끝나요.
       </p>
     </div>

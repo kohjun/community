@@ -624,6 +624,20 @@
       "when": 1795326183935,
       "tag": "0088_confirmed_participant_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1795880000000,
+      "tag": "0089_mafia_game",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1795960000000,
+      "tag": "0090_clocktower_drop",
+      "breakpoints": true
     }
   ]
 }

@@ -89,7 +89,7 @@ export function AuctionSettingsFields({
         </label>
       </div>
       <small>
-        ⏱️ 물건 {value.rounds}개면 길어야 약 {minutes}분이에요.
+        물건 {value.rounds}개면 길어야 약 {minutes}분이에요.
       </small>
     </>
   );

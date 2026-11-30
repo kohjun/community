@@ -1,4 +1,7 @@
 "use client";
+
+import { GameMark } from "./party-game-marks";
+import type { GameGlyph } from "@/domain/game-glyphs";
 import { useEffect, useRef, useState } from "react";
 import { Clock3, Eye, EyeOff, Gavel, LockKeyhole, TrendingUp, Wallet } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
@@ -6,7 +9,7 @@ import { AUCTION_BID_STEP, AUCTION_GUIDE } from "@/domain/auction-game";
 import cg from "./creative-games.module.css";
 import styles from "./auction-game-stage.module.css";
 
-type Task = { emoji: string; title: string; detail: string; tone: "act" | "wait" | "watch" };
+type Task = { icon: GameGlyph; title: string; detail: string; tone: "act" | "wait" | "watch" };
 const money = (value: number) => `${value.toLocaleString("ko-KR")}G`;
 const signed = (value: number) =>
   `${value > 0 ? "+" : value < 0 ? "−" : ""}${money(Math.abs(value))}`;
@@ -80,13 +83,13 @@ export function AuctionGameStage({
     if (g.stage === "pitch" && lot)
       return isSeller
         ? {
-            emoji: "🎤",
+            icon: "speak",
             title: "내 물건을 소개할 차례예요",
             detail: "감정가보다 비싸게 팔수록 이익이에요. 감정가는 숨기고 매력을 말로 설득해요.",
             tone: "act",
           }
         : {
-            emoji: "👂",
+            icon: "hear",
             title: `${name(lot.sellerId)}님의 물건 소개를 들어요`,
             detail: "얼마까지 낼지 생각해두세요. 진짜 가치(감정가)는 거래가 끝나면 공개돼요.",
             tone: "watch",
@@ -94,34 +97,34 @@ export function AuctionGameStage({
     if (g.stage === "bidding" && lot) {
       if (isSeller)
         return {
-          emoji: "👀",
+          icon: "watch",
           title: "입찰을 지켜봐요",
           detail: "내 물건에는 입찰할 수 없어요. 높게 팔릴수록 내 이익이에요.",
           tone: "watch",
         };
       if (!isBidder)
         return {
-          emoji: "🔨",
+          icon: "auction",
           title: "실시간 입찰 중이에요",
           detail: "가장 높게 부른 사람이 시간이 끝나면 낙찰받아요.",
           tone: "watch",
         };
       if (leading)
         return {
-          emoji: "🥇",
+          icon: "medal",
           title: "내가 최고 입찰자예요",
           detail: "다른 사람이 더 높게 부르면 다시 입찰할 수 있어요.",
           tone: "wait",
         };
       if (cash < minimum)
         return {
-          emoji: "💸",
+          icon: "coin",
           title: "머니가 부족해요",
           detail: `최소 입찰가 ${money(minimum)}보다 내 머니가 적어요. 이번엔 지켜봐요.`,
           tone: "wait",
         };
       return {
-        emoji: "🔨",
+        icon: "auction",
         title: "얼마에 살까요?",
         detail: `최소 ${money(minimum)}부터 10G 단위로 불러요. 낙찰되면 내 머니에서 빠져요.`,
         tone: "act",
@@ -130,7 +133,7 @@ export function AuctionGameStage({
     if (g.stage === "review" && latest)
       return latest.outcome === "sold"
         ? {
-            emoji: "🔨",
+            icon: "auction",
             title: `${who(latest.buyerId)} ${money(latest.price)}에 낙찰!`,
             detail: `감정가는 ${money(latest.appraisal)}. ${
               latest.appraisal >= latest.price ? "싸게 샀어요!" : "비싸게 팔렸어요!"
@@ -138,20 +141,20 @@ export function AuctionGameStage({
             tone: "watch",
           }
         : {
-            emoji: "🪹",
+            icon: "box",
             title: "아무도 사지 않았어요",
             detail: "유찰이에요. 판매자에게 매입금을 그대로 돌려줬어요.",
             tone: "watch",
           };
     if (g.stage === "aborted")
       return {
-        emoji: "⏹️",
+        icon: "stop",
         title: "경매를 중단했어요",
         detail: "진행 중이던 매입금은 환급했고, 완료된 거래만 남아요.",
         tone: "watch",
       };
     return {
-      emoji: "🏆",
+      icon: "trophy",
       title: "경매 끝!",
       detail: "남은 머니와 산 물건의 감정가를 합친 최종 순위예요.",
       tone: "watch",
@@ -166,7 +169,7 @@ export function AuctionGameStage({
     const first = announced.current === null;
     announced.current = phase;
     if (first || g.stage === "lobby") return;
-    setToast({ id: phase, text: `${task.emoji} ${task.title}` });
+    setToast({ id: phase, text: task.title });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
   useEffect(() => {
@@ -179,7 +182,7 @@ export function AuctionGameStage({
     return (
       <section className={styles.prepare} aria-label="수상한 경매장 안내">
         <span className={styles.mark} aria-hidden="true">
-          {AUCTION_GUIDE.emoji}
+          <GameMark name={AUCTION_GUIDE.icon} />
         </span>
         <div>
           <h2>수상한 경매장</h2>
@@ -209,7 +212,9 @@ export function AuctionGameStage({
         </div>
       )}
       <header className={cg.dgTop}>
-        <span className={cg.dgMode}>🔨 수상한 경매장</span>
+        <span className={cg.dgMode}>
+          <GameMark name="auction" size={16} /> 수상한 경매장
+        </span>
         {!finished && (
           <span className={cg.dgRound}>
             물건 {g.round}/{g.settings.maxRounds}
@@ -217,7 +222,7 @@ export function AuctionGameStage({
         )}
         {g.myCash !== null && (
           <span className={cg.dgRound} data-negative={g.myCash < 0}>
-            💰 {money(g.myCash)}
+            <GameMark name="coin" size={16} /> {money(g.myCash)}
           </span>
         )}
         {g.stage === "bidding" ? (
@@ -247,7 +252,7 @@ export function AuctionGameStage({
 
       <div className={cg.dgTask} data-tone={task.tone}>
         <span className={cg.dgTaskEmoji} aria-hidden="true">
-          {task.emoji}
+          <GameMark name={task.icon} />
         </span>
         <div>
           <small>
@@ -261,7 +266,7 @@ export function AuctionGameStage({
       {lot && !finished && (
         <article className={styles.item}>
           <span className={styles.art} aria-hidden="true">
-            {lot.item.icon}
+            <GameMark name="box" size={36} />
           </span>
           <div>
             <small>
@@ -466,7 +471,9 @@ export function AuctionGameStage({
 
       {finished && (
         <div className={styles.final}>
-          <span aria-hidden="true">{g.stage === "aborted" ? "👋" : "🏆"}</span>
+          <span aria-hidden="true">
+            <GameMark name={g.stage === "aborted" ? "pass" : "trophy"} size={30} />
+          </span>
           <h2>
             {g.stage === "aborted"
               ? "경매를 중단했어요"
@@ -543,7 +550,9 @@ export function AuctionGameStage({
           <ol>
             {g.history.map((h) => (
               <li key={h.round}>
-                <span aria-hidden="true">{h.item.icon}</span>
+                <span aria-hidden="true">
+                  <GameMark name="box" size={18} />
+                </span>
                 <div>
                   <strong>{h.item.name}</strong>
                   <p>

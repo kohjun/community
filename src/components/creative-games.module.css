@@ -827,7 +827,7 @@
   visibility: hidden;
 }
 
-.drawModeEmoji {
+.drawModeIcon {
   flex: none;
   display: grid;
   place-items: center;
@@ -838,7 +838,7 @@
   font-size: 24px;
 }
 
-.drawMode[data-selected="true"] .drawModeEmoji {
+.drawMode[data-selected="true"] .drawModeIcon {
   background: #dbeafe;
 }
 

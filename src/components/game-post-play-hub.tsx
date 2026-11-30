@@ -1,4 +1,6 @@
 "use client";
+
+import { GameMark } from "./party-game-marks";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -10,12 +12,15 @@ import {
   Download,
   Gamepad2,
   QrCode,
+  RefreshCw,
   Share2,
+  Shuffle,
   Sparkles,
   Zap,
 } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import { extractGameShareSummary, isGameResultReady } from "@/domain/game-share-card";
+import { trackEvent } from "@/lib/analytics-client";
 import { renderGameShareCardPng } from "@/lib/game-share-canvas";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { useSession } from "./session-provider";
@@ -36,7 +41,17 @@ function triggerDownload(blob: Blob, filename: string) {
  * Post-game viral loop + guest-to-member conversion bridge shown automatically once any
  * Sliper web game reaches its result scoreboard.
  */
-export function GamePostPlayHub({ room }: { room: GameRoomView }) {
+export function GamePostPlayHub({
+  room,
+  onSwitchGame,
+  onReplaySameGame,
+  busy = false,
+}: {
+  room: GameRoomView;
+  onSwitchGame?: () => void;
+  onReplaySameGame?: () => void;
+  busy?: boolean;
+}) {
   const { session, ready } = useSession();
   const [busyAction, setBusyAction] = useState<"share" | "download" | "preview" | null>(null);
   const [status, setStatus] = useState("");
@@ -77,6 +92,7 @@ export function GamePostPlayHub({ room }: { room: GameRoomView }) {
       const rendered = await ensureRendered();
       triggerDownload(rendered.blob, rendered.filename);
       setStatus("인스타 스토리용 9:16 결과 카드를 저장했어요!");
+      trackEvent("web_game_result_shared", { gameType: summary!.gameId, method: "download" });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "결과 카드를 만들지 못했어요.");
     } finally {
@@ -103,9 +119,11 @@ export function GamePostPlayHub({ room }: { room: GameRoomView }) {
           url: summary!.shareUrl,
         });
         setStatus("결과 카드를 공유했어요!");
+        trackEvent("web_game_result_shared", { gameType: summary!.gameId, method: "web-share" });
       } else {
         triggerDownload(rendered.blob, rendered.filename);
         setStatus("9:16 결과 카드를 저장했어요. 인스타 스토리나 단톡방에 바로 올려보세요!");
+        trackEvent("web_game_result_shared", { gameType: summary!.gameId, method: "download" });
       }
     } catch (cause) {
       if (cause instanceof Error && cause.name === "AbortError") {
@@ -137,6 +155,7 @@ export function GamePostPlayHub({ room }: { room: GameRoomView }) {
       await navigator.clipboard.writeText(summary!.shareUrl);
       setCopied(true);
       setStatus("게임 초대 링크를 복사했어요! 단톡방이나 스토리에 붙여넣어 보세요.");
+      trackEvent("web_game_result_shared", { gameType: summary!.gameId, method: "copy-link" });
       setTimeout(() => setCopied(false), 2500);
     } catch {
       setError("링크를 자동으로 복사하지 못했어요.");
@@ -225,7 +244,7 @@ export function GamePostPlayHub({ room }: { room: GameRoomView }) {
           </div>
           <div className={styles.miniCenter}>
             <span className={styles.miniEmoji} aria-hidden="true">
-              {summary.theme.emoji}
+              <GameMark name={summary.theme.icon} size={34} />
             </span>
             <strong className={styles.miniHeadline}>{summary.headline}</strong>
             <div className={styles.miniRows}>
@@ -275,15 +294,63 @@ export function GamePostPlayHub({ room }: { room: GameRoomView }) {
             </ul>
           </div>
           <div className={styles.bridgeActions}>
-            <Link href={loginUrl} className={styles.bridgePrimary}>
+            <Link
+              href={loginUrl}
+              className={styles.bridgePrimary}
+              onClick={() =>
+                trackEvent("game_guest_bridge_click", {
+                  gameType: summary.gameId,
+                  action: "signup",
+                })
+              }
+            >
               3초 만에 시작하기
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
-            <Link href="/lightning" className={styles.bridgeSecondary}>
+            <Link
+              href="/lightning"
+              className={styles.bridgeSecondary}
+              onClick={() =>
+                trackEvent("game_guest_bridge_click", {
+                  gameType: summary.gameId,
+                  action: "browse-lightning",
+                })
+              }
+            >
               가입 없이 주말 번개 구경하기
             </Link>
           </div>
         </aside>
+      ) : room.isHost && onSwitchGame ? (
+        <div className={styles.memberNext}>
+          <div>
+            <strong>지금 입장한 {room.players.length}명 그대로 다음 게임 이어하기</strong>
+            <p>
+              새 방을 만들거나 QR을 다시 찍을 필요 없이, 게임만 고르면 모두의 화면이 바로 바뀌어요.
+            </p>
+          </div>
+          <div className={styles.shareActions}>
+            <button
+              type="button"
+              className={styles.primaryBtn}
+              disabled={busy}
+              onClick={onSwitchGame}
+            >
+              <Shuffle size={15} aria-hidden="true" />이 멤버로 다른 게임 바로 시작
+            </button>
+            {onReplaySameGame && room.phase === "finished" && (
+              <button
+                type="button"
+                className={styles.secondaryBtn}
+                disabled={busy}
+                onClick={onReplaySameGame}
+              >
+                <RefreshCw size={15} aria-hidden="true" />
+                같은 게임 한 판 더
+              </button>
+            )}
+          </div>
+        </div>
       ) : (
         ready && (
           <div className={styles.memberNext}>

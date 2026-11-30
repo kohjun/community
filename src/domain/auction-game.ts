@@ -67,7 +67,7 @@ export type AuctionView = {
 /** How a lot plays out, in the order players will do it (the game has a single mode). */
 export const AUCTION_GUIDE = {
   title: "수상한 경매장",
-  emoji: "🔨",
+  icon: "auction",
   rules: "최종 자산 = 남은 머니 + 산 물건의 감정가",
   steps: [
     {

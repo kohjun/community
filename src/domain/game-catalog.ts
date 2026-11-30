@@ -1,5 +1,7 @@
 export type CatalogGameId =
+  | "clocktower"
   | "snap-pang"
+  | "mafia"
   | "mbti-intro"
   | "auction"
   | "word-liar"
@@ -35,6 +37,23 @@ export type CatalogGame = {
 // Public, static discovery metadata. Game rules and secret round data stay on the server.
 export const GAME_CATALOG: readonly CatalogGame[] = [
   {
+    id: "clocktower",
+    title: "시계탑 드롭 3D",
+    roomTitle: "시계탑 드롭 3D",
+    genre: "카메라·3D 파티",
+    eyebrow: "GEAR. DROP. FLIP.",
+    summary: "톱니바퀴·무게 시소·뒤집히는 바가지! 3D 골드버그 시계탑 물리 추첨기.",
+    hook: "벌칙자 뽑기, 점심 메뉴 룰렛, 술값 내기, 순서 정하기까지 막판 대역전!",
+    players: "2~30명 · 1폰 즉석 실행 지원",
+    format: "1등·꼴등·N명·전체 순위 · 3종 코스",
+    tags: ["3D 물리", "룰렛·벌칙", "비로그인 즉시"],
+    highlights: [
+      "톱니바퀴·무게 반응 시소·가득 차면 와르르 뒤집히는 틸트 바가지가 연쇄 역전을 만들어요.",
+      "1등 당첨·꼴등 당첨·상위/하위 N명·전체 순위표까지 벌칙·메뉴·내기에 범용으로 써요.",
+      "방 멤버 자동 참여는 물론, 로그인 없이 1폰으로 2~30개 룰렛 항목을 바로 돌릴 수 있어요.",
+    ],
+  },
+  {
     id: "snap-pang",
     title: "스냅 팡 3D",
     roomTitle: "스냅 팡 3D",
@@ -42,13 +61,30 @@ export const GAME_CATALOG: readonly CatalogGame[] = [
     eyebrow: "SNAP. POP. 3D.",
     summary: "카메라로 찍고 3D로 터뜨려요! 색깔·물건 찾기와 웃음 참기 테이블 파티.",
     hook: "얼굴 비노출 모드부터 3D 풍선 폭탄까지, 오프라인 모임 전용 3D 게임",
-    players: "2~12명",
+    players: "2~12명 · 테이블 모임 추천",
     format: "색깔·물건·표정·랜덤 모드",
     tags: ["3D 물리", "카메라", "오프라인 파티"],
     highlights: [
       "색깔 찾기: 알림으로 뜬 색깔과 같은 색 물건을 찾아 찍어요.",
-      "물건 찾기: 컵·병·휴대폰 같은 물건을 카메라가 인식하면 셔터를 눌러요.",
+      "물건 찾기: 컵·병·휴대폰 같은 물건을 카메라에 비추면 자동으로 찍혀요.",
       "웃음 참기·표정 릴레이: 웃으면 폭탄이 팡! 제시된 표정을 순서대로 지어요.",
+    ],
+  },
+  {
+    id: "mafia",
+    title: "자동 사회자 마피아",
+    roomTitle: "자동 사회자 마피아",
+    genre: "심리·추리",
+    eyebrow: "NIGHT. VOTE. SURVIVE.",
+    summary: "사회자 없이 모두가 플레이어로! 밤 20초 고속 파티 마피아.",
+    hook: "마피아·경찰·의사·광대까지 자동 진행, MT·연말파티 필수 추리전",
+    players: "4~20명 · MT·단체 모임 추천",
+    format: "밤·낮·변론·찬반 투표 자동 진행",
+    tags: ["자동 사회자", "심리전", "광대 모드"],
+    highlights: [
+      "사회자가 따로 필요 없어요. 역할 배정·밤 행동·투표 집계를 서버가 자동 진행해요.",
+      "마피아·경찰·의사·광대(6인 이상 옵션)까지 인원에 맞게 자동 밸런스 배정!",
+      "시민도 밤에 가짜 확인 버튼을 눌러 옆 사람이 정체를 눈치채지 못하게 설계했어요.",
     ],
   },
   {
@@ -63,9 +99,9 @@ export const GAME_CATALOG: readonly CatalogGame[] = [
     format: "그림 맞히기 · 전달 + 맞히기 · 전달 놀이",
     tags: ["그림", "실시간", "전달"],
     highlights: [
-      "🎨 그림 맞히기: 한 명이 그리면 나머지가 먼저 맞혀요. 2명부터 가장 쉽게!",
-      "🔀 전달 + 맞히기: 문장과 그림을 전달하다 바뀐 마지막 문장을 다 같이 맞혀요.",
-      "📜 그림 전달 놀이: 점수 없이 이야기가 바뀌는 과정을 보고 재미 투표해요.",
+      "그림 맞히기: 한 명이 그리면 나머지가 먼저 맞혀요. 2명부터 가장 쉽게!",
+      "전달 + 맞히기: 문장과 그림을 전달하다 바뀐 마지막 문장을 다 같이 맞혀요.",
+      "그림 전달 놀이: 점수 없이 이야기가 바뀌는 과정을 보고 재미 투표해요.",
     ],
   },
   {

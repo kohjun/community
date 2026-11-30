@@ -1,3 +1,4 @@
+import type { GameGlyph } from "./game-glyphs";
 import { z } from "zod";
 import type { MapPoint } from "../lib/naver-maps";
 
@@ -23,7 +24,7 @@ const READ_STEP: DrawingModeStep = {
 export const DRAWING_MODES = {
   mix: {
     title: "전달 + 맞히기",
-    emoji: "🔀",
+    icon: "shuffle",
     minimum: 4,
     badge: "추천 · 4명부터",
     scoring: "점수 경쟁",
@@ -48,7 +49,7 @@ export const DRAWING_MODES = {
   },
   live: {
     title: "그림 맞히기",
-    emoji: "🎨",
+    icon: "brush",
     minimum: 2,
     badge: "가장 쉬워요 · 2명부터",
     scoring: "점수 경쟁",
@@ -76,7 +77,7 @@ export const DRAWING_MODES = {
   },
   relay: {
     title: "그림 전달 놀이",
-    emoji: "📜",
+    icon: "scroll",
     minimum: 3,
     badge: "점수 없이 · 3명부터",
     scoring: "점수 없음 · 재미 투표",
@@ -102,7 +103,7 @@ export const DRAWING_MODES = {
   string,
   {
     title: string;
-    emoji: string;
+    icon: GameGlyph;
     minimum: number;
     badge: string;
     scoring: string;
@@ -135,7 +136,7 @@ export type ClueModeStep = { title: string; detail: string; action: string };
 export const CLUE_MODES = {
   photo: {
     title: "거리뷰 위치 찾기",
-    emoji: "📍",
+    icon: "pin",
     badge: "기본 · 지도에 핀",
     description: "실제 거리뷰를 둘러보고, 어디인지 지도에 핀을 꽂아요.",
     rules: "정답에 가장 가까이 꽂은 사람이 1점이에요. 제출한 핀은 바꿀 수 없어요.",
@@ -159,7 +160,7 @@ export const CLUE_MODES = {
   },
   zoom: {
     title: "줌 아웃 추리",
-    emoji: "🔍",
+    icon: "search",
     badge: "조금 어려움",
     description: "확대된 거리뷰가 세 번에 걸쳐 점점 넓게 보여요. 보이는 만큼 추리해요.",
     rules: "점수는 거리로만 정해요. 빨리 내도 추가 점수는 없으니 확신이 들 때 제출해요.",
@@ -183,7 +184,7 @@ export const CLUE_MODES = {
   },
   quiz: {
     title: "거리뷰 퀴즈",
-    emoji: "🧭",
+    icon: "compass",
     badge: "가장 쉬워요 · 4지선다",
     description: "실제 거리뷰를 보고, 보기 4개 중 어디인지 골라요.",
     rules: "맞힌 사람 모두 1점이에요. 지도 없이 보기만 고르면 돼요.",
@@ -207,7 +208,7 @@ export const CLUE_MODES = {
   },
   member: {
     title: "우리 사진",
-    emoji: "📸",
+    icon: "camera",
     badge: "사진 준비 필요",
     description: "각자 직접 찍은 사진을 한 장씩 내고, 어디서 누가 찍었는지 맞혀요.",
     rules: "위치가 가장 가까우면 1점, 사진 주인을 맞히면 1점이에요. 내 사진 문제에서는 쉬어요.",
@@ -233,7 +234,7 @@ export const CLUE_MODES = {
   string,
   {
     title: string;
-    emoji: string;
+    icon: GameGlyph;
     badge: string;
     description: string;
     rules: string;

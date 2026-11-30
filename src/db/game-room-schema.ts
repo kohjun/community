@@ -1,4 +1,6 @@
 import type { SnapPangState } from "../domain/snap-pang";
+import type { ClocktowerState } from "../domain/clocktower-game";
+import type { MafiaState } from "../domain/mafia-game";
 import type { DrawingState, ClueState } from "../domain/creative-games";
 import type { TemperatureState } from "../domain/temperature-game";
 import type { ToastState } from "../domain/toast-game";
@@ -30,6 +32,8 @@ export const gameRooms = sliper
         .notNull()
         .references(() => profiles.id, { onDelete: "cascade" }),
       snapPang: jsonb("snap_pang").$type<SnapPangState>(),
+      clocktower: jsonb("clocktower").$type<ClocktowerState>(),
+      mafia: jsonb("mafia").$type<MafiaState>(),
       drawing: jsonb("drawing").$type<DrawingState>(),
       clue: jsonb("clue").$type<ClueState>(),
       temperature: jsonb("temperature").$type<TemperatureState>(),

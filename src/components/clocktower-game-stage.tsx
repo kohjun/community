@@ -1,0 +1,328 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Camera, FastForward, Flag, Trophy, Volume2, VolumeX } from "lucide-react";
+import {
+  CLOCKTOWER_COURSE_META,
+  CLOCKTOWER_WIN_RULE_META,
+  clocktowerOutcomeHeadline,
+  type ClocktowerView,
+} from "@/domain/clocktower-game";
+import type { GameRoomView } from "@/domain/game-room";
+import {
+  createClocktowerWorld,
+  CLOCKTOWER_RESULT_TIMEOUT_MS,
+  runClocktowerToCompletion,
+  type ClocktowerMarbleSim,
+} from "@/lib/clocktower-physics";
+import { clocktowerSfx } from "@/lib/clocktower-sfx";
+import {
+  Clocktower3dScene,
+  type ClocktowerCameraMode,
+  type ClocktowerHudSnapshot,
+} from "./clocktower-3d-scene";
+import styles from "./clocktower-stage.module.css";
+import { ClocktowerMusic } from "./clocktower-music";
+
+type Send = (action: Record<string, unknown>, host?: boolean) => Promise<boolean> | void;
+
+export function ClocktowerGameStage({
+  room,
+  game,
+  busy,
+  onAction,
+  onRefresh,
+}: {
+  room: GameRoomView;
+  game: ClocktowerView;
+  busy: boolean;
+  onAction: Send;
+  onRefresh: () => void;
+}) {
+  const [cameraMode, setCameraMode] = useState<ClocktowerCameraMode>("auto");
+  const [muted, setMuted] = useState(false);
+  const [hud, setHud] = useState<ClocktowerHudSnapshot | null>(null);
+  const submittedPhaseRef = useRef<string | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const refresh = useRef(onRefresh);
+  refresh.current = onRefresh;
+
+  // A room update serializes a fresh entries array even when the race has not changed.
+  const entrySnapshot = JSON.stringify(game.entries);
+  const world = useMemo(
+    () =>
+      createClocktowerWorld({
+        seed: game.seed,
+        entries: JSON.parse(entrySnapshot) as ClocktowerView["entries"],
+        courseStyle: game.settings.courseStyle,
+        winRule: game.settings.winRule,
+        pickCount: game.settings.pickCount,
+      }),
+    [
+      game.seed,
+      entrySnapshot,
+      game.settings.courseStyle,
+      game.settings.winRule,
+      game.settings.pickCount,
+    ],
+  );
+
+  const worldRef = useRef(world);
+  worldRef.current = world;
+
+  useEffect(() => {
+    clocktowerSfx.muted = muted;
+  }, [muted]);
+
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 900px)").matches)
+      stageRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [game.stage]);
+
+  useEffect(() => {
+    if (game.stage === "running") {
+      clocktowerSfx.playStartChime();
+    }
+  }, [game.phaseId, game.stage]);
+
+  useEffect(() => {
+    if (game.stage !== "running" || game.startedAt === null) return;
+    const delay = Math.max(0, game.startedAt + CLOCKTOWER_RESULT_TIMEOUT_MS - game.serverNow);
+    const timer = window.setTimeout(() => refresh.current(), delay + 250);
+    return () => window.clearTimeout(timer);
+  }, [game.serverNow, game.startedAt, game.stage]);
+
+  const submitFinalOrder = useCallback(
+    (ordered: ClocktowerMarbleSim[]) => {
+      if (!room.isHost || game.stage !== "running") return;
+      if (submittedPhaseRef.current === game.phaseId) return;
+      submittedPhaseRef.current = game.phaseId;
+      void Promise.resolve(
+        onAction(
+          {
+            action: "clocktower-complete",
+            revision: room.revision,
+            phaseId: game.phaseId,
+            orderedIds: ordered.map((m) => m.id),
+            finishTimesMs: ordered.map((m) => Math.max(0, Math.round(m.finishMs))),
+          },
+          true,
+        ),
+      ).then((accepted) => {
+        if (accepted === false && submittedPhaseRef.current === game.phaseId)
+          submittedPhaseRef.current = null;
+      });
+    },
+    [room.isHost, room.revision, game.stage, game.phaseId, onAction],
+  );
+
+  const handleSkipToResult = useCallback(() => {
+    if (!room.isHost || game.stage !== "running" || busy) return;
+    const ordered = runClocktowerToCompletion(worldRef.current);
+    submitFinalOrder(ordered);
+  }, [room.isHost, game.stage, busy, submitFinalOrder]);
+
+  const ruleMeta = CLOCKTOWER_WIN_RULE_META[game.settings.winRule];
+  const courseMeta = CLOCKTOWER_COURSE_META[game.settings.courseStyle];
+  const outcome = useMemo(
+    () => clocktowerOutcomeHeadline(game.rankings, game.settings.winRule),
+    [game.rankings, game.settings.winRule],
+  );
+
+  return (
+    <div className={styles.wrap} ref={stageRef}>
+      {game.stage === "result" && (
+        <section className={styles.resultSpotlight} aria-live="polite">
+          <span className={styles.eyebrow}>
+            <Trophy size={13} /> {courseMeta.label} · {ruleMeta.label} 결과 확정
+          </span>
+          <h3>{outcome.headline}</h3>
+          <p>{outcome.subline}</p>
+          {game.pickedEntries.length > 0 && game.settings.winRule !== "ranking" && (
+            <div className={styles.pickedChips}>
+              {game.pickedEntries.map((row) => (
+                <span key={row.entryId} className={styles.pickedHeroChip}>
+                  <span className={styles.dot} style={{ background: row.color }} />
+                  {row.rank}위 · {row.label}
+                </span>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      <div className={styles.mainGrid}>
+        {/* 3D Clocktower Canvas */}
+        <section
+          className={styles.stageCard}
+          data-result={game.stage === "result"}
+          aria-label="시계탑 드롭 3D 경기장"
+        >
+          <div className={styles.canvasBox}>
+            <div className={styles.hudTop}>
+              <div className={styles.hudGroup}>
+                <span className={`${styles.hudBadge} ${styles.hudBadgeGold}`}>
+                  <Trophy size={13} aria-hidden="true" /> {ruleMeta.shortLabel}
+                </span>
+                <span className={styles.hudBadge}>
+                  <Flag size={12} /> {hud?.finishedCount ?? game.rankings.length}/
+                  {game.entries.length} 골인
+                </span>
+                {hud && (
+                  <span className={styles.hudBadge}>{(hud.elapsedMs / 1000).toFixed(1)}초</span>
+                )}
+              </div>
+
+              <div className={styles.hudGroup}>
+                {game.stage === "running" && <ClocktowerMusic />}
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={() => setMuted((v) => !v)}
+                  aria-label={muted ? "효과음 켜기" : "효과음 끄기"}
+                >
+                  {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                </button>
+                {room.isHost && game.stage === "running" && (
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    disabled={busy}
+                    onClick={handleSkipToResult}
+                  >
+                    <FastForward size={13} aria-hidden="true" /> 결과
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {hud?.slowMoActive && game.stage === "running" && (
+              <div className={styles.slowMoBanner}>결승 구간 · 슬로 모션</div>
+            )}
+
+            {hud?.latestEvent && game.stage === "running" && (
+              <div className={styles.commentaryBar} aria-live="polite">
+                <span className={styles.commentaryPill}>
+                  <Flag size={13} aria-hidden="true" />
+                  {hud.latestEvent.text}
+                </span>
+              </div>
+            )}
+
+            <div className={styles.cameraBar}>
+              <div className={styles.cameraPills} role="group" aria-label="카메라 시점">
+                {(
+                  [
+                    ["auto", "자동 연출"],
+                    ["leader", "선두"],
+                    ["laggard", "후미"],
+                    ["wide", "전체 탑"],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={styles.iconBtn}
+                    aria-pressed={cameraMode === mode}
+                    onClick={() => setCameraMode(mode)}
+                  >
+                    <Camera size={12} /> {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={styles.arena}>
+              <Clocktower3dScene
+                worldRef={worldRef}
+                running={game.stage === "running"}
+                rankings={game.stage === "result" ? game.rankings : undefined}
+                cameraMode={cameraMode}
+                highlightPlayerId={room.viewer.id}
+                onHudUpdate={setHud}
+                onComplete={submitFinalOrder}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Live Standings / Official Rankings */}
+        <aside
+          className={styles.panelCard}
+          aria-label="레이스 순위"
+          data-final={game.stage === "result"}
+        >
+          <div className={styles.panelTitle}>
+            <h2>{game.stage === "result" ? "최종 순위표" : "실시간 낙하 순위"}</h2>
+            <small>{courseMeta.label}</small>
+          </div>
+
+          {game.stage === "result" ? (
+            <div className={styles.standingsList}>
+              {game.rankings.map((row) => {
+                const isMe = room.viewer.id !== null && row.playerId === room.viewer.id;
+                return (
+                  <div
+                    key={row.entryId}
+                    className={`${styles.standingRow} ${
+                      row.picked && game.settings.winRule !== "ranking"
+                        ? styles.standingRowPicked
+                        : ""
+                    } ${isMe ? styles.standingRowMe : ""}`}
+                  >
+                    <div className={styles.standingLeft}>
+                      <span
+                        className={`${styles.rankBadge} ${row.rank <= 3 ? styles.rankBadgeTop : ""}`}
+                      >
+                        {row.rank}
+                      </span>
+                      <span className={styles.dot} style={{ background: row.color }} />
+                      <span className={styles.standingLabel}>
+                        {row.label}
+                        {isMe ? " (나)" : ""}
+                      </span>
+                      {row.picked && game.settings.winRule !== "ranking" && (
+                        <span className={styles.pickedTag}>당첨</span>
+                      )}
+                    </div>
+                    <span className={styles.standingMetric}>
+                      {(row.finishMs / 1000).toFixed(2)}초
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className={styles.standingsList}>
+              {(hud?.liveStandings ?? []).map((row, idx) => {
+                const isMe = room.viewer.id !== null && row.playerId === room.viewer.id;
+                return (
+                  <div
+                    key={row.id}
+                    className={`${styles.standingRow} ${isMe ? styles.standingRowMe : ""}`}
+                  >
+                    <div className={styles.standingLeft}>
+                      <span className={`${styles.rankBadge} ${idx < 3 ? styles.rankBadgeTop : ""}`}>
+                        {idx + 1}
+                      </span>
+                      <span className={styles.dot} style={{ background: row.color }} />
+                      <span className={styles.standingLabel}>
+                        {row.label}
+                        {isMe ? " (나)" : ""}
+                      </span>
+                    </div>
+                    <span className={styles.standingMetric}>
+                      {row.finished ? `${(row.finishMs / 1000).toFixed(2)}초` : "낙하 중"}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <p className={styles.statusNote}>같은 방의 최종 순위는 서버가 확정해요.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}

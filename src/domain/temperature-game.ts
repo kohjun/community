@@ -1,3 +1,4 @@
+import type { GameGlyph } from "./game-glyphs";
 export const TEMPERATURE_MODES = ["basic", "deduction"] as const;
 export const TEMPERATURE_SECONDS = [30, 60, 90] as const;
 
@@ -21,7 +22,7 @@ export const TEMPERATURE_MODE_LABELS = {
 export const TEMPERATURE_MODE_INFO = {
   basic: {
     title: "숫자 맞히기",
-    emoji: "🌡️",
+    icon: "temperature",
     badge: "기본 · 처음이라면 추천",
     description: "한 명이 비밀 숫자에 맞는 상황을 말로 설명하면, 나머지가 그 숫자를 맞혀요.",
     rules: "비밀 숫자에 가장 가까운 사람이 1점",
@@ -47,7 +48,7 @@ export const TEMPERATURE_MODE_INFO = {
   },
   deduction: {
     title: "순서 맞히기",
-    emoji: "🔢",
+    icon: "numbers",
     badge: "추리 · 3명 이상 추천",
     description: "모두 상황 하나와 숫자를 몰래 정하고, 다 같이 낮은 순서대로 줄 세워요.",
     rules: "실제 순서와 가장 비슷한 사람이 1점",
@@ -73,7 +74,7 @@ export const TEMPERATURE_MODE_INFO = {
   TemperatureMode,
   {
     title: string;
-    emoji: string;
+    icon: GameGlyph;
     badge: string;
     description: string;
     rules: string;
