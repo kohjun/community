@@ -29,12 +29,9 @@ import { RequestError } from "@/lib/api-client";
 import { RequestSequence } from "@/lib/request-sequence";
 import { RefundPanel } from "./refund-panel";
 import { EventCompletionPanel } from "./record-discovery";
-import { EventCreditManager } from "./event-credits";
-import { PlayerRecordManager } from "./player-record-manager";
 import { koreanDateTimeInput, koreanDateTimeISO, formatKoreanDate } from "@/domain/refund";
 import { ParticipationShell } from "./participation-shell";
 import { EventLifecyclePanel } from "./event-lifecycle-panel";
-import { EventManagerSettings } from "./event-manager-settings";
 import { EventWorkspaceNavigation } from "./event-workspace-navigation";
 type Decision = "approve" | "reject" | "refund";
 export function EventManagementDashboard({ initial }: { initial: EventDashboard }) {
@@ -249,15 +246,19 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
             {[
               { label: "참가 확정", count: stats.confirmed, tone: "blue" },
               { label: "승인 대기", count: stats.pendingApproval, tone: "blue-soft" },
-              ...(!lightning
+              // Secondary counts only appear when there is something to look at.
+              ...(!lightning && stats.pendingPayment > 0
                 ? [{ label: "결제 대기", count: stats.pendingPayment, tone: "gray" }]
                 : []),
-              ...(!lightning
+              ...(!lightning && stats.review > 0
                 ? [{ label: "확인 필요", count: stats.review, tone: "blue-soft" }]
                 : []),
-              ...(!lightning
+              ...(!lightning && stats.refunded > 0
                 ? [{ label: "환불 완료", count: stats.refunded, tone: "gray" }]
-                : [{ label: "신청 취소", count: stats.cancelled, tone: "gray" }]),
+                : []),
+              ...(lightning && stats.cancelled > 0
+                ? [{ label: "신청 취소", count: stats.cancelled, tone: "gray" }]
+                : []),
               { label: "전체 내역", count: stats.total, tone: "gray" },
             ].map((item) => (
               <div className={`participation-card dashboard-metric ${item.tone}`} key={item.label}>
@@ -719,19 +720,15 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
             </dialog>
           </>
         )}
-        {event.isOwner && event.config && <EventManagerSettings postId={postId} />}
-        <section className="participation-card">
-          <EventPrivateContact postId={postId} manage={event.isOwner} />
-        </section>
-        <section className="participation-card workspace-resource-card">
-          <div>
-            <h2>이 행사의 진행 자료</h2>
-            <p>템플릿의 시나리오·규칙·준비물을 확인하세요.</p>
+        <details className="participation-card workspace-disclosure workspace-detail-section">
+          <summary>문의 연락처 · 진행 자료</summary>
+          <div className="workspace-more">
+            <EventPrivateContact postId={postId} manage={event.isOwner} />
+            <Link className="participation-secondary" href={`/archive/events/${postId}`}>
+              행사 진행 가이드 보기
+            </Link>
           </div>
-          <Link className="participation-secondary" href={`/archive/events/${postId}`}>
-            행사 진행 가이드
-          </Link>
-        </section>
+        </details>
         {!cancelled && (
           <EventCompletionPanel
             postId={postId}
@@ -739,20 +736,6 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
             onCompleted={() => refresh(undefined, true)}
           />
         )}
-        <details
-          id="event-credits"
-          className="participation-card workspace-disclosure workspace-detail-section"
-        >
-          <summary>제작진 확인</summary>
-          <EventCreditManager postId={postId} />
-        </details>
-        <details
-          id="event-results"
-          className="participation-card workspace-disclosure workspace-detail-section"
-        >
-          <summary>참가 전적 기록</summary>
-          <PlayerRecordManager postId={postId} />
-        </details>
         {!lightning && (
           <details className="participation-card workspace-disclosure workspace-detail-section">
             <summary>취소·환불 관리</summary>

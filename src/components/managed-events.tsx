@@ -1,20 +1,27 @@
 "use client";
 import Link from "next/link";
 import { Fragment, useState } from "react";
-import { ArrowRight, Settings2 } from "lucide-react";
+import { CalendarPlus, ChevronRight } from "lucide-react";
 import type { ManagedEvent } from "@/domain/participation";
-import type { AftercarePage } from "@/domain/event-aftercare";
 import { participationRequest } from "@/lib/participation-client";
 import { ParticipationShell } from "./participation-shell";
-import { EventAftercare } from "./event-aftercare";
+import styles from "./managed-events.module.css";
+
 type Page = { items: ManagedEvent[]; nextCursor: string | null };
+
+function eventState(event: ManagedEvent): { label: string; tone: "open" | "closed" | "todo" } {
+  if (!event.configured) return { label: "설정 필요", tone: "todo" };
+  if (event.completedAt) return { label: "종료", tone: "closed" };
+  if (event.endsAt && new Date(event.endsAt).getTime() <= Date.now())
+    return { label: "완료 확인 필요", tone: "todo" };
+  return event.open ? { label: "접수 중", tone: "open" } : { label: "접수 마감", tone: "closed" };
+}
+
 export function ManagedEvents({
   initial,
-  initialAftercare,
   embedded = false,
 }: {
   initial: Page;
-  initialAftercare: AftercarePage;
   embedded?: boolean;
 }) {
   const [data, setData] = useState(initial),
@@ -37,88 +44,65 @@ export function ManagedEvents({
   const Shell = embedded ? Fragment : ParticipationShell;
   return (
     <Shell>
-      <div className="participation-workspace participation-managed">
-        <header className="participation-heading">
-          <span>MY EVENT DESK</span>
-          <h1>내 행사 관리</h1>
-          <p>등록하거나 담당자로 참여하는 행사의 참가 현황을 한눈에 확인하세요.</p>
+      <div className={styles.page}>
+        <header className={styles.header}>
+          <div>
+            <h1>내 행사 관리</h1>
+            <p>행사를 누르면 참가 신청을 확인하고 승인할 수 있어요.</p>
+          </div>
+          <Link className={styles.newButton} href="/">
+            <CalendarPlus size={16} aria-hidden="true" />새 모집글
+          </Link>
         </header>
-        <EventAftercare initial={initialAftercare} scope="hosting" />
         {error && (
           <p className="participation-error" role="alert">
             {error}
           </p>
         )}
-        <div className="managed-event-grid">
-          {data.items.map((event) => (
-            <Link
-              className="participation-card managed-event-card"
-              href={`/management/events/${event.postId}`}
-              key={event.postId}
-            >
-              <div>
-                <span className="participation-status">
-                  {event.external ? "외부 신청" : "슬리퍼 신청"}
-                </span>
-                <span className="participation-muted">
-                  {event.configured ? (event.open ? "접수 중" : "접수 마감") : "설정 필요"}
-                </span>
-              </div>
-              <h2>{event.title}</h2>
-              {(event.completedAt ||
-                (event.endsAt && new Date(event.endsAt).getTime() <= Date.now())) && (
-                <span className="record-status">
-                  {event.recordStatus === "published"
-                    ? "발행 완료"
-                    : event.recordStatus === "withdrawn"
-                      ? "공개 철회"
-                      : event.completedAt
-                        ? "기록 작성 중"
-                        : "완료 확인 필요"}
-                </span>
-              )}
-              <div className="managed-event-stats">
-                <span>
-                  확정
-                  <strong>
-                    {event.confirmed}
-                    {event.capacity ? <small> / {event.capacity}</small> : null}
-                  </strong>
-                </span>
-                <span>
-                  승인 대기<strong>{event.pendingApproval}</strong>
-                </span>
-                <span>
-                  확인 필요<strong>{event.review}</strong>
-                </span>
-              </div>
-              <footer>
-                <Settings2 size={16} />
-                행사 대시보드
-                <ArrowRight size={17} />
-              </footer>
-            </Link>
-          ))}
-        </div>
+        <ul className={styles.list}>
+          {data.items.map((event) => {
+            const state = eventState(event);
+            const todo = event.pendingApproval + event.review;
+            return (
+              <li key={event.postId}>
+                <Link className={styles.row} href={`/management/events/${event.postId}`}>
+                  <div className={styles.main}>
+                    <span className={styles.state} data-tone={state.tone}>
+                      {state.label}
+                    </span>
+                    <h2>{event.title}</h2>
+                    <p className={styles.meta}>
+                      참가 확정{" "}
+                      <strong>
+                        {event.confirmed}
+                        {event.capacity ? ` / ${event.capacity}` : ""}명
+                      </strong>
+                    </p>
+                  </div>
+                  {todo > 0 ? (
+                    <span className={styles.todo}>확인할 신청 {todo}건</span>
+                  ) : (
+                    <span className={styles.clear}>확인할 신청 없음</span>
+                  )}
+                  <ChevronRight size={20} aria-hidden="true" className={styles.arrow} />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
         {!data.items.length && (
-          <section className="participation-card participation-empty">
-            <Settings2 size={30} />
+          <section className={styles.empty}>
             <h2>아직 관리하는 행사가 없어요</h2>
-            <p>모집글을 등록하거나 행사 담당자로 지정되면 여기에 표시됩니다.</p>
-            <Link className="participation-primary" href="/">
-              모집글 등록하러 가기
+            <p>모집글을 등록하면 여기에서 참가 신청을 관리할 수 있어요.</p>
+            <Link className={styles.newButton} href="/">
+              <CalendarPlus size={16} aria-hidden="true" />
+              모집글 등록하기
             </Link>
           </section>
         )}
         {data.nextCursor && (
-          <button
-            className="participation-secondary"
-            disabled={busy}
-            onClick={() => {
-              void more();
-            }}
-          >
-            이전 행사 더 보기
+          <button className={styles.more} disabled={busy} onClick={() => void more()}>
+            {busy ? "불러오는 중…" : "이전 행사 더 보기"}
           </button>
         )}
       </div>

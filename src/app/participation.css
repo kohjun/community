@@ -1087,3 +1087,9 @@
     margin: 15px 0;
   }
 }
+
+.workspace-more {
+  display: grid;
+  gap: 14px;
+  padding-top: 12px;
+}

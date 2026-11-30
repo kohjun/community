@@ -50,7 +50,7 @@ export function EventPrivateContact({
         </DialogTrigger>
         {open && <ContactDialog key={postId} postId={postId} />}
       </Dialog>
-      {manage && <small>확정 참가자와 지정 담당자에게만 보여요.</small>}
+      {manage && <small>확정 참가자에게만 보여요.</small>}
     </div>
   );
 }
@@ -202,7 +202,7 @@ function ContactDialog({ postId }: { postId: string }) {
       </div>
       <DialogTitle className="utility-title">행사 담당자 연락처</DialogTitle>
       <DialogDescription className="utility-description">
-        행사 문의에만 이용해주세요. 참가자와 지정 담당자에게만 제공돼요.
+        행사 문의에만 이용해주세요. 확정 참가자에게만 제공돼요.
       </DialogDescription>
       {loading && <p role="status">연락 방법을 확인하고 있어요.</p>}
       {error && (

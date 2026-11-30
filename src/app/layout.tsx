@@ -43,7 +43,6 @@ import "./post-sharing.css";
 import "./unified-search.css";
 import "./crew.css";
 import "./event-records.css";
-import "./event-aftercare.css";
 import "./naver-event-map.css";
 import { PushOnboardingProvider } from "@/components/push-onboarding";
 import { SiteAdvertising } from "@/components/site-advertising";

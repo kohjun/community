@@ -1,0 +1,283 @@
+.page {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding-bottom: 32px;
+}
+
+.profile,
+.points,
+.settings {
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  background: #ffffff;
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+}
+
+.avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  font-size: 26px;
+}
+
+.identity {
+  min-width: 0;
+}
+
+.nameLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.nameLine h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.level {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e8f3ff;
+  color: #0a6fd6;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.bio {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.tags span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.profileActions {
+  display: grid;
+  justify-items: stretch;
+  gap: 8px;
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #0a6fd6;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.textLink:hover {
+  text-decoration: underline;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #fcd9a8;
+  border-radius: 14px;
+  background: #fff8ee;
+  color: #92400e;
+  text-decoration: none;
+}
+
+.notice strong,
+.notice small {
+  display: block;
+}
+
+.notice strong {
+  font-size: 14px;
+}
+
+.notice small {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: #b45309;
+}
+
+.points {
+  padding: 18px 20px;
+}
+
+.pointsTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.pointsTop span {
+  font-size: 14px;
+  font-weight: 750;
+  color: #334155;
+}
+
+.pointsTop strong {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0a84fe;
+}
+
+.pointsTop small {
+  margin-left: 2px;
+  font-size: 14px;
+}
+
+.progress {
+  height: 8px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8eef6;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #0a84fe;
+}
+
+.pointsNext {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+  text-align: right;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.stats div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 6px;
+  border-radius: 12px;
+  background: #f8fafc;
+  text-align: center;
+}
+
+.stats strong {
+  font-size: 19px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.stats span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.settings summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  font-size: 14.5px;
+  font-weight: 750;
+  color: #334155;
+  cursor: pointer;
+}
+
+.settingsBody {
+  display: grid;
+  gap: 14px;
+  padding: 0 20px 20px;
+}
+
+.settingsBody .textLink {
+  justify-content: flex-start;
+}
+
+.facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.facts dt {
+  color: #64748b;
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 650;
+  color: #0f172a;
+  word-break: break-all;
+  text-align: right;
+}
+
+.pointsGuide {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #64748b;
+}
+
+@media (max-width: 600px) {
+  .profile {
+    grid-template-columns: auto 1fr;
+    padding: 16px;
+  }
+
+  .avatar {
+    width: 60px;
+    height: 60px;
+  }
+
+  .profileActions {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -38,7 +38,6 @@ const KINDS = [
   { kind: "participation", label: "참가·변경", icon: Users },
   { kind: "subscriptions", label: "구독", icon: Heart },
   { kind: "reminders", label: "리마인더", icon: CalendarClock },
-  { kind: "credits", label: "제작진 확인", icon: Users },
   { kind: "records", label: "행사 기록", icon: CheckCheck },
 ] as const;
 type Filter = InboxKind | "all";

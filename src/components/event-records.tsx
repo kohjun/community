@@ -24,7 +24,6 @@ import { ParticipationShell } from "./participation-shell";
 import { PostBody } from "./post-body";
 import { RecordEditor } from "./record-editor";
 import { ReviewComposeModal } from "./review-compose-modal";
-import { CREDIT_STATUS_LABELS, EventCreditManager } from "./event-credits";
 
 import { recordDate, recordStatus } from "./record-list";
 
@@ -171,16 +170,14 @@ export function RecordDetailPage({
               </div>
             </header>
             {editing && !data.canEdit && (
-              <p className="record-notice">
-                회고는 주최자가 편집할 수 있어요. 담당자는 제작진과 참가 기록을 관리할 수 있습니다.
-              </p>
+              <p className="record-notice">회고는 주최자가 편집할 수 있어요.</p>
             )}
             {data.status !== "published" && (
               <p className="record-notice">
                 {data.status === "withdrawn"
                   ? "공개를 철회한 기록입니다."
                   : "작성 중인 기록입니다."}{" "}
-                주최자와 지정 담당자에게만 보여요.
+                주최자에게만 보여요.
               </p>
             )}
             {data.snapshot.venue && (
@@ -435,7 +432,7 @@ export function RecordDetailPage({
             <section className="record-panel">
               <h2>
                 <Users size={17} />
-                함께 만든 사람들
+                주최자
               </h2>
               {data.hostPublicId && (
                 <div className="record-credit-row">
@@ -447,21 +444,6 @@ export function RecordDetailPage({
                   </div>
                 </div>
               )}
-              {data.credits.map((credit) => (
-                <div className="record-credit-row" key={credit.id}>
-                  <div>
-                    <strong>{credit.nickname}</strong>
-                    <p>{credit.note}</p>
-                    <small>
-                      {credit.role} · 담당자 확인{" · " + CREDIT_STATUS_LABELS[credit.status]}
-                    </small>
-                  </div>
-                </div>
-              ))}
-              <p className="record-note">
-                개인 경력은 담당자 확인과 당사자의 수락을 거쳐 반영됩니다. 참가자 명단은 자동으로
-                공개하지 않아요.
-              </p>
             </section>
             {(data.canEdit || data.snapshot.template?.id) && (
               <section className="record-panel library-record-reuse">
@@ -533,16 +515,12 @@ export function RecordDetailPage({
                 }}
               />
             )}
-            {data.canManage && <EventCreditManager postId={postId} />}
             {data.canEdit && data.status === "published" && (
               <section className="record-panel">
                 <h2>기록 공개 관리</h2>
                 {withdrawConfirm ? (
                   <>
-                    <p className="record-note">
-                      공개를 철회하면 주최자와 지정 담당자만 회고를 볼 수 있어요. 참가 사실과 제작진
-                      경력은 별도로 보존됩니다.
-                    </p>
+                    <p className="record-note">공개를 철회하면 주최자만 회고를 볼 수 있어요.</p>
                     <div className="record-actions">
                       <button
                         className="participation-primary"
