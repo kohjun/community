@@ -14,7 +14,12 @@ import {
 import { BGM_MOODS } from "@/lib/audio/bgmMoods";
 import { resolveBgmFile, resolveBgmTrack } from "@/lib/gameAudioConfig";
 import { juice } from "@/lib/juiceHelper";
-import { soundManager, useSoundSettings, type SoundEventKey } from "@/lib/soundManager";
+import {
+  soundManager,
+  useSelectedBgmKey,
+  useSoundSettings,
+  type SoundEventKey,
+} from "@/lib/soundManager";
 import styles from "./game-audio-bar.module.css";
 
 /** Every game soundtrack and its signature cue, for side-by-side listening in the mixer. */
@@ -86,14 +91,24 @@ function VolumeSlider({
  */
 export function GameAudioBar() {
   const settings = useSoundSettings();
+  const gameBgmKey = useSelectedBgmKey();
+  const gameSoundtrack = SOUNDTRACK_PREVIEWS.find(
+    (option) => resolveBgmTrack(option.gameId, option.variant)?.key === gameBgmKey,
+  );
   const [open, setOpen] = useState(false);
   const [pegStep, setPegStep] = useState(0);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const popoverId = useId();
   const previewSelectId = useId();
-  const [previewId, setPreviewId] = useState(SOUNDTRACK_PREVIEWS[0]!.id);
+  const [previewChoice, setPreviewChoice] = useState<{ id: string; gameKey: string | null } | null>(
+    null,
+  );
   const [previewing, setPreviewing] = useState(false);
   const previewToken = useRef<number | null>(null);
+  const previewId =
+    previewChoice && previewChoice.gameKey === gameBgmKey
+      ? previewChoice.id
+      : (gameSoundtrack?.id ?? SOUNDTRACK_PREVIEWS[0]!.id);
   const preview = SOUNDTRACK_PREVIEWS.find((p) => p.id === previewId) ?? SOUNDTRACK_PREVIEWS[0]!;
 
   const stopPreview = useCallback(() => {
@@ -116,6 +131,7 @@ export function GameAudioBar() {
     previewToken.current = soundManager.requestBgm(target.gameId, {
       variant: target.variant ?? null,
       fadeOutMs: 250,
+      scope: "preview",
     });
     setPreviewing(true);
   }, []);
@@ -123,8 +139,15 @@ export function GameAudioBar() {
   // The preview stops when the mixer closes or the bar unmounts (route change), and the game's own
   // soundtrack (if any) resumes underneath.
   useEffect(() => {
-    if (!open) stopPreview();
+    if (!open) {
+      stopPreview();
+      setPreviewChoice(null);
+    }
   }, [open, stopPreview]);
+  useEffect(() => {
+    stopPreview();
+    setPreviewChoice(null);
+  }, [gameBgmKey, stopPreview]);
   useEffect(() => stopPreview, [stopPreview]);
 
   useEffect(() => {
@@ -219,6 +242,11 @@ export function GameAudioBar() {
                 {settings.bgmEnabled && !settings.muted ? "ON" : "OFF"}
               </button>
             </div>
+            {gameSoundtrack && (
+              <small className={styles.channelHint} aria-live="polite">
+                현재 게임 BGM · {gameSoundtrack.label}
+              </small>
+            )}
             {!settings.bgmTouched && !settings.bgmEnabled && (
               <small className={styles.channelHint}>
                 여러 폰의 음악이 겹치지 않게 참가자 기기는 BGM이 기본으로 꺼져 있어요.
@@ -291,7 +319,7 @@ export function GameAudioBar() {
                 value={previewId}
                 onChange={(event) => {
                   const next = event.currentTarget.value;
-                  setPreviewId(next);
+                  setPreviewChoice({ id: next, gameKey: gameBgmKey });
                   if (previewing) startPreview(next);
                 }}
               >

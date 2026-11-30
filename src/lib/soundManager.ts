@@ -55,6 +55,7 @@ export interface SoundSettings {
 
 /** Device role used for the participant BGM default. */
 export type BgmRole = "solo" | "host" | "player";
+export type BgmScope = "context" | "stage" | "preview";
 
 export interface PlaySoundOptions {
   /** Scales perceived loudness in [0.1, 1.5]. Defaults to 0.85. */
@@ -76,6 +77,7 @@ export interface PlayBgmOptions {
   variant?: string | null;
   /** 0..1 tension layer level for procedural loops. */
   intensity?: number;
+  scope?: BgmScope;
 }
 
 interface BgmClaim {
@@ -83,6 +85,7 @@ interface BgmClaim {
   gameId: string;
   variant: string | null;
   intensity: number;
+  scope: BgmScope;
 }
 
 const STORAGE_KEY = "sliper.audio.settings.v1";
@@ -164,6 +167,7 @@ export class SoundManager {
   private pendingLoads = new Map<string, Promise<AudioBuffer | null>>();
 
   private claims: BgmClaim[] = [];
+  private selectedBgmKey: string | null = null;
   private claimSeq = 0;
   private legacyClaim: number | null = null;
   private voice: BgmVoice | null = null;
@@ -319,20 +323,20 @@ export class SoundManager {
     if (this.unlockInstalled || typeof window === "undefined") return;
     this.unlockInstalled = true;
 
-    const handleGesture = () => {
+    const gestures = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
+    const handleGesture = (event: Event) => {
+      if (!event.isTrusted) return;
+      if (event.type === "pointerdown" && "pointerType" in event && event.pointerType !== "mouse")
+        return;
       this.unlockAudio();
-      if (this.unlocked) {
-        window.removeEventListener("pointerdown", handleGesture, true);
-        window.removeEventListener("touchstart", handleGesture, true);
-        window.removeEventListener("click", handleGesture, true);
-        window.removeEventListener("keydown", handleGesture, true);
+      if (this.ctx?.state === "running") {
+        for (const gesture of gestures) window.removeEventListener(gesture, handleGesture, true);
       }
     };
 
-    window.addEventListener("pointerdown", handleGesture, { capture: true, passive: true });
-    window.addEventListener("touchstart", handleGesture, { capture: true, passive: true });
-    window.addEventListener("click", handleGesture, { capture: true, passive: true });
-    window.addEventListener("keydown", handleGesture, { capture: true, passive: true });
+    for (const gesture of gestures) {
+      window.addEventListener(gesture, handleGesture, { capture: true, passive: true });
+    }
   }
 
   /**
@@ -626,8 +630,8 @@ export class SoundManager {
   // ───────────────────────── BGM ─────────────────────────
 
   /**
-   * Requests BGM for a game. Requests stack: the most recent claim plays, releasing it falls back
-   * to the previous one (e.g. a game stage on top of the waiting-room loop). Returns a token.
+   * Requests BGM for a game. A manual preview overrides the stage track, which overrides the
+   * surrounding game track. Within a scope the most recent request wins.
    */
   requestBgm(gameId: string, options?: PlayBgmOptions): number {
     this.hydrateFromStorage();
@@ -638,6 +642,7 @@ export class SoundManager {
       gameId,
       variant: options?.variant ?? null,
       intensity: clamp(options?.intensity ?? 0, 0, 1),
+      scope: options?.scope ?? "stage",
     });
     this.syncBgm(options?.fadeOutMs);
     return token;
@@ -649,7 +654,7 @@ export class SoundManager {
     if (!claim) return;
     if (patch.variant !== undefined) claim.variant = patch.variant ?? null;
     if (patch.intensity !== undefined) claim.intensity = clamp(patch.intensity, 0, 1);
-    if (this.claims[this.claims.length - 1] === claim) this.syncBgm();
+    this.syncBgm();
   }
 
   /**
@@ -700,6 +705,9 @@ export class SoundManager {
     };
   }
 
+  /** The game soundtrack selected by the current route or stage, including when muted. */
+  getSelectedBgmKey = (): string | null => this.selectedBgmKey;
+
   /**
    * Ducks the BGM bus by `depth` (0 = none, 1 = silent) for a named reason
    * (e.g. "speech" during talking phases, "media" while a quiz clip plays). `null` clears it.
@@ -730,8 +738,9 @@ export class SoundManager {
     );
   }
 
-  private topTrack(): { claim: BgmClaim; track: GameBgmTrackConfig } | null {
-    const claim = this.claims[this.claims.length - 1];
+  private trackFor(
+    claim: BgmClaim | undefined,
+  ): { claim: BgmClaim; track: GameBgmTrackConfig } | null {
     if (!claim) return null;
     const track = resolveBgmTrack(claim.gameId, claim.variant);
     return track ? { claim, track } : null;
@@ -747,7 +756,15 @@ export class SoundManager {
 
   /** Reconciles the playing voice with the top claim + settings + page visibility. */
   private syncBgm(fadeOutMs?: number): void {
-    const top = this.topTrack();
+    const latest: Partial<Record<BgmScope, BgmClaim>> = {};
+    for (const claim of this.claims) latest[claim.scope] = claim;
+    const game = this.trackFor(latest.stage) ?? this.trackFor(latest.context);
+    const selected = game?.track.key ?? null;
+    if (this.selectedBgmKey !== selected) {
+      this.selectedBgmKey = selected;
+      this.emitChange();
+    }
+    const top = this.trackFor(latest.preview) ?? game;
     if (!top || !this.canPlayBgm()) {
       if (this.voiceTrackKey !== null) this.stopVoice(fadeOutMs ?? top?.track.fadeOutMs ?? 450);
       return;
@@ -798,4 +815,8 @@ export function useSoundSettings(): SoundSettings {
     soundManager.getSettings,
     () => DEFAULT_SOUND_SETTINGS,
   );
+}
+
+export function useSelectedBgmKey(): string | null {
+  return useSyncExternalStore(soundManager.subscribe, soundManager.getSelectedBgmKey, () => null);
 }

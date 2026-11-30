@@ -52,6 +52,7 @@ import {
 import { clocktowerSfx } from "@/lib/clocktower-sfx";
 import { juice } from "@/lib/juiceHelper";
 import { soundManager, useSoundSettings } from "@/lib/soundManager";
+import { useGameAudio } from "@/lib/useGameAudio";
 import { trackEvent } from "@/lib/analytics-client";
 import { Clocktower2dBoard, type ClocktowerHudSnapshot } from "./clocktower-2d-board";
 import { GameMark } from "./party-game-marks";
@@ -193,12 +194,7 @@ export function ClocktowerStandalone() {
     setExpanded(true);
   }
 
-  useEffect(() => {
-    soundManager.setActiveGame("clocktower");
-    return () => {
-      soundManager.stopBgm({ fadeOutMs: 350 });
-    };
-  }, []);
+  useGameAudio("clocktower", { role: "solo", scope: "context" });
 
   const startDrop = useCallback(
     (labelsOverride?: string[]) => {
@@ -219,7 +215,6 @@ export function ClocktowerStandalone() {
       setSeed(randomSeed());
       setRunState("running");
       clocktowerSfx.playStartChime();
-      void soundManager.playBgm("clocktower");
       stageCardRef.current?.scrollIntoView({
         behavior: window.matchMedia("(prefers-reduced-motion: no-preference)").matches
           ? "smooth"
@@ -251,7 +246,6 @@ export function ClocktowerStandalone() {
       );
       setRankings(resolved);
       setRunState("result");
-      soundManager.stopBgm({ fadeOutMs: 550 });
       if (winRule === "last" || winRule === "bottom-n") {
         juice.penalty();
       } else {

@@ -58,6 +58,7 @@ import {
 } from "@/domain/game-catalog";
 import catalog from "./game-catalog.module.css";
 import { useSavedGames } from "@/lib/saved-games";
+import { useGameAudio } from "@/lib/useGameAudio";
 export function GameRoomCreate() {
   const { session, ready } = useSession(),
     router = useRouter();
@@ -74,6 +75,7 @@ export function GameRoomCreate() {
     catalogHeading = useRef<HTMLHeadingElement>(null),
     settingsHeading = useRef<HTMLHeadingElement>(null);
   const selected = GAME_CATALOG.find((game) => game.id === gameType)!;
+  useGameAudio(showSetup ? gameType : null, { role: "solo", scope: "context" });
   const [savedGames, toggleSavedGame] = useSavedGames();
   const games = GAME_CATALOG.filter(
     (game) =>

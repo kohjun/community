@@ -294,11 +294,12 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
       if (myMbti) void act({ action: "intro-profile", nickname, mbti: myMbti, shareAtEnd: true });
     } else void act({ action: "nickname", nickname });
   }
-  // ── Shared room soundscape: waiting-room BGM, join/ready/start/switch cues (state edges only) ──
-  const lobbyLive =
-    room?.phase === "lobby" && !["left", "kicked"].includes(room.viewer.status ?? "");
-  useGameAudio("lobby", {
-    active: lobbyLive,
+  // Keep the selected game's soundtrack available before, during, and after the round.
+  const roomAudioActive =
+    !!room && room.phase !== "closed" && !["left", "kicked"].includes(room.viewer.status);
+  useGameAudio(room ? (room.gameType ?? "lobby") : null, {
+    active: roomAudioActive,
+    scope: "context",
     ...(room ? { role: room.isHost ? "host" : "player" } : {}),
   });
   useEdge(room ? room.players.length : null, (next, prev) => {
