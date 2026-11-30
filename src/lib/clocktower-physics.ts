@@ -17,6 +17,11 @@ export const TOWER_TOP_Y = 23.0;
 export const FINISH_GATE_Y = -1.6;
 export const MARBLE_RADIUS = 0.4;
 export const BOTTOM_SLOWMO_Y = FINISH_GATE_Y + (TOWER_TOP_Y - FINISH_GATE_Y) * 0.15; // ~2.09
+/**
+ * A room's race is settled by the server (same deterministic physics) if no result arrives by
+ * then, e.g. because the host left. Natural finishes stay well under this (max ~37s simulated).
+ */
+export const CLOCKTOWER_RESULT_TIMEOUT_MS = 45_000;
 /** Hopper release gate bar (shared with the 2D renderer). */
 export const HOPPER_GATE_Y = 20.55;
 export const HOPPER_GATE_HALF_SPAN = 1.8;
@@ -603,7 +608,7 @@ export function createClocktowerWorld(params: {
     });
   });
 
-  pushEvent(world, "gate", "⚙️ 시계탑 톱니바퀴 가동 준비!");
+  pushEvent(world, "gate", "시계탑 톱니바퀴 가동 준비!");
   return world;
 }
 
@@ -743,7 +748,7 @@ function updateSlowMoClimax(world: ClocktowerWorld, dt: number): void {
       if (inDecisiveZone) {
         world.slowMoWindowMs = 350;
         world.slowMoActive = true;
-        pushEvent(world, "slowmo", "🎬 슬로모션! 슬롯 진입 직전 승부!");
+        pushEvent(world, "slowmo", "슬로모션! 슬롯 진입 직전 승부!");
       }
     }
   }
@@ -764,7 +769,7 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
   // Release gate opens smoothly after 0.65s warm-up
   if (!world.gateOpened && world.elapsedMs >= 650) {
     world.gateOpened = true;
-    pushEvent(world, "gate", "🚀 출발 게이트 개방! 구슬들이 쏟아집니다!");
+    pushEvent(world, "gate", "출발 게이트 개방! 구슬들이 쏟아집니다!");
     pushSfx(world, "bucket", 0.9);
   }
   if (world.gateOpened && world.gateProgress < 1) {
@@ -822,7 +827,7 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
           m.liftBlockMs = 7000;
         }
         if (lift.activePulse < 0.15) {
-          pushEvent(world, "lift", `🌀 ${m.label} 바람 리프트 탑승! 위로 복귀!`);
+          pushEvent(world, "lift", `${m.label} 바람 리프트 탑승! 위로 복귀!`);
           pushSfx(world, "lift", 0.8);
         }
         lift.activePulse = 1;
@@ -964,7 +969,7 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
         if (svy > 1.8 && res.ny > 0.3) {
           m.vy += Math.min(4.2, svy * 0.65);
           m.hitFlash = 1;
-          pushEvent(world, "seesaw", `⚖️ 시소 반동! ${m.label} 공중 점프!`);
+          pushEvent(world, "seesaw", `시소 반동! ${m.label} 공중 점프!`);
           pushImpact(world, "seesaw", res.contactX, res.contactY, "#34D399", 0.85);
         }
       }
@@ -1051,7 +1056,7 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
         pushEvent(
           world,
           "bucket",
-          `🪣 틸트 바가지 만원! ${bucket.containedCount}개 구슬 와르르 대역전!`,
+          `틸트 바가지 만원! ${bucket.containedCount}개 구슬 와르르 대역전!`,
         );
         pushSfx(world, "bucket", 1);
         pushImpact(world, "bucket", bucket.x, bucket.y, "#F59E0B", 1);
@@ -1167,7 +1172,7 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
           m.vy = -3;
           m.bestY = m.y;
           m.noProgressMs = 0;
-          pushEvent(world, "lift", `🛟 ${m.label} 구조 엘리베이터로 결승 깔때기 투입!`);
+          pushEvent(world, "lift", `${m.label} 구조 엘리베이터로 결승 깔때기 투입!`);
           pushSfx(world, "lift", 0.7);
         } else {
           const towardCenter = m.x > 0 ? -1 : 1;
@@ -1185,13 +1190,13 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
       const rank = world.finishOrder.length;
       pushImpact(world, "finish", m.x, FINISH_GATE_Y, m.color, 1, rank);
       if (rank === 1) {
-        pushEvent(world, "finish", `🏁 1위 골인! ${m.label} (${(m.finishMs / 1000).toFixed(2)}초)`);
+        pushEvent(world, "finish", `1위 골인! ${m.label} (${(m.finishMs / 1000).toFixed(2)}초)`);
         pushSfx(world, "finish", 1);
       } else if (rank === world.marbles.length) {
-        pushEvent(world, "finish", `🔔 마지막 도착: ${m.label} — 전체 순위 확정!`);
+        pushEvent(world, "finish", `마지막 도착: ${m.label} — 전체 순위 확정!`);
         pushSfx(world, "finish", 0.95);
       } else if (rank <= 3) {
-        pushEvent(world, "finish", `✨ ${rank}위 도착: ${m.label}`);
+        pushEvent(world, "finish", `${rank}위 도착: ${m.label}`);
         pushSfx(world, "clink", 0.85, rank + 3);
       }
     }

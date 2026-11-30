@@ -1,4 +1,6 @@
 "use client";
+
+import { GameMark } from "./party-game-marks";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -242,7 +244,7 @@ export function GamePostPlayHub({
           </div>
           <div className={styles.miniCenter}>
             <span className={styles.miniEmoji} aria-hidden="true">
-              {summary.theme.emoji}
+              <GameMark name={summary.theme.icon} size={34} />
             </span>
             <strong className={styles.miniHeadline}>{summary.headline}</strong>
             <div className={styles.miniRows}>

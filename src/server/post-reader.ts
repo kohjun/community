@@ -1,6 +1,6 @@
 import { previewPost } from "../domain/discussions";
 import { visibleAnswerId } from "./discussion-policy";
-import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, ne, sql, type SQL } from "drizzle-orm";
 import type { Database } from "../db/connection";
 import { eventLifecycle } from "../db/event-lifecycle-schema";
 import { eventSettings, posts, profiles } from "../db/schema";
@@ -15,6 +15,8 @@ import { visibleEventVenueId, visibleEventVenueVersion } from "./event-venue-ser
 import { periodLikeCount } from "./popularity";
 import { postMetadataColumns } from "./post-metadata-sql";
 import { unionAll } from "drizzle-orm/pg-core";
+import { januaryRecruitmentSample } from "@/demo/january-recruitments";
+import { exampleImage } from "@/demo/showcase";
 export const likeCount = sql<number>`(select count(*)::int from sliper.post_likes l where l.post_id = ${posts.id})`;
 const viewCount = sql<number>`(select count(*)::int from sliper.post_daily_views v where v.post_id = ${posts.id})`;
 const commentCount = sql<number>`(select count(*)::int from sliper.comments c where c.post_id = ${posts.id} and c.status = 'published')`;
@@ -83,6 +85,7 @@ export function createPostReader(db: Database) {
         eventStartsAt: eventSettings.startsAt,
         eventCancelledAt: eventLifecycle.cancelledAt,
         eventAmountKRW: eventSettings.amountKRW,
+        eventCapacity: eventSettings.capacity,
         eventAvailable,
         distanceKm: location?.distance ?? sql<number | null>`null::double precision`,
         liked: actor
@@ -143,6 +146,7 @@ export function createPostReader(db: Database) {
         eventStartsAt,
         eventCancelledAt,
         eventAmountKRW,
+        eventCapacity,
         eventAvailable: available,
         distanceKm,
       }) => {
@@ -159,6 +163,9 @@ export function createPostReader(db: Database) {
           images,
           attachedVideos,
         );
+        const sample = januaryRecruitmentSample(post);
+        const cover =
+          images[0]?.src ?? (sample?.type === "event" ? exampleImage(sample.exampleId) : undefined);
         const result: CommunityPost = {
           id: dto.id,
           discussionType: post.kind === "이야기" ? (post.discussionType ?? "free") : null,
@@ -177,6 +184,7 @@ export function createPostReader(db: Database) {
             .replace(/\s+/g, " ")
             .slice(0, 100),
           author: dto.author.displayName,
+          ...(dto.author.kind === "member" ? { authorPublicId: dto.author.publicProfileId } : {}),
           anonymous: dto.author.kind === "anonymous",
           time: timeLabel(post.createdAt),
           createdAt: timestamp,
@@ -187,7 +195,7 @@ export function createPostReader(db: Database) {
           comments: count,
           images,
           videos: dto.videos ?? [],
-          ...(images[0] ? { image: images[0].src } : {}),
+          ...(cover ? { image: cover } : {}),
           ...(post.location ? { location: post.location } : {}),
           ...(post.eventDate ? { eventDate: post.eventDate } : {}),
           meetupType: post.kind === "모집" && meetupType === "lightning" ? "lightning" : "event",
@@ -202,6 +210,7 @@ export function createPostReader(db: Database) {
           eventStartsAt: post.kind === "모집" ? (eventStartsAt?.toISOString() ?? null) : null,
           eventCancelledAt: post.kind === "모집" ? (eventCancelledAt?.toISOString() ?? null) : null,
           eventAmountKRW: post.kind === "모집" ? eventAmountKRW : null,
+          eventCapacity: post.kind === "모집" ? eventCapacity : null,
           eventAvailable: post.kind === "모집" && available,
           distanceKm: post.kind === "모집" && distanceKm !== null ? Number(distanceKm) : null,
           applicationUrl:
@@ -283,6 +292,13 @@ export function createPostReader(db: Database) {
 
   function highlightSelections(): PostSelection[] {
     const score = periodLikeCount("today", new Date());
+    const upcoming = and(
+      eq(posts.kind, "모집"),
+      eq(posts.sample, false),
+      ne(posts.categorySlug, "crew"),
+      eventAvailable,
+      isNotNull(eventSettings.startsAt),
+    );
     return [
       { where: eq(posts.featured, true), limit: 12 },
       {
@@ -294,30 +310,25 @@ export function createPostReader(db: Database) {
         limit: 6,
         popular: score,
       },
-      {
-        where: and(
-          eq(posts.kind, "모집"),
-          eq(posts.sample, false),
-          eventAvailable,
-          sql`${eventSettings.startsAt} is not null`,
-        ),
+      ...["event", "lightning"].map((meetupType) => ({
+        where: and(upcoming, eq(eventSettings.meetupType, meetupType)),
         limit: 8,
         upcoming: true,
-      },
+      })),
     ];
   }
 
   async function highlights(actor: string | null) {
-    const [featured, hot, upcoming] = await projectGroups(actor, highlightSelections());
-    return { featured: featured!, hot: hot!, upcoming: upcoming! };
+    const [featured, hot, events, lightning] = await projectGroups(actor, highlightSelections());
+    return { featured: featured!, hot: hot!, upcoming: [...events!, ...lightning!] };
   }
 
   async function projectFeed(actor: string | null, selection: PostSelection) {
-    const [items, featured, hot, upcoming] = await projectGroups(actor, [
+    const [items, featured, hot, events, lightning] = await projectGroups(actor, [
       selection,
       ...highlightSelections(),
     ]);
-    return { posts: items!, featured: featured!, hot: hot!, upcoming: upcoming! };
+    return { posts: items!, featured: featured!, hot: hot!, upcoming: [...events!, ...lightning!] };
   }
   async function getPost(id: string, actor: string | null): Promise<CommunityPost> {
     const result = await projectPosts(

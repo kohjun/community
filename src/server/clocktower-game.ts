@@ -11,6 +11,11 @@ import {
   type ClocktowerView,
 } from "../domain/clocktower-game";
 import { AppError } from "./errors";
+import {
+  CLOCKTOWER_RESULT_TIMEOUT_MS,
+  createClocktowerWorld,
+  runClocktowerToCompletion,
+} from "../lib/clocktower-physics";
 
 export function newClocktower(settings: ClocktowerSettings): ClocktowerState {
   return {
@@ -37,15 +42,16 @@ export function startClocktower(
 ): void {
   let entries: ClocktowerEntry[] = [];
 
-  if (state.settings.inputMode === "custom" && state.settings.customEntries.length >= CLOCKTOWER_MIN_ENTRIES) {
-    entries = state.settings.customEntries
-      .slice(0, CLOCKTOWER_MAX_ENTRIES)
-      .map((label, idx) => ({
-        id: `item-${idx}`,
-        label,
-        color: clocktowerColorForIndex(idx),
-        playerId: null,
-      }));
+  if (
+    state.settings.inputMode === "custom" &&
+    state.settings.customEntries.length >= CLOCKTOWER_MIN_ENTRIES
+  ) {
+    entries = state.settings.customEntries.slice(0, CLOCKTOWER_MAX_ENTRIES).map((label, idx) => ({
+      id: `item-${idx}`,
+      label,
+      color: clocktowerColorForIndex(idx),
+      playerId: null,
+    }));
   } else if (roster.length >= CLOCKTOWER_MIN_ENTRIES) {
     entries = roster.slice(0, CLOCKTOWER_MAX_ENTRIES).map((player, idx) => ({
       id: player.id,
@@ -98,7 +104,11 @@ export function completeClocktower(
     ordered.push({ entry, finishMs: finishTimesMs[i] ?? 0 });
   }
 
-  state.rankings = resolveClocktowerOutcome(ordered, state.settings.winRule, state.settings.pickCount);
+  state.rankings = resolveClocktowerOutcome(
+    ordered,
+    state.settings.winRule,
+    state.settings.pickCount,
+  );
   state.stage = "result";
   state.finishedAt = nowMs;
 }
@@ -106,6 +116,32 @@ export function completeClocktower(
 export function abortClocktower(state: ClocktowerState, nowMs: number): void {
   state.stage = "aborted";
   state.finishedAt = nowMs;
+}
+
+export function settleClocktower(state: ClocktowerState, nowMs: number): void {
+  const world = createClocktowerWorld({
+    seed: state.seed,
+    entries: state.entries,
+    ...state.settings,
+  });
+  const finished = runClocktowerToCompletion(world);
+  completeClocktower(
+    state,
+    finished.map((marble) => marble.id),
+    finished.map((marble) => marble.finishMs),
+    nowMs,
+  );
+}
+
+export function tickClocktower(state: ClocktowerState, nowMs: number): boolean {
+  if (
+    state.stage !== "running" ||
+    state.startedAt === null ||
+    nowMs - state.startedAt < CLOCKTOWER_RESULT_TIMEOUT_MS
+  )
+    return false;
+  settleClocktower(state, nowMs);
+  return true;
 }
 
 export function clocktowerView(state: ClocktowerState, nowMs: number): ClocktowerView {

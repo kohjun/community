@@ -1,4 +1,6 @@
 "use client";
+
+import { GameMark } from "./party-game-marks";
 import { SnapPangSettingsFields } from "./snap-pang-settings-fields";
 import { DEFAULT_SNAP_PANG_SETTINGS, type SnapPangSettings } from "@/domain/snap-pang";
 import { ClocktowerSettingsFields } from "./clocktower-settings-fields";
@@ -418,7 +420,7 @@ export function GameRoomCreate() {
                     className={styles.primary}
                     style={{ marginBottom: 14, display: "inline-flex", width: "100%" }}
                   >
-                    ⚡ 로그인 없이 1폰으로 바로 돌리기
+                    <GameMark name="pulse" size={16} /> 로그인 없이 1폰으로 바로 돌리기
                     <ArrowRight size={16} />
                   </Link>
                 )}
@@ -737,22 +739,22 @@ export function GameRoomCreate() {
             {gameType === "clocktower"
               ? "모든 구슬은 서버 시드 기반 물리엔진으로 공정하게 낙하해요. 로그인 없이 1폰으로 바로 돌리거나 QR로 친구들과 동시에 관전할 수 있어요."
               : gameType === "snap-pang"
-              ? "모든 라운드는 카메라로 진행해요. 카메라 영상은 내 기기 안에서만 분석하며 서버로 전송하거나 저장하지 않아요."
-              : gameType === "drawing"
-                ? "그림은 게임 참가자끼리만 공유해요. 완료된 결과와 개인 자료는 종료 후 24시간 동안 볼 수 있어요."
-                : gameType === "clue"
-                  ? "현재 위치를 수집하지 않아요. 문제의 정답을 지도에서 선택해요. 개인 사진은 해당 게임 참가자만 볼 수 있어요."
-                  : gameType === "temperature"
-                    ? "상황과 제출 결과는 이 게임의 참가자와 진행자가 결과 화면에서 확인해요."
-                    : gameType === "toast"
-                      ? "건배 버튼은 질문에 대한 선택이에요. 음주는 자유이며 물이나 음료로도 함께할 수 있어요."
-                      : gameType === "mbti-intro"
-                        ? "참가자가 입력한 MBTI는 게임 종료 후 해당 게임 참가자들에게 공개돼요."
-                        : gameType === "auction"
-                          ? "게임 머니는 현금으로 교환할 수 없어요. 판매자는 음수 잔액으로 진행할 수 있고, 유찰이면 매입금을 환급해요."
-                          : gameType === "word-liar"
-                            ? "제시어를 직접 말하지 말고 특징이나 경험으로 설명해보세요. 실제 개인 MBTI는 입력하지 않아요."
-                            : "호스트가 규칙을 직접 안내하는 대기실이에요. 자동 문제·점수·승패 집계는 제공하지 않아요."}
+                ? "모든 라운드는 카메라로 진행해요. 카메라 영상은 내 기기 안에서만 분석하며 서버로 전송하거나 저장하지 않아요."
+                : gameType === "drawing"
+                  ? "그림은 게임 참가자끼리만 공유해요. 완료된 결과와 개인 자료는 종료 후 24시간 동안 볼 수 있어요."
+                  : gameType === "clue"
+                    ? "현재 위치를 수집하지 않아요. 문제의 정답을 지도에서 선택해요. 개인 사진은 해당 게임 참가자만 볼 수 있어요."
+                    : gameType === "temperature"
+                      ? "상황과 제출 결과는 이 게임의 참가자와 진행자가 결과 화면에서 확인해요."
+                      : gameType === "toast"
+                        ? "건배 버튼은 질문에 대한 선택이에요. 음주는 자유이며 물이나 음료로도 함께할 수 있어요."
+                        : gameType === "mbti-intro"
+                          ? "참가자가 입력한 MBTI는 게임 종료 후 해당 게임 참가자들에게 공개돼요."
+                          : gameType === "auction"
+                            ? "게임 머니는 현금으로 교환할 수 없어요. 판매자는 음수 잔액으로 진행할 수 있고, 유찰이면 매입금을 환급해요."
+                            : gameType === "word-liar"
+                              ? "제시어를 직접 말하지 말고 특징이나 경험으로 설명해보세요. 실제 개인 MBTI는 입력하지 않아요."
+                              : "호스트가 규칙을 직접 안내하는 대기실이에요. 자동 문제·점수·승패 집계는 제공하지 않아요."}
           </p>
         </section>
       )}

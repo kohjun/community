@@ -1,4 +1,7 @@
 "use client";
+
+import { GameMark } from "./party-game-marks";
+import type { GameGlyph } from "@/domain/game-glyphs";
 import { useEffect, useRef, useState } from "react";
 import { Clock3, GlassWater, LockKeyhole, MessageCircle, Send, SkipForward } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
@@ -10,7 +13,7 @@ import { CreativeScores } from "./creative-game-common";
 import cg from "./creative-games.module.css";
 import styles from "./toast-game-stage.module.css";
 
-type Task = { emoji: string; title: string; detail: string; tone: "act" | "wait" | "watch" };
+type Task = { icon: GameGlyph; title: string; detail: string; tone: "act" | "wait" | "watch" };
 
 export function ToastGameStage({
   room,
@@ -79,7 +82,7 @@ export function ToastGameStage({
     if (g.stage === "asking")
       return isQuestioner
         ? {
-            emoji: "💬",
+            icon: "chat",
             title: "내가 질문할 차례예요",
             detail: basic
               ? "추천 질문을 누르거나 직접 써서 공개해요. 몇 명이 ‘나도!’ 할지 고민되는 질문이 좋아요."
@@ -87,7 +90,7 @@ export function ToastGameStage({
             tone: "act",
           }
         : {
-            emoji: "💬",
+            icon: "chat",
             title: `${name(g.questionerId)}님이 질문을 고르는 중`,
             detail: "질문이 나오면 건배 또는 패스를 몰래 골라요.",
             tone: "watch",
@@ -95,20 +98,20 @@ export function ToastGameStage({
     if (g.stage === "answering") {
       if (!playing)
         return {
-          emoji: "🔒",
+          icon: "lock",
           title: "모두 몰래 고르는 중이에요",
           detail: `${g.submittedCount}/${total}명 제출 · 모두 내면 인원이 공개돼요.`,
           tone: "watch",
         };
       if (g.mySubmitted)
         return {
-          emoji: "✅",
+          icon: "check",
           title: `${g.myAnswer?.cheers ? "건배" : "패스"}로 제출했어요`,
           detail: `${g.submittedCount}/${total}명 제출 · 모두 내면 인원이 공개돼요.`,
           tone: "wait",
         };
       return {
-        emoji: "🥂",
+        icon: "toast",
         title: "건배? 패스?",
         detail: needsPrediction
           ? "나도 그렇다면 건배, 아니면 패스. 그리고 나 포함 몇 명이 건배할지 예상해요."
@@ -119,13 +122,13 @@ export function ToastGameStage({
     if (g.stage === "review" && latest) {
       if (latest.outcome === "skipped")
         return {
-          emoji: "⏭️",
+          icon: "next",
           title: "이번 질문은 쉬어가요",
           detail: `${who(latest.questionerId)} 차례를 건너뛰었어요.`,
           tone: "watch",
         };
       return {
-        emoji: latest.points ? "🎉" : "🥂",
+        icon: latest.points ? "burst" : "toast",
         title: `건배 ${latest.actual}명!`,
         detail: `${basic ? "예상" : "목표"} ${latest.expected === null ? "미제출" : `${latest.expected}명`} → ${
           latest.points ? `딱 맞았어요! ${who(latest.questionerId)} +1점` : "아쉽게 빗나갔어요"
@@ -135,13 +138,13 @@ export function ToastGameStage({
     }
     if (g.stage === "aborted")
       return {
-        emoji: "⏹️",
+        icon: "stop",
         title: "게임을 중단했어요",
         detail: "완료한 차례의 점수만 남겨요.",
         tone: "watch",
       };
     return {
-      emoji: "🏆",
+      icon: "trophy",
       title: "게임 끝!",
       detail: isWinner
         ? "1등이에요! 아래에서 마지막 한마디를 보내봐요."
@@ -161,7 +164,7 @@ export function ToastGameStage({
     const first = announced.current === null;
     announced.current = phase;
     if (first || g.stage === "lobby") return;
-    setToast({ id: phase, text: `${task.emoji} ${task.title}` });
+    setToast({ id: phase, text: task.title });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
   useEffect(() => {
@@ -265,7 +268,7 @@ export function ToastGameStage({
     return (
       <section className={styles.prepare} aria-label="건배의 눈치 안내">
         <span className={styles.logo} aria-hidden="true">
-          {mode.emoji}
+          <GameMark name={mode.icon} />
         </span>
         <div>
           <h2>건배의 눈치 · {mode.title}</h2>
@@ -293,7 +296,7 @@ export function ToastGameStage({
       )}
       <header className={cg.dgTop}>
         <span className={cg.dgMode}>
-          {mode.emoji} {mode.title}
+          <GameMark name={mode.icon} /> {mode.title}
         </span>
         {!finished && (
           <span className={cg.dgRound}>
@@ -302,7 +305,7 @@ export function ToastGameStage({
         )}
         {g.stage === "answering" && (
           <span className={cg.dgRound} aria-label={`${total}명 중 ${g.submittedCount}명 제출`}>
-            ✋ {g.submittedCount}/{total}명
+            <GameMark name="crowd" size={16} /> {g.submittedCount}/{total}명
           </span>
         )}
         {g.stage === "answering" ? (
@@ -332,7 +335,7 @@ export function ToastGameStage({
 
       <div ref={taskRef} className={cg.dgTask} data-tone={task.tone}>
         <span className={cg.dgTaskEmoji} aria-hidden="true">
-          {task.emoji}
+          <GameMark name={task.icon} />
         </span>
         <div>
           <small>
@@ -364,7 +367,9 @@ export function ToastGameStage({
             }}
           >
             <div className={styles.suggestions}>
-              <p className={styles.sectionLabel}>✨ 추천 질문 · 누르면 바로 채워져요</p>
+              <p className={styles.sectionLabel}>
+                <GameMark name="burst" size={16} /> 추천 질문 · 누르면 바로 채워져요
+              </p>
               {g.suggestions.map((text) => (
                 <button
                   type="button"
@@ -408,10 +413,10 @@ export function ToastGameStage({
             <p className={styles.sectionLabel}>질문이 나오면 이렇게 골라요</p>
             <div>
               <span>
-                🥂 <b>건배</b> 나도 그래요
+                <GameMark name="toast" size={16} /> <b>건배</b> 나도 그래요
               </span>
               <span>
-                🙅 <b>패스</b> 나는 아니에요
+                <GameMark name="pass" size={16} /> <b>패스</b> 나는 아니에요
               </span>
             </div>
             <small>
@@ -438,7 +443,9 @@ export function ToastGameStage({
                   disabled={locked}
                   onClick={() => setCheers(true)}
                 >
-                  <span aria-hidden="true">🥂</span>
+                  <span aria-hidden="true">
+                    <GameMark name="toast" size={16} />
+                  </span>
                   <strong>건배</strong>
                   <small>나도 그래요</small>
                 </button>
@@ -448,7 +455,9 @@ export function ToastGameStage({
                   disabled={locked}
                   onClick={() => setCheers(false)}
                 >
-                  <span aria-hidden="true">🙅</span>
+                  <span aria-hidden="true">
+                    <GameMark name="pass" size={16} />
+                  </span>
                   <strong>패스</strong>
                   <small>나는 아니에요</small>
                 </button>
@@ -582,7 +591,9 @@ export function ToastGameStage({
 
       {finished && (
         <div ref={finalRef} className={styles.final}>
-          <span aria-hidden="true">{g.stage === "aborted" ? "👋" : "🏆"}</span>
+          <span aria-hidden="true">
+            <GameMark name={g.stage === "aborted" ? "pass" : "trophy"} size={30} />
+          </span>
           <h2>
             {g.stage === "aborted"
               ? "게임을 중단했어요"

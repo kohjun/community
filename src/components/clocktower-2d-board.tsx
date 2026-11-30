@@ -1362,9 +1362,7 @@ export function Clocktower2dBoard({
             role="status"
             aria-live="polite"
           >
-            <span className={styles.climaxBadge}>
-              {ruleMeta.emoji} {ruleMeta.label} 확정
-            </span>
+            <span className={styles.climaxBadge}>{ruleMeta.label} 확정</span>
             <strong>{completedBanner.headline}</strong>
             <span>{completedBanner.subline}</span>
           </div>

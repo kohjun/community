@@ -63,6 +63,7 @@ export default function Page() {
   const observability = readObservabilityConfig(process.env);
   const sentryEnabled = Boolean(observability.sentryDsn || observability.sentryServerDsn);
   const posthogEnabled = Boolean(observability.posthogKey);
+  const gtmEnabled = Boolean(observability.gtmId);
   return (
     <ParticipationShell advertising={false}>
       <article className="safety-page policy-content">
@@ -142,6 +143,9 @@ export default function Page() {
                 PostHog: 익명 화면 이동과 핵심 기능 이용 흐름 분석(쿠키·화면 녹화·개인 식별 정보를
                 사용하지 않습니다).
               </li>
+            )}
+            {gtmEnabled && (
+              <li>Google Tag Manager 및 Google Analytics: 페이지 이동과 주요 기능 이용 분석.</li>
             )}
           </ul>
           <p>

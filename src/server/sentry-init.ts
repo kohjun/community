@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import {
   readObservabilityConfig,
   sanitizeTelemetryUrl,
+  SENTRY_DATA_COLLECTION,
   scrubSensitiveStrings,
 } from "../domain/observability";
 import { AppError } from "./errors";
@@ -103,7 +104,7 @@ export function initServerSentry(serviceName: string): boolean {
     environment: config.sentryEnvironment,
     ...(config.sentryRelease ? { release: config.sentryRelease } : {}),
     tracesSampleRate: config.sentryTracesSampleRate,
-    includeServerName: false,
+    dataCollection: SENTRY_DATA_COLLECTION,
     initialScope: {
       tags: { service: serviceName },
     },

@@ -1,3 +1,13 @@
+export const SENTRY_DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: false,
+  httpBodies: [],
+  urlQueryParams: false,
+  databaseQueryData: false,
+  queues: false,
+};
+
 export type PostHogCloudHost = "https://us.i.posthog.com" | "https://eu.i.posthog.com";
 
 export interface ObservabilityClientConfig {
@@ -34,7 +44,6 @@ const POSTHOG_CLOUD_HOSTS: Record<
 const CONTROL_OR_SPACE = /[\s\\\u0000-\u001f\u007f]/;
 const POSTHOG_KEY_RE = /^phc_[A-Za-z0-9_-]{12,128}$/;
 const GTM_ID_RE = /^GTM-[A-Z0-9]{4,16}$/;
-const DEFAULT_PRODUCTION_GTM_ID = "GTM-P6T4S3TB";
 const RELEASE_RE = /^[A-Za-z0-9._:@/-]{1,80}$/;
 const ENV_RE = /^[a-z0-9._-]{1,40}$/i;
 
@@ -150,8 +159,7 @@ export function readObservabilityConfig(
   );
   const serverSentryDsn = parseSentryDsn(env.SENTRY_DSN ?? env.NEXT_PUBLIC_SENTRY_DSN);
   const posthogKey = parsePostHogKey(env.SLIPER_POSTHOG_KEY ?? env.NEXT_PUBLIC_POSTHOG_KEY);
-  const rawGtm = env.SLIPER_GTM_ID ?? env.NEXT_PUBLIC_GTM_ID;
-  const gtmId = rawGtm !== undefined ? parseGtmId(rawGtm) : DEFAULT_PRODUCTION_GTM_ID;
+  const gtmId = parseGtmId(env.SLIPER_GTM_ID ?? env.NEXT_PUBLIC_GTM_ID);
   const sentryTracesSampleRate = parseSampleRate(
     env.SENTRY_TRACES_SAMPLE_RATE ?? env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE,
     0.1,

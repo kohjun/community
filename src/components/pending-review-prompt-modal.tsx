@@ -163,7 +163,6 @@ export function PendingReviewPromptModal() {
       open={open}
       onOpenChange={handleOpenChange}
       target={current}
-      source="modal"
       {...(queue.length > 1 ? { progressLabel: `작성 대기 ${queue.length}건` } : {})}
       hasNext={queue.length > 1}
       onNext={advanceAfterSubmit}

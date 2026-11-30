@@ -134,7 +134,16 @@ export const GAME_AUDIO_CONFIG: Record<string, GameAudioEntry> = {
     sfx: {},
   },
   clocktower: {
-    bgm: { key: "clocktower", mood: "clockwork", volume: 0.5, fadeInMs: 900, fadeOutMs: 600 },
+    // The live "Clockwork Chase" soundtrack shipped with the 3D release keeps playing on the 2.5D
+    // board (same public URL). The procedural `clockwork` loop is only a fallback if it fails.
+    bgm: {
+      key: "clocktower",
+      mood: "clockwork",
+      src: "/games/clocktower/clockwork-chase.mp3",
+      volume: 0.42,
+      fadeInMs: 900,
+      fadeOutMs: 600,
+    },
     sfx: {},
   },
   "snap-pang": {

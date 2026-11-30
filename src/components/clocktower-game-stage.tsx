@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FastForward, Flag, Sparkles, Tag, Trophy, Volume2, VolumeX } from "lucide-react";
 import {
   CLOCKTOWER_COURSE_META,
@@ -10,6 +10,7 @@ import {
 } from "@/domain/clocktower-game";
 import type { GameRoomView } from "@/domain/game-room";
 import {
+  CLOCKTOWER_RESULT_TIMEOUT_MS,
   createClocktowerWorld,
   runClocktowerToCompletion,
   type ClocktowerMarbleSim,
@@ -28,22 +29,30 @@ export function ClocktowerGameStage({
   game,
   busy,
   onAction,
+  onRefresh,
 }: {
   room: GameRoomView;
   game: ClocktowerView;
   busy: boolean;
   onAction: Send;
+  onRefresh: () => void;
 }) {
   const [showLabels, setShowLabels] = useState(true);
   const audioSettings = useSoundSettings();
   const muted = audioSettings.muted || !audioSettings.sfxEnabled;
   const [hud, setHud] = useState<ClocktowerHudSnapshot | null>(null);
   const submittedPhaseRef = useRef<string | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const refresh = useRef(onRefresh);
+  refresh.current = onRefresh;
 
+  // A room update serializes a fresh entries array even when the race has not changed, so key the
+  // world on its content — otherwise every update would restart the running race.
+  const entrySnapshot = JSON.stringify(game.entries);
   const world = useMemo(() => {
     const w = createClocktowerWorld({
       seed: game.seed,
-      entries: game.entries,
+      entries: JSON.parse(entrySnapshot) as ClocktowerView["entries"],
       courseStyle: game.settings.courseStyle,
       winRule: game.settings.winRule,
       pickCount: game.settings.pickCount,
@@ -54,7 +63,7 @@ export function ClocktowerGameStage({
     return w;
   }, [
     game.seed,
-    game.entries,
+    entrySnapshot,
     game.settings.courseStyle,
     game.settings.winRule,
     game.settings.pickCount,
@@ -85,21 +94,41 @@ export function ClocktowerGameStage({
     },
   );
 
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 900px)").matches)
+      stageRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [game.stage]);
+
+  // The server settles a race on its own after CLOCKTOWER_RESULT_TIMEOUT_MS (e.g. the host left);
+  // refresh right after that so every phone picks up the official result.
+  useEffect(() => {
+    if (game.stage !== "running" || game.startedAt === null) return;
+    const delay = Math.max(0, game.startedAt + CLOCKTOWER_RESULT_TIMEOUT_MS - game.serverNow);
+    const timer = window.setTimeout(() => refresh.current(), delay + 250);
+    return () => window.clearTimeout(timer);
+  }, [game.serverNow, game.startedAt, game.stage]);
+
   const submitFinalOrder = useCallback(
     (ordered: ClocktowerMarbleSim[]) => {
       if (!room.isHost || game.stage !== "running") return;
       if (submittedPhaseRef.current === game.phaseId) return;
       submittedPhaseRef.current = game.phaseId;
-      void onAction(
-        {
-          action: "clocktower-complete",
-          revision: room.revision,
-          phaseId: game.phaseId,
-          orderedIds: ordered.map((m) => m.id),
-          finishTimesMs: ordered.map((m) => Math.max(0, Math.round(m.finishMs))),
-        },
-        true,
-      );
+      void Promise.resolve(
+        onAction(
+          {
+            action: "clocktower-complete",
+            revision: room.revision,
+            phaseId: game.phaseId,
+            orderedIds: ordered.map((m) => m.id),
+            finishTimesMs: ordered.map((m) => Math.max(0, Math.round(m.finishMs))),
+          },
+          true,
+        ),
+      ).then((accepted) => {
+        // Allow a retry when the server rejected the submission (e.g. a stale revision).
+        if (accepted === false && submittedPhaseRef.current === game.phaseId)
+          submittedPhaseRef.current = null;
+      });
     },
     [room.isHost, room.revision, game.stage, game.phaseId, onAction],
   );
@@ -118,7 +147,7 @@ export function ClocktowerGameStage({
   );
 
   return (
-    <div className={styles.wrap}>
+    <div className={styles.wrap} ref={stageRef}>
       {game.stage === "result" && (
         <section className={styles.resultSpotlight} aria-live="polite">
           <span className={styles.eyebrow}>
@@ -140,17 +169,18 @@ export function ClocktowerGameStage({
       )}
 
       <div className={styles.mainGrid}>
-        {/* 3D Clocktower Canvas */}
+        {/* 2.5D Clocktower Board */}
         <section
           className={styles.stageCard}
           data-juice-stage=""
-          aria-label="시계탑 드롭 3D 경기장"
+          data-result={game.stage === "result"}
+          aria-label="시계탑 드롭 경기장"
         >
           <div className={styles.canvasBox}>
             <div className={styles.hudTop}>
               <div className={styles.hudGroup}>
                 <span className={`${styles.hudBadge} ${styles.hudBadgeGold}`}>
-                  {ruleMeta.emoji} {ruleMeta.shortLabel}
+                  <Trophy size={13} aria-hidden="true" /> {ruleMeta.shortLabel}
                 </span>
                 <span className={styles.hudBadge}>
                   <Flag size={12} /> {hud?.finishedCount ?? game.rankings.length}/
@@ -198,12 +228,15 @@ export function ClocktowerGameStage({
             </div>
 
             {hud?.slowMoActive && game.stage === "running" && (
-              <div className={styles.slowMoBanner}>🎬 SLOW MOTION · 슬롯 진입!</div>
+              <div className={styles.slowMoBanner}>결승 구간 · 슬로 모션</div>
             )}
 
             {hud?.latestEvent && game.stage === "running" && (
               <div className={styles.commentaryBar} aria-live="polite">
-                <span className={styles.commentaryPill}>{hud.latestEvent.text}</span>
+                <span className={styles.commentaryPill}>
+                  <Flag size={13} aria-hidden="true" />
+                  {hud.latestEvent.text}
+                </span>
               </div>
             )}
 

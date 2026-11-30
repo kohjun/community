@@ -103,7 +103,7 @@ function checkTeamVictory(state: MafiaState, now: number): boolean {
       detail: state.winnerReason,
       tone: "victory",
     });
-    enterStage(state, "result", now, null, "🎉 시민 팀 승리!", state.winnerReason);
+    enterStage(state, "result", now, null, "시민 팀 승리!", state.winnerReason);
     return true;
   }
 
@@ -117,7 +117,7 @@ function checkTeamVictory(state: MafiaState, now: number): boolean {
       detail: state.winnerReason,
       tone: "victory",
     });
-    enterStage(state, "result", now, null, "🕶️ 마피아 팀 승리!", state.winnerReason);
+    enterStage(state, "result", now, null, "마피아 팀 승리!", state.winnerReason);
     return true;
   }
 
@@ -139,7 +139,7 @@ function enterNight(state: MafiaState, now: number) {
     "night",
     now,
     state.settings.nightSeconds * 1000,
-    `🌙 ${state.day}일차 밤이 되었습니다`,
+    `${state.day}일차 밤이 되었습니다`,
     "모두 고개를 숙이고 각자 휴대폰을 확인해주세요. 특수 직업은 비밀 행동을 완료하세요.",
   );
 }
@@ -186,11 +186,11 @@ function resolveNight(state: MafiaState, now: number) {
   let tone: "danger" | "saved" | "neutral" = "neutral";
 
   if (!chosenTarget) {
-    headline = `☀️ ${state.day}일차 아침 · 평화로운 밤이었어요`;
+    headline = `${state.day}일차 아침 · 평화로운 밤이었어요`;
     detail = "지난밤 아무 일도 일어나지 않았습니다. 지금부터 낮 토론을 준비하세요.";
     tone = "neutral";
   } else if (savedTarget === chosenTarget) {
-    headline = `☀️ ${state.day}일차 아침 · 의사의 기적 같은 치료!`;
+    headline = `${state.day}일차 아침 · 의사의 기적 같은 치료!`;
     detail = "마피아의 습격이 있었지만 의사가 정확히 지켜내 아무도 희생되지 않았어요!";
     tone = "saved";
   } else {
@@ -201,7 +201,7 @@ function resolveNight(state: MafiaState, now: number) {
     const roleHint = state.settings.revealRoleOnDeath
       ? ` (${MAFIA_ROLE_META[state.roles[victim.id]!].name})`
       : "";
-    headline = `☀️ ${state.day}일차 아침 · ${victim.nickname}님이 습격당했어요`;
+    headline = `${state.day}일차 아침 · ${victim.nickname}님이 습격당했어요`;
     detail = `지난밤 ${victim.nickname}님${roleHint}이 마피아의 손에 쓰러졌습니다.`;
     tone = "danger";
   }
@@ -225,7 +225,7 @@ function enterDay(state: MafiaState, now: number) {
     "day",
     now,
     state.settings.daySeconds * 1000,
-    `🗣️ ${state.day}일차 낮 토론`,
+    `${state.day}일차 낮 토론`,
     "자유롭게 대화하며 의심되는 사람을 찾아보세요. 과반이 동의하면 바로 투표로 넘어가요.",
   );
 }
@@ -240,7 +240,7 @@ function enterVote(state: MafiaState, now: number) {
     "vote",
     now,
     state.settings.voteSeconds * 1000,
-    `🗳️ ${state.day}일차 용의자 지목 투표`,
+    `${state.day}일차 용의자 지목 투표`,
     "마피아로 의심되는 사람을 한 명 지목하거나 기권하세요.",
   );
 }
@@ -272,7 +272,7 @@ function resolveVote(state: MafiaState, now: number) {
   }
 
   if (leaders.length !== 1 || maxVotes === 0 || maxVotes <= abstainCount) {
-    const headline = `⚖️ ${state.day}일차 투표 부결`;
+    const headline = `${state.day}일차 투표 부결`;
     const detail =
       leaders.length > 1
         ? "최다 득표자가 동률이라 오늘은 아무도 지목되지 않았어요."
@@ -291,7 +291,7 @@ function resolveVote(state: MafiaState, now: number) {
     "defense",
     now,
     MAFIA_DEFENSE_MS,
-    `🎤 ${nameOf(state, accusedId)}님의 최후 변론`,
+    `${nameOf(state, accusedId)}님의 최후 변론`,
     `${nameOf(state, accusedId)}님이 ${maxVotes}표로 지목됐어요. 변론을 듣고 최종 처형 여부를 정해요.`,
   );
 }
@@ -304,7 +304,7 @@ function enterFinalVote(state: MafiaState, now: number) {
     "final-vote",
     now,
     MAFIA_FINAL_VOTE_MS,
-    `⚖️ ${accusedName}님 최종 찬반 투표`,
+    `${accusedName}님 최종 찬반 투표`,
     `찬성이 반대보다 많으면 ${accusedName}님이 처형돼요.`,
   );
 }
@@ -339,7 +339,7 @@ function resolveFinalVote(state: MafiaState, now: number) {
       state.timeline.push({
         day: state.day,
         phase: "result",
-        headline: `🃏 광대 ${accused.nickname}님 단독 승리!`,
+        headline: `광대 ${accused.nickname}님 단독 승리!`,
         detail: state.winnerReason,
         tone: "victory",
       });
@@ -348,16 +348,16 @@ function resolveFinalVote(state: MafiaState, now: number) {
         "result",
         now,
         null,
-        `🃏 광대 ${accused.nickname}님 단독 승리!`,
+        `광대 ${accused.nickname}님 단독 승리!`,
         state.winnerReason,
       );
       return;
     }
 
     const roleHint = state.settings.revealRoleOnDeath
-      ? ` · 정체는 ${MAFIA_ROLE_META[accusedRole].emoji} ${MAFIA_ROLE_META[accusedRole].name}!`
+      ? ` · 정체는 ${MAFIA_ROLE_META[accusedRole].name}!`
       : "";
-    const headline = `🔥 ${accused.nickname}님이 처형되었습니다`;
+    const headline = `${accused.nickname}님이 처형되었습니다`;
     const detail = `찬성 ${guilty}표 vs 반대 ${spare}표로 처형이 확정됐어요${roleHint}`;
     state.timeline.push({
       day: state.day,
@@ -372,7 +372,7 @@ function resolveFinalVote(state: MafiaState, now: number) {
     return;
   }
 
-  const headline = `🕊️ ${accused.nickname}님이 살아남았습니다`;
+  const headline = `${accused.nickname}님이 살아남았습니다`;
   const detail = `찬성 ${guilty}표 vs 반대 ${spare}표로 처형이 부결됐어요. 곧 밤이 찾아옵니다.`;
   state.timeline.push({ day: state.day, phase: "vote", headline, detail, tone: "neutral" });
   enterStage(state, "verdict", now, MAFIA_VERDICT_MS, headline, detail);
@@ -443,7 +443,7 @@ export function startMafia(
     "role-reveal",
     now,
     MAFIA_ROLE_REVEAL_MS,
-    "🎭 비밀 역할이 배정되었습니다",
+    "비밀 역할이 배정되었습니다",
     "주변 사람이 보지 못하게 내 역할만 확인한 뒤 ‘확인 완료’를 눌러주세요.",
   );
 }

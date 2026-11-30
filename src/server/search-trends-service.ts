@@ -7,9 +7,12 @@ import {
   type SearchSuggestionsResponse,
 } from "../domain/search-trends";
 import { contentVisible } from "./safety-visibility";
+import { creditMemberVisible } from "./event-credit-service";
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const PUBLIC_VIEWER = "00000000-0000-0000-0000-000000000000";
 let cached: { value: SearchSuggestionsResponse; expiresAt: number } | null = null;
+let pending: Promise<SearchSuggestionsResponse> | null = null;
 
 /**
  * Lightweight PostgreSQL-backed trending & recommended search keyword aggregator.
@@ -19,11 +22,7 @@ let cached: { value: SearchSuggestionsResponse; expiresAt: number } | null = nul
 export function searchTrendsService(db: Database, options: { useCache?: boolean } = {}) {
   const useCache = options.useCache ?? true;
 
-  async function suggestions(now = new Date()): Promise<SearchSuggestionsResponse> {
-    if (useCache && cached && cached.expiresAt > now.getTime()) {
-      return cached.value;
-    }
-
+  async function load(now: Date): Promise<SearchSuggestionsResponse> {
     const [tagRows, libraryTagRows, categoryRows] = await Promise.all([
       db
         .select({
@@ -57,6 +56,8 @@ export function searchTrendsService(db: Database, options: { useCache?: boolean 
               and not l.sample
               and l.kind in ('rulebook', 'template')
               and ${contentVisible("library", sql`l.id`)}
+              and l.owner_id is not null
+              and ${creditMemberVisible(PUBLIC_VIEWER, sql`l.owner_id`)}
           ) lt`,
         )
         .groupBy(sql`tag`)
@@ -67,9 +68,13 @@ export function searchTrendsService(db: Database, options: { useCache?: boolean 
           category: sql<string>`p.category_slug::text`,
           score: sql<number>`count(*)::int`,
         })
-        .from(sql`sliper.posts p`)
+        .from(sql`sliper.posts p join sliper.event_settings e on e.post_id=p.id`)
         .where(
-          sql`p.status='published' and p.kind='모집' and not p.sample and ${contentVisible("post", sql`p.id`)}`,
+          sql`p.status='published' and p.kind='모집' and not p.sample and not p.spoiler
+            and e.open and e.completed_at is null
+            and (e.ends_at is null or e.ends_at > ${now.toISOString()}::timestamptz)
+            and not exists(select 1 from sliper.event_lifecycle lc where lc.post_id=p.id and lc.cancelled_at is not null)
+            and ${contentVisible("post", sql`p.id`)}`,
         )
         .groupBy(sql`p.category_slug`)
         .orderBy(sql`count(*) desc`)
@@ -88,11 +93,21 @@ export function searchTrendsService(db: Database, options: { useCache?: boolean 
       if (row.tag) live.push({ keyword: row.tag, badge: "추천" });
     }
 
-    const result = buildSearchSuggestions(live, now);
-    if (useCache) {
-      cached = { value: result, expiresAt: now.getTime() + CACHE_TTL_MS };
-    }
-    return result;
+    return buildSearchSuggestions(live, now);
+  }
+
+  async function suggestions(now = new Date()): Promise<SearchSuggestionsResponse> {
+    if (!useCache) return load(now);
+    if (cached && cached.expiresAt > now.getTime()) return cached.value;
+    pending ??= load(now)
+      .then((value) => {
+        cached = { value, expiresAt: now.getTime() + CACHE_TTL_MS };
+        return value;
+      })
+      .finally(() => {
+        pending = null;
+      });
+    return pending;
   }
 
   return { suggestions };

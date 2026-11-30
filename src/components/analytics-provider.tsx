@@ -37,7 +37,7 @@ export function AnalyticsProvider({ config }: { config: ObservabilityClientConfi
   }, [config]);
 
   useEffect(() => {
-    setAnalyticsOptOut(excluded);
+    setAnalyticsOptOut(!ready || excluded);
     if (!ready) return;
 
     if (excluded) {
@@ -51,9 +51,8 @@ export function AnalyticsProvider({ config }: { config: ObservabilityClientConfi
     if (config.gtmId && !gtmReady.current) {
       gtmReady.current = initGoogleTagManager(config.gtmId);
       if (gtmReady.current && pathname) {
-        // Initial GTM load already records the landing URL (preserving UTM parameters);
-        // record the current path so only subsequent SPA navigations emit virtual pageviews.
         lastGtmPath.current = pathname;
+        pushGtmPageview(pathname);
       }
     }
 
@@ -91,7 +90,7 @@ export function AnalyticsProvider({ config }: { config: ObservabilityClientConfi
   }, [ready, excluded, session?.authenticated, session?.analyticsId]);
 
   useEffect(() => {
-    if (excluded || !pathname) return;
+    if (!ready || excluded || !pathname) return;
     if (posthogReady.current && lastPosthogPath.current !== pathname) {
       lastPosthogPath.current = pathname;
       trackPageview(pathname);
@@ -100,7 +99,7 @@ export function AnalyticsProvider({ config }: { config: ObservabilityClientConfi
       lastGtmPath.current = pathname;
       pushGtmPageview(pathname);
     }
-  }, [pathname, excluded]);
+  }, [pathname, ready, excluded]);
 
   return null;
 }

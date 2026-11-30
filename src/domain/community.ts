@@ -20,6 +20,7 @@ export interface CommunityPost {
     eventPostId: string;
     eventTitle: string;
     rating: number;
+    qrVerified?: boolean;
     templateEntryId: string | null;
     hostPublicId: string | null;
   };
@@ -33,6 +34,7 @@ export interface CommunityPost {
   body: string;
   bodyDocument?: PostDocument | null;
   author: string;
+  authorPublicId?: string;
   anonymous: boolean;
   time: string;
   createdAt: string;
@@ -56,6 +58,7 @@ export interface CommunityPost {
   eventStartsAt?: string | null;
   eventCancelledAt?: string | null;
   eventAmountKRW?: number | null;
+  eventCapacity?: number | null;
   eventAvailable?: boolean;
   applicationUrl: string | null;
   eventFee: string | null;

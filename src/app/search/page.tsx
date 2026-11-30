@@ -21,7 +21,9 @@ export default async function Page({
   const query = searchInputSchema.safeParse(params);
   const db = getDatabase();
   const [result, suggestions] = await Promise.all([
-    searchService(db).search(await currentActor(), query.success ? query.data : {}),
+    currentActor().then((actor) =>
+      searchService(db).search(actor, query.success ? query.data : {}),
+    ),
     searchTrendsService(db)
       .suggestions()
       .catch(() => FALLBACK_SEARCH_SUGGESTIONS),

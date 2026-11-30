@@ -1,4 +1,7 @@
 "use client";
+
+import { GameMark } from "./party-game-marks";
+import type { GameGlyph } from "@/domain/game-glyphs";
 import { useEffect, useRef, useState, useId } from "react";
 import { Dices, Hourglass, Send, ThumbsUp } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
@@ -27,7 +30,7 @@ const PROMPT_IDEAS = [
 ];
 
 /** What the viewer should do right now, shown as the big card at the top. */
-type Task = { emoji: string; title: string; detail: string; tone: "act" | "wait" | "watch" };
+type Task = { icon: GameGlyph; title: string; detail: string; tone: "act" | "wait" | "watch" };
 
 /** Which of the mode's steps is happening (for the step bar), or -1 when none applies. */
 function stepIndex(game: DrawingView, drawingNow: boolean) {
@@ -111,7 +114,7 @@ export function DrawingGameStage({
 
   const task: Task = finished
     ? {
-        emoji: "🏁",
+        icon: "flag",
         title: "게임 끝!",
         detail: scored
           ? "최종 점수와 우리가 만든 그림을 함께 봐요."
@@ -120,7 +123,7 @@ export function DrawingGameStage({
       }
     : game.paused
       ? {
-          emoji: "⏸️",
+          icon: "pause",
           title: "잠깐 쉬는 중",
           detail: "진행자가 다시 시작하면 이어서 해요.",
           tone: "wait",
@@ -128,13 +131,13 @@ export function DrawingGameStage({
       : game.stage === "prompt"
         ? game.submitted
           ? {
-              emoji: "✅",
+              icon: "check",
               title: "문장을 넘겼어요",
               detail: "모두 쓰면 그리기로 넘어가요.",
               tone: "wait",
             }
           : {
-              emoji: "✍️",
+              icon: "pen",
               title: "다른 사람이 그릴 문장을 써주세요",
               detail: "그리기 애매하고 엉뚱할수록 결과가 웃겨요.",
               tone: "act",
@@ -142,13 +145,13 @@ export function DrawingGameStage({
         : game.stage === "draw"
           ? game.submitted
             ? {
-                emoji: "✅",
+                icon: "check",
                 title: "그림을 넘겼어요",
                 detail: "다음 사람은 이 그림만 보고 무슨 장면인지 맞혀 써요.",
                 tone: "wait",
               }
             : {
-                emoji: "🎨",
+                icon: "brush",
                 title: "이 문장을 그림으로 그려주세요",
                 detail: "글자나 숫자는 쓰지 말고 그림으로만! 다음 사람은 그림만 봐요.",
                 tone: "act",
@@ -156,13 +159,13 @@ export function DrawingGameStage({
           : game.stage === "interpret"
             ? game.submitted
               ? {
-                  emoji: "✅",
+                  icon: "check",
                   title: "문장을 넘겼어요",
                   detail: "모두 쓰면 다 같이 볼 차례예요.",
                   tone: "wait",
                 }
               : {
-                  emoji: "🔍",
+                  icon: "search",
                   title: "이 그림은 무슨 장면일까요?",
                   detail: "그림만 보고 떠오르는 장면을 한 문장으로 써주세요.",
                   tone: "act",
@@ -170,7 +173,7 @@ export function DrawingGameStage({
             : game.stage === "live"
               ? game.assignment
                 ? {
-                    emoji: "🎨",
+                    icon: "brush",
                     title: "모두가 맞히도록 그려주세요",
                     detail:
                       game.settings.mode === "live"
@@ -180,7 +183,7 @@ export function DrawingGameStage({
                   }
                 : game.canJudge
                   ? {
-                      emoji: "⚖️",
+                      icon: "scale",
                       title: "비슷한 답을 인정해주세요",
                       detail:
                         "정답은 내가 쓴 문장이에요. 같은 뜻의 답이 오면 ‘정답 인정’을 눌러요.",
@@ -188,13 +191,13 @@ export function DrawingGameStage({
                     }
                   : game.canGuess
                     ? {
-                        emoji: "🤔",
+                        icon: "search",
                         title: "무엇을 그리는지 맞혀보세요",
                         detail: "먼저 맞히면 2점! 생각나는 대로 여러 번 입력해도 돼요.",
                         tone: "act",
                       }
                     : {
-                        emoji: "👀",
+                        icon: "watch",
                         title: "그림을 지켜봐요",
                         detail: "이번 그림은 지켜보기만 해요. 다음 차례를 기다려요.",
                         tone: "watch",
@@ -202,13 +205,13 @@ export function DrawingGameStage({
               : game.stage === "judging"
                 ? game.canJudge
                   ? {
-                      emoji: "⚖️",
+                      icon: "scale",
                       title: "마지막으로 답을 확인해주세요",
                       detail: "새 답은 마감됐어요. 같은 뜻의 답이 있으면 인정해주세요.",
                       tone: "act",
                     }
                   : {
-                      emoji: "⏳",
+                      icon: "clock",
                       title: "정답 확인 중",
                       detail: "비슷한 답이 있는지 확인하고 있어요. 곧 결과가 나와요.",
                       tone: "wait",
@@ -216,19 +219,19 @@ export function DrawingGameStage({
                 : game.stage === "voting"
                   ? game.myVote
                     ? {
-                        emoji: "✅",
+                        icon: "check",
                         title: "투표했어요",
                         detail: "모두 투표하면 결과가 나와요.",
                         tone: "wait",
                       }
                     : {
-                        emoji: "🗳️",
+                        icon: "vote",
                         title: "가장 웃긴 이야기에 한 표!",
                         detail: "내 이야기를 뺀 나머지 중에서 골라주세요.",
                         tone: "act",
                       }
                   : {
-                      emoji: "👀",
+                      icon: "watch",
                       title: game.settings.mode === "live" ? "정답 공개!" : "이렇게 바뀌었어요!",
                       detail:
                         game.settings.mode === "live"
@@ -246,7 +249,7 @@ export function DrawingGameStage({
     }
     if (announced.current === game.phaseId) return;
     announced.current = game.phaseId;
-    setToast({ id: game.phaseId, text: `${task.emoji} ${task.title}` });
+    setToast({ id: game.phaseId, text: task.title });
     // `task` follows from the same phase, so the phase id alone decides when to announce.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.phaseId]);
@@ -338,7 +341,8 @@ export function DrawingGameStage({
           <strong>{live ? `${who(c.finalPainter)}의 차례` : `${who(c.author)}의 이야기`}</strong>
           {c.winner ? (
             <span data-tone="win">
-              🎉 {c.winner === self ? "내가 맞혔어요!" : `${who(c.winner)} 정답!`}
+              <GameMark name="burst" size={16} />{" "}
+              {c.winner === self ? "내가 맞혔어요!" : `${who(c.winner)} 정답!`}
             </span>
           ) : !c.skipped && game.settings.mode !== "relay" && game.stage !== "voting" ? (
             <span data-tone="miss">아무도 못 맞혔어요</span>
@@ -387,12 +391,13 @@ export function DrawingGameStage({
 
       <header className={styles.dgTop}>
         <span className={styles.dgMode}>
-          {mode.emoji} {mode.title}
+          <GameMark name={mode.icon} /> {mode.title}
         </span>
         {progressLabel && <span className={styles.dgRound}>{progressLabel}</span>}
         {submitPhase && game.expected > 0 && (
           <span className={styles.dgRound} aria-label="제출 현황">
-            ✋ {Math.min(game.submittedCount, game.expected)}/{game.expected}명 완료
+            <GameMark name="crowd" size={16} /> {Math.min(game.submittedCount, game.expected)}/
+            {game.expected}명 완료
           </span>
         )}
         <CreativeClock
@@ -426,7 +431,7 @@ export function DrawingGameStage({
         data-prompt={drawingNow && !game.submitted && !game.paused}
       >
         <span className={styles.dgTaskEmoji} aria-hidden="true">
-          {task.emoji}
+          <GameMark name={task.icon} />
         </span>
         {drawingNow && !game.submitted && !game.paused && game.assignment ? (
           <div>
@@ -551,7 +556,10 @@ export function DrawingGameStage({
       {watchingLive && (
         <>
           <p className={styles.dgCanvasLabel}>
-            <span aria-hidden="true">🖍️</span> {artist}의 그림
+            <span aria-hidden="true">
+              <GameMark name="brush" size={16} />
+            </span>{" "}
+            {artist}의 그림
             {game.stage === "live" && <em>실시간</em>}
           </p>
           <GameCanvas
@@ -570,7 +578,7 @@ export function DrawingGameStage({
             <ul ref={guessesRef} className={styles.dgGuesses} aria-label="내가 낸 답">
               {game.guesses.map((g) => (
                 <li key={g.id} data-accepted={g.accepted}>
-                  {g.accepted ? "✅" : "⏳"} {g.text}
+                  <GameMark name={g.accepted ? "check" : "clock"} size={15} /> {g.text}
                   <small>{g.accepted ? "정답 인정!" : "확인 중"}</small>
                 </li>
               ))}
@@ -629,7 +637,7 @@ export function DrawingGameStage({
                       disabled={busy || g.accepted || game.paused}
                       onClick={() => void act({ action: "drawing-judge", guessId: g.id })}
                     >
-                      {g.accepted ? "✅ 인정됨" : "정답 인정"}
+                      {g.accepted ? "인정됨" : "정답 인정"}
                     </button>
                   </li>
                 ))}

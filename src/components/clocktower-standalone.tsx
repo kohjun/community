@@ -38,6 +38,7 @@ import {
 import type { GameShareSummary } from "@/domain/game-share-card";
 import { renderGameShareCardPng } from "@/lib/game-share-canvas";
 import {
+  CLOCKTOWER_RESULT_TIMEOUT_MS,
   createClocktowerWorld,
   runClocktowerToCompletion,
   type ClocktowerMarbleSim,
@@ -175,6 +176,14 @@ export function ClocktowerStandalone() {
     handleComplete(ordered);
   }, [runState, handleComplete]);
 
+  // Safety net (matches the room server's settle): a run never stays open past the timeout, e.g.
+  // when the tab was throttled in the background and the board could not keep stepping.
+  useEffect(() => {
+    if (runState !== "running") return;
+    const timer = window.setTimeout(handleSkipToResult, CLOCKTOWER_RESULT_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [runState, seed, handleSkipToResult]);
+
   const handleShuffleInput = () => {
     const copy = [...parsedLabels];
     for (let i = copy.length - 1; i > 0; i--) {
@@ -203,7 +212,7 @@ export function ClocktowerStandalone() {
           bgEnd: "#1E1B4B",
           accent: "#FBBF24",
           badge: "3D CLOCKTOWER DROP",
-          emoji: "⚙️",
+          icon: "tower",
         },
         headline: outcome.headline,
         subline: outcome.subline,
@@ -343,7 +352,7 @@ export function ClocktowerStandalone() {
             <div className={styles.hudTop}>
               <div className={styles.hudGroup}>
                 <span className={`${styles.hudBadge} ${styles.hudBadgeGold}`}>
-                  {ruleMeta.emoji} {ruleMeta.shortLabel}
+                  <Trophy size={13} aria-hidden="true" /> {ruleMeta.shortLabel}
                 </span>
                 <span className={styles.hudBadge}>
                   <Flag size={12} /> {hud?.finishedCount ?? 0}/{runEntries.length} 골인
@@ -427,7 +436,7 @@ export function ClocktowerStandalone() {
                   setPickCount(1);
                 }}
               >
-                {preset.emoji} {preset.label}
+                {preset.label}
               </button>
             ))}
           </div>
@@ -468,7 +477,7 @@ export function ClocktowerStandalone() {
               >
                 {CLOCKTOWER_WIN_RULES.map((rule) => (
                   <option key={rule} value={rule}>
-                    {CLOCKTOWER_WIN_RULE_META[rule].emoji} {CLOCKTOWER_WIN_RULE_META[rule].label}
+                    {CLOCKTOWER_WIN_RULE_META[rule].label}
                   </option>
                 ))}
               </select>
@@ -519,9 +528,7 @@ export function ClocktowerStandalone() {
                     aria-pressed={courseStyle === styleId}
                     onClick={() => setCourseStyle(styleId)}
                   >
-                    <strong>
-                      {meta.emoji} {meta.label}
-                    </strong>
+                    <strong>{meta.label}</strong>
                     <span>{meta.badge}</span>
                   </button>
                 );

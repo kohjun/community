@@ -67,7 +67,7 @@ test("readObservabilityConfig enables valid credentials in cloud production and 
   assert.equal(prod.posthogKey, SAMPLE_PH_KEY);
   assert.equal(prod.posthogHost, "https://eu.i.posthog.com");
   assert.equal(prod.posthogUiHost, "https://eu.posthog.com");
-  assert.equal(prod.gtmId, "GTM-P6T4S3TB");
+  assert.equal(prod.gtmId, null);
   assert.equal(prod.sentryRelease, "20261121-01");
   assert.equal(prod.sentryTracesSampleRate, 0.2);
   assert.equal(prod.sessionReplayEnabled, false);
@@ -89,7 +89,7 @@ test("readObservabilityConfig enables valid credentials in cloud production and 
   const client = toClientObservabilityConfig(prod);
   assert.equal("sentryServerDsn" in client, false);
   assert.equal(client.posthogProxyPath, "/ingest");
-  assert.equal(client.gtmId, "GTM-P6T4S3TB");
+  assert.equal(client.gtmId, null);
 
   assert.equal(parseSentryDsn("http://insecure@sentry.io/123"), null);
   assert.equal(parseSentryDsn("https://user:pass@sentry.io/123"), null);

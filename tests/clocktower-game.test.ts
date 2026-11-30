@@ -15,6 +15,7 @@ import { evaluateSwitchGameCompatibility } from "../src/domain/game-room-switch"
 import { extractGameShareSummary, isGameResultReady } from "../src/domain/game-share-card";
 import { getGameTutorial } from "../src/domain/game-tutorial";
 import {
+  CLOCKTOWER_RESULT_TIMEOUT_MS,
   FIXED_DT,
   createClocktowerWorld,
   runClocktowerToCompletion,
@@ -26,6 +27,7 @@ import {
   completeClocktower,
   newClocktower,
   startClocktower,
+  tickClocktower,
 } from "../src/server/clocktower-game";
 import type { GameRoomView } from "../src/domain/game-room";
 
@@ -129,6 +131,52 @@ describe("Clocktower Drop 3D domain & deterministic physics", () => {
         stepClocktowerFixed(world);
       }
       assert.equal(world.completed, true, `classic 2-entry seed ${seed} must finish within 45s`);
+    }
+  });
+
+  it("settles an unattended room once at the deadline with the same result as the race", () => {
+    const state = newClocktower({ ...DEFAULT_CLOCKTOWER_SETTINGS, courseStyle: "chaos" });
+    startClocktower(
+      state,
+      [
+        { id: "p1", nickname: "민수" },
+        { id: "p2", nickname: "지연" },
+      ],
+      1000,
+      1,
+    );
+    const deadline = 1000 + CLOCKTOWER_RESULT_TIMEOUT_MS;
+    assert.equal(tickClocktower(state, deadline - 1), false);
+    assert.equal(tickClocktower(state, deadline), true);
+    const expected = runClocktowerToCompletion(
+      createClocktowerWorld({ seed: state.seed, entries: state.entries, ...state.settings }),
+    );
+    assert.deepEqual(
+      state.rankings.map((entry) => [entry.entryId, entry.finishMs]),
+      expected.map((marble) => [marble.id, marble.finishMs]),
+    );
+    assert.equal(tickClocktower(state, deadline + 1000), false);
+    assert.equal(state.finishedAt, deadline);
+  });
+
+  it("natural finishes land well before the server settle deadline", () => {
+    for (const style of CLOCKTOWER_COURSE_STYLES) {
+      for (const seed of [1, 7, 4242]) {
+        const world = createClocktowerWorld({
+          seed,
+          entries: makeEntries(30),
+          courseStyle: style,
+          winRule: "last",
+          pickCount: 1,
+        });
+        for (let i = 0; i < Math.ceil(60 / FIXED_DT) && !world.completed; i++) {
+          stepClocktowerFixed(world);
+        }
+        assert.ok(
+          world.completed && world.elapsedMs < CLOCKTOWER_RESULT_TIMEOUT_MS - 3000,
+          `${style} seed ${seed}: ${Math.round(world.elapsedMs)}ms`,
+        );
+      }
     }
   });
 

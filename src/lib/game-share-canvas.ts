@@ -1,4 +1,6 @@
 "use client";
+
+import { GAME_GLYPHS } from "@/domain/game-glyphs";
 import QRCode from "qrcode";
 import type { GameShareSummary } from "@/domain/game-share-card";
 
@@ -171,8 +173,15 @@ export async function renderGameShareCardPng(
   ctx.textAlign = "left";
 
   // 3. Hero Game Title + Winner Headline
-  ctx.font = `700 108px ${fontStack}`;
-  ctx.fillText(theme.emoji, 76, 286);
+  ctx.save();
+  ctx.translate(76, 196);
+  ctx.scale(4, 4);
+  ctx.strokeStyle = theme.accent;
+  ctx.lineWidth = 1.6;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke(new Path2D(GAME_GLYPHS[theme.icon]));
+  ctx.restore();
 
   ctx.fillStyle = theme.accent;
   ctx.font = `800 32px ${fontStack}`;

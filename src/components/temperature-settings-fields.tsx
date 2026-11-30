@@ -87,7 +87,7 @@ export function TemperatureSettingsFields({
         </label>
       </div>
       <small>
-        ⏱️ {capacity}명이 모두 참여하면 길어야 약 {playMinutes(value, capacity)}분이에요. 모두 빨리
+        {capacity}명이 모두 참여하면 길어야 약 {playMinutes(value, capacity)}분이에요. 모두 빨리
         제출하면 더 일찍 끝나요.
       </small>
     </>

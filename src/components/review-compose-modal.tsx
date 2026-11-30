@@ -5,7 +5,6 @@ import { BadgeCheck, CalendarDays, CheckCircle2, MapPin, Sparkles, Star } from "
 import { CATEGORIES, type CategorySlug } from "@/domain/categories";
 import type { EventReviewView } from "@/domain/event-operations";
 import { appRequest } from "@/lib/api-client";
-import { trackEvent } from "@/lib/analytics-client";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
 export interface ReviewComposeTarget {
@@ -50,7 +49,6 @@ export function ReviewComposeModal({
   open,
   onOpenChange,
   target,
-  source,
   progressLabel,
   hasNext = false,
   onNext,
@@ -61,7 +59,6 @@ export function ReviewComposeModal({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   target: ReviewComposeTarget | null;
-  source: "modal" | "page";
   progressLabel?: string;
   hasNext?: boolean;
   onNext?: () => void;
@@ -121,11 +118,6 @@ export function ReviewComposeModal({
           rating,
         },
       );
-      trackEvent("event_review_submitted", {
-        meetupType: target.meetupType,
-        rating,
-        source,
-      });
       setSubmittedPostId(next.ownReviewPostId ?? "submitted");
       onSubmitted?.(next);
     } catch (cause) {

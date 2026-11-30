@@ -9,7 +9,6 @@ import {
   type SearchSuggestionsResponse,
 } from "@/domain/search-trends";
 import { appRequest } from "@/lib/api-client";
-import { trackEvent } from "@/lib/analytics-client";
 import { cn } from "@/lib/utils";
 
 let sharedSuggestions: SearchSuggestionsResponse | null = null;
@@ -86,21 +85,13 @@ export function useRotatingPlaceholder(
 export function DynamicHeaderSearch({
   value,
   onChange,
-  onClear,
-  onSelectKeyword,
   onSubmitQuery,
-  inputRef,
-  open = false,
   className,
   ariaLabel = "모임·이야기 통합 검색",
 }: {
   value?: string;
   onChange?: (next: string) => void;
-  onClear?: () => void;
-  onSelectKeyword?: (keyword: string) => void;
   onSubmitQuery?: (keyword: string) => void;
-  inputRef?: React.RefObject<HTMLInputElement | null>;
-  open?: boolean;
   className?: string;
   ariaLabel?: string;
 }) {
@@ -124,7 +115,7 @@ export function DynamicHeaderSearch({
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setFocused(false);
+      if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229) setFocused(false);
     };
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
@@ -134,16 +125,11 @@ export function DynamicHeaderSearch({
     };
   }, [focused]);
 
-  function applyKeyword(keyword: string, source: "popular" | "recommended" | "placeholder") {
-    trackEvent("search_suggestion_click", { source });
+  function applyKeyword(keyword: string) {
     setFocused(false);
-    if (onSelectKeyword) {
-      onSelectKeyword(keyword);
-      return;
-    }
     if (controlled) {
       onChange(keyword);
-      onSubmitQuery?.(keyword);
+      requestAnimationFrame(() => onSubmitQuery?.(keyword));
       return;
     }
     setLocalQuery(keyword);
@@ -154,14 +140,11 @@ export function DynamicHeaderSearch({
     event.preventDefault();
     const trimmed = query.trim();
     if (!trimmed) {
-      applyKeyword(current.keyword, "placeholder");
+      applyKeyword(current.keyword);
       return;
     }
     setFocused(false);
     if (controlled) {
-      if (window.matchMedia("(max-width:720px)").matches) {
-        event.currentTarget.querySelector("input")?.blur();
-      }
       onSubmitQuery?.(trimmed);
       return;
     }
@@ -169,11 +152,16 @@ export function DynamicHeaderSearch({
   }
 
   return (
-    <div ref={wrapperRef} className={cn("sl-search-wrap", open && "is-open", className)}>
-      <form className={cn("sl-search", open && "is-open")} role="search" onSubmit={handleSubmit}>
+    <div
+      ref={wrapperRef}
+      className={cn("sl-search-wrap", className)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
+    >
+      <form className="sl-search" role="search" onSubmit={handleSubmit}>
         <div className="sl-search__field">
           <input
-            ref={inputRef}
             type="search"
             maxLength={100}
             aria-label={ariaLabel}
@@ -198,12 +186,8 @@ export function DynamicHeaderSearch({
           <button
             type="button"
             onClick={() => {
-              if (controlled) {
-                onChange("");
-                onClear?.();
-              } else {
-                setLocalQuery("");
-              }
+              if (controlled) onChange("");
+              else setLocalQuery("");
             }}
             aria-label="검색 지우기"
           >
@@ -233,7 +217,7 @@ export function DynamicHeaderSearch({
                   <button
                     type="button"
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyKeyword(item.keyword, "popular")}
+                    onClick={() => applyKeyword(item.keyword)}
                   >
                     <span className={cn("sl-search-rank", rankIndex < 3 && "is-top")}>
                       {rankIndex + 1}
@@ -258,7 +242,7 @@ export function DynamicHeaderSearch({
                   key={item.keyword}
                   type="button"
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => applyKeyword(item.keyword, "recommended")}
+                  onClick={() => applyKeyword(item.keyword)}
                 >
                   #{item.keyword}
                 </button>
@@ -268,25 +252,6 @@ export function DynamicHeaderSearch({
         </div>
       )}
     </div>
-  );
-}
-
-/**
- * Compact header link-pill with a live sequentially rotating placeholder for non-feed subpages.
- * Clicking navigates directly to `/search` (and on mobile stays compact as an icon).
- */
-export function DynamicHeaderSearchLink() {
-  const suggestions = useSearchSuggestions();
-  const { index, current } = useRotatingPlaceholder(suggestions.placeholders, false);
-  return (
-    <Link className="sl-search-link" href="/search" aria-label="모임·이야기 통합 검색">
-      <span className="sl-search-link__ticker">
-        <span key={index} className="sl-search__ticker-text">
-          {current.prompt}
-        </span>
-      </span>
-      <Search size={18} aria-hidden="true" />
-    </Link>
   );
 }
 

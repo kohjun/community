@@ -56,7 +56,7 @@
   margin: 0 0 20px;
   padding: 22px;
   border-radius: 16px;
-  background: #f4f8fd;
+  background: var(--sl-paper);
   color: #293d55;
   font-size: 20px;
   font-weight: 650;
@@ -179,7 +179,7 @@
   outline-offset: 2px;
 }
 .select:disabled {
-  background: #f7f9fc;
+  background: var(--sl-paper);
   color: #8797ab;
 }
 .stage button {
@@ -293,22 +293,25 @@
   letter-spacing: 0.06em;
 }
 @media (max-width: 720px) {
+  .steps {
+    display: none;
+  }
   .stage {
     margin: 16px 0;
     border-radius: 18px;
   }
   .header {
-    padding: 17px;
+    padding: 10px 12px;
   }
   .body {
-    padding: 22px 17px;
+    padding: 14px 12px;
   }
   .body h2 {
     font-size: 22px;
   }
   .body blockquote {
-    font-size: 18px;
-    padding: 18px;
+    font-size: 16px;
+    padding: 12px;
   }
   .guessGrid,
   .answerGrid {

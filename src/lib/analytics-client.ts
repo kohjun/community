@@ -4,6 +4,7 @@ import {
   sanitizeRoutePath,
   sanitizeTelemetryUrl,
   scrubSensitiveStrings,
+  SENTRY_DATA_COLLECTION,
   type ObservabilityClientConfig,
 } from "@/domain/observability";
 
@@ -90,6 +91,7 @@ export async function ensureClientSentry(config: ObservabilityClientConfig): Pro
     if (Sentry.getClient()) return;
     Sentry.init({
       dsn: config.sentryDsn,
+      dataCollection: SENTRY_DATA_COLLECTION,
       environment: config.sentryEnvironment,
       ...(config.sentryRelease ? { release: config.sentryRelease } : {}),
       tracesSampleRate: config.sentryTracesSampleRate,
@@ -224,6 +226,8 @@ export function initGoogleTagManager(gtmId: string | null): boolean {
       const script = document.createElement("script");
       script.id = "sliper-gtm";
       script.async = true;
+      script.fetchPriority = "low";
+      script.referrerPolicy = "no-referrer";
       script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`;
       document.head.appendChild(script);
     }

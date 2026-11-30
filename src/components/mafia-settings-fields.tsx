@@ -1,4 +1,5 @@
 "use client";
+
 import {
   MAFIA_DAY_SECONDS,
   MAFIA_NIGHT_SECONDS,
@@ -6,7 +7,20 @@ import {
   mafiaRoleCountsSummary,
   type MafiaSettings,
 } from "@/domain/mafia-game";
-import styles from "./snap-pang-settings-fields.module.css";
+import { GameSettingChoice, GameSettingSection, GameSettingSwitch } from "./party-game-controls";
+import { MafiaRoleGuide } from "./mafia-role-guide";
+import styles from "./party-game-controls.module.css";
+
+function timeLabel(seconds: number) {
+  if (seconds < 60) return `${seconds}초`;
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return remainder ? `${minutes}분 ${remainder}초` : `${minutes}분`;
+}
+
+function timeOptions<T extends number>(seconds: readonly T[]) {
+  return seconds.map((value) => ({ value, label: timeLabel(value) }));
+}
 
 export function MafiaSettingsFields({
   value,
@@ -20,102 +34,54 @@ export function MafiaSettingsFields({
   onChange: (next: Partial<MafiaSettings>) => void;
 }) {
   return (
-    <div className={styles.group}>
-      <div className={styles.selectGrid}>
-        <label>
-          밤 행동 시간
-          <select
-            aria-label="마피아 밤 시간"
-            value={value.nightSeconds}
-            disabled={disabled}
-            onChange={(e) =>
-              onChange({ nightSeconds: Number(e.target.value) as MafiaSettings["nightSeconds"] })
-            }
-          >
-            {MAFIA_NIGHT_SECONDS.map((sec) => (
-              <option key={sec} value={sec}>
-                {sec}초
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          낮 토론 시간
-          <select
-            aria-label="마피아 낮 토론 시간"
-            value={value.daySeconds}
-            disabled={disabled}
-            onChange={(e) =>
-              onChange({ daySeconds: Number(e.target.value) as MafiaSettings["daySeconds"] })
-            }
-          >
-            {MAFIA_DAY_SECONDS.map((sec) => (
-              <option key={sec} value={sec}>
-                {sec >= 60 ? `${sec / 60}분${sec % 60 ? ` ${sec % 60}초` : ""}` : `${sec}초`}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          투표 제한시간
-          <select
-            aria-label="마피아 투표 제한시간"
-            value={value.voteSeconds}
-            disabled={disabled}
-            onChange={(e) =>
-              onChange({ voteSeconds: Number(e.target.value) as MafiaSettings["voteSeconds"] })
-            }
-          >
-            {MAFIA_VOTE_SECONDS.map((sec) => (
-              <option key={sec} value={sec}>
-                {sec}초
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+    <div className={styles.sheet}>
+      <GameSettingSection title="라운드 시간" icon="clock">
+        <GameSettingChoice
+          label="밤 행동"
+          options={timeOptions(MAFIA_NIGHT_SECONDS)}
+          value={value.nightSeconds}
+          disabled={disabled}
+          onChange={(nightSeconds) => onChange({ nightSeconds })}
+        />
+        <GameSettingChoice
+          label="낮 토론"
+          options={timeOptions(MAFIA_DAY_SECONDS)}
+          value={value.daySeconds}
+          disabled={disabled}
+          onChange={(daySeconds) => onChange({ daySeconds })}
+        />
+        <GameSettingChoice
+          label="투표"
+          options={timeOptions(MAFIA_VOTE_SECONDS)}
+          value={value.voteSeconds}
+          disabled={disabled}
+          onChange={(voteSeconds) => onChange({ voteSeconds })}
+        />
+      </GameSettingSection>
 
-      <div className={styles.selectGrid}>
-        <label className={styles.card} data-selected={value.includeJester} data-disabled={disabled}>
-          <div className={styles.cardTop}>
-            <span className={styles.titleRow}>
-              <input
-                type="checkbox"
-                checked={value.includeJester}
-                disabled={disabled}
-                onChange={(e) => onChange({ includeJester: e.target.checked })}
-              />
-              🃏 광대 역할 포함 (6인 이상)
-            </span>
-          </div>
-          <p className={styles.desc}>
-            광대가 낮 투표로 처형당하면 단독 승리해 추리 긴장감이 확 올라가요.
-          </p>
-        </label>
-        <label
-          className={styles.card}
-          data-selected={value.revealRoleOnDeath}
-          data-disabled={disabled}
-        >
-          <div className={styles.cardTop}>
-            <span className={styles.titleRow}>
-              <input
-                type="checkbox"
-                checked={value.revealRoleOnDeath}
-                disabled={disabled}
-                onChange={(e) => onChange({ revealRoleOnDeath: e.target.checked })}
-              />
-              🔍 탈락 시 정체 공개
-            </span>
-          </div>
-          <p className={styles.desc}>처형되거나 밤에 탈락한 참가자의 직업을 공개할지 선택해요.</p>
-        </label>
-      </div>
-
-      <div className={styles.preview} aria-live="polite">
-        <strong>{capacity}명 기준 자동 직업 배정:</strong>{" "}
-        {mafiaRoleCountsSummary(capacity, value.includeJester)}
-      </div>
+      <GameSettingSection title="비밀 역할" icon="mask">
+        <GameSettingSwitch
+          label="광대 포함"
+          detail="6명부터 등장해요. 낮 투표로 처형되면 광대가 단독 승리해요."
+          icon="mask"
+          checked={value.includeJester}
+          disabled={disabled}
+          onChange={(includeJester) => onChange({ includeJester })}
+        />
+        <GameSettingSwitch
+          label="탈락 시 정체 공개"
+          detail="밤이나 투표로 탈락한 참가자의 역할을 모두에게 알려요."
+          icon="watch"
+          checked={value.revealRoleOnDeath}
+          disabled={disabled}
+          onChange={(revealRoleOnDeath) => onChange({ revealRoleOnDeath })}
+        />
+        <div className={styles.summary} aria-live="polite">
+          <strong>{capacity}명 기준 역할 배정</strong>
+          {mafiaRoleCountsSummary(capacity, value.includeJester)}
+        </div>
+        <MafiaRoleGuide />
+      </GameSettingSection>
     </div>
   );
 }

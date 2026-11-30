@@ -286,10 +286,10 @@ describe("SoundManager & Juice Helper", () => {
   it("falls back to a procedural BGM loop when no file exists and releases it cleanly", async () => {
     installBrowserMocks();
     soundManager.unlockAudio();
-    const played = await soundManager.playBgm("clocktower");
+    const played = await soundManager.playBgm("snap-pang");
     assert.equal(played, true);
     assert.deepEqual(soundManager.getBgmState(), {
-      trackKey: "clocktower",
+      trackKey: "snap-pang",
       kind: "procedural",
       claims: 1,
     });
@@ -351,12 +351,17 @@ describe("SoundManager & Juice Helper", () => {
 
   it("resolves dropped-in audio files from the build-time manifest", () => {
     setGameAudioFilesForTesting([
-      "bgm/clocktower.mp3",
+      "bgm/drawing.mp3",
       "sfx/explosion.mp3",
       "sfx/toast/glass_clink.ogg",
     ]);
     try {
-      assert.equal(resolveBgmFile(GAME_AUDIO_CONFIG.clocktower!.bgm!), "/audio/bgm/clocktower.mp3");
+      assert.equal(resolveBgmFile(GAME_AUDIO_CONFIG.drawing!.bgm!), "/audio/bgm/drawing.mp3");
+      // Clocktower keeps the live production soundtrack via an explicit path.
+      assert.equal(
+        resolveBgmFile(GAME_AUDIO_CONFIG.clocktower!.bgm!),
+        "/games/clocktower/clockwork-chase.mp3",
+      );
       assert.equal(resolveBgmFile(GAME_AUDIO_CONFIG.toast!.bgm!), null);
       assert.equal(resolveSfxFile("explosion", "snap-pang"), "/audio/sfx/explosion.mp3");
       assert.equal(resolveSfxFile("glass_clink", "toast"), "/audio/sfx/toast/glass_clink.ogg");

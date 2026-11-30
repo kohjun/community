@@ -1,3 +1,4 @@
+import type { GameGlyph } from "./game-glyphs";
 import { GAME_CATALOG } from "./game-catalog";
 import { CLOCKTOWER_WIN_RULE_META, clocktowerOutcomeHeadline } from "./clocktower-game";
 import { MAFIA_ROLE_META } from "./mafia-game";
@@ -9,7 +10,7 @@ export interface GameShareTheme {
   bgEnd: string;
   accent: string;
   badge: string;
-  emoji: string;
+  icon: GameGlyph;
 }
 
 export interface GameShareStanding {
@@ -45,7 +46,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#1E1B4B",
     accent: "#FBBF24",
     badge: "3D CLOCKTOWER DROP",
-    emoji: "⚙️",
+    icon: "tower",
   },
   "snap-pang": {
     bgStart: "#0B1120",
@@ -53,7 +54,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#7C3AED",
     accent: "#38BDF8",
     badge: "3D CAMERA PARTY",
-    emoji: "📸",
+    icon: "camera",
   },
   mafia: {
     bgStart: "#0F0A14",
@@ -61,7 +62,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#1E1B4B",
     accent: "#FDA4AF",
     badge: "AUTO MAFIA",
-    emoji: "🌙",
+    icon: "night",
   },
   auction: {
     bgStart: "#181029",
@@ -69,7 +70,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#B45309",
     accent: "#FBBF24",
     badge: "AUCTION PARTY",
-    emoji: "🔨",
+    icon: "auction",
   },
   toast: {
     bgStart: "#1F1020",
@@ -77,7 +78,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#F97316",
     accent: "#FDE047",
     badge: "CHEERS QUIZ",
-    emoji: "🥂",
+    icon: "toast",
   },
   temperature: {
     bgStart: "#0C192C",
@@ -85,7 +86,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#F43F5E",
     accent: "#FB7185",
     badge: "MIND TEMPERATURE",
-    emoji: "🌡️",
+    icon: "temperature",
   },
   "mbti-intro": {
     bgStart: "#0F172A",
@@ -93,7 +94,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#2563EB",
     accent: "#34D399",
     badge: "ICEBREAKING",
-    emoji: "🧩",
+    icon: "puzzle",
   },
   "word-liar": {
     bgStart: "#111827",
@@ -101,7 +102,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#BE123C",
     accent: "#FB7185",
     badge: "LIAR GAME",
-    emoji: "🕵️",
+    icon: "detective",
   },
   mbti: {
     bgStart: "#111827",
@@ -109,7 +110,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#0891B2",
     accent: "#67E8F9",
     badge: "MBTI LIAR",
-    emoji: "🎭",
+    icon: "mask",
   },
   drawing: {
     bgStart: "#1E1B4B",
@@ -117,7 +118,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#EC4899",
     accent: "#F9A8D4",
     badge: "DRAWING RELAY",
-    emoji: "🎨",
+    icon: "brush",
   },
   clue: {
     bgStart: "#091A24",
@@ -125,7 +126,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#1D4ED8",
     accent: "#5EEAD4",
     badge: "CLUE DETECTIVE",
-    emoji: "📍",
+    icon: "pin",
   },
   lobby: {
     bgStart: "#0F172A",
@@ -133,7 +134,7 @@ const THEMES: Record<string, GameShareTheme> = {
     bgEnd: "#0284C7",
     accent: "#38BDF8",
     badge: "SLIPER PLAY",
-    emoji: "🎮",
+    icon: "controller",
   },
 };
 
@@ -250,7 +251,7 @@ export function extractGameShareSummary(
       nickname: row.label,
       metric:
         row.picked && ct.settings.winRule !== "ranking"
-          ? `🎯 당첨 · ${(row.finishMs / 1000).toFixed(2)}초`
+          ? `당첨 · ${(row.finishMs / 1000).toFixed(2)}초`
           : `${(row.finishMs / 1000).toFixed(2)}초`,
       isViewer: viewerId !== null && row.playerId === viewerId,
     }));
@@ -275,11 +276,11 @@ export function extractGameShareSummary(
     const winnerTeam = m.winner;
     const headline =
       winnerTeam === "citizens"
-        ? "🕵️ 시민 팀 승리! 마피아 검거 성공"
+        ? "시민 팀 승리! 마피아 검거 성공"
         : winnerTeam === "mafia"
-          ? "🕶️ 마피아 팀 승리! 어둠의 완승"
+          ? "마피아 팀 승리! 어둠의 완승"
           : winnerTeam === "jester"
-            ? `🃏 광대 단독 승리 · ${m.players.find((p) => p.id === m.jesterWinnerId)?.nickname ?? "광대"}`
+            ? `광대 단독 승리 · ${m.players.find((p) => p.id === m.jesterWinnerId)?.nickname ?? "광대"}`
             : "자동 사회자 마피아 종료!";
     const ranked = [...m.players].sort((a, b) => {
       const aWon =
@@ -296,7 +297,7 @@ export function extractGameShareSummary(
       rank: index + 1,
       nickname: p.nickname,
       metric: p.role
-        ? `${MAFIA_ROLE_META[p.role].emoji} ${MAFIA_ROLE_META[p.role].name}${p.alive ? " · 생존" : ""}`
+        ? `${MAFIA_ROLE_META[p.role].name}${p.alive ? " · 생존" : ""}`
         : p.alive
           ? "생존"
           : "탈락",
@@ -450,7 +451,7 @@ export function extractGameShareSummary(
     const podium: GameShareStanding[] = room.mbti.roster.slice(0, 5).map((player, idx) => ({
       rank: player.id === room.mbti?.liarId ? 1 : idx + 1,
       nickname: player.nickname,
-      metric: player.id === room.mbti?.liarId ? "🕵️ 라이어" : "시민",
+      metric: player.id === room.mbti?.liarId ? "라이어" : "시민",
       isViewer: viewerId !== null && player.id === viewerId,
     }));
     return {

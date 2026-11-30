@@ -19,7 +19,6 @@ export const CLOCKTOWER_WIN_RULE_META: Record<
   {
     label: string;
     shortLabel: string;
-    emoji: string;
     description: string;
     focusTarget: "leader" | "laggard";
   }
@@ -27,35 +26,30 @@ export const CLOCKTOWER_WIN_RULE_META: Record<
   first: {
     label: "1등 당첨",
     shortLabel: "1등 당첨",
-    emoji: "👑",
     description: "가장 먼저 결승 게이트를 통과한 1명(항목)이 당첨돼요. 메뉴·우승자 뽑기에 딱!",
     focusTarget: "leader",
   },
   last: {
     label: "꼴등 당첨",
     shortLabel: "꼴등 당첨",
-    emoji: "💸",
     description: "가장 마지막까지 남은 1명이 당첨돼요. 술값·커피 내기와 벌칙자 뽑기에 최고!",
     focusTarget: "laggard",
   },
   "top-n": {
     label: "상위 N명 당첨",
     shortLabel: "상위 N명",
-    emoji: "🎯",
     description: "가장 먼저 도착한 N명을 한 번에 뽑아요. 팀장·선발 인원 뽑기에 좋아요.",
     focusTarget: "leader",
   },
   "bottom-n": {
     label: "하위 N명 당첨",
     shortLabel: "하위 N명",
-    emoji: "🔥",
     description: "가장 늦게 도착한 N명이 당첨돼요. 벌칙 멤버 여러 명 정할 때 추천해요.",
     focusTarget: "laggard",
   },
   ranking: {
     label: "전체 순위 정하기",
     shortLabel: "전체 순위",
-    emoji: "📋",
     description: "도착 순서대로 1위부터 끝까지 전체 순위표를 정해요. 발표·청소·자리 순서에 딱!",
     focusTarget: "leader",
   },
@@ -65,26 +59,22 @@ export const CLOCKTOWER_COURSE_META: Record<
   ClocktowerCourseStyle,
   {
     label: string;
-    emoji: string;
     badge: string;
     description: string;
   }
 > = {
   classic: {
     label: "클래식 시계탑",
-    emoji: "⚙️",
     badge: "밸런스 · 약 18~24초",
     description: "톱니바퀴, 무게 시소, 뒤집히는 바가지가 균형 있게 배치된 대표 코스예요.",
   },
   chaos: {
     label: "혼돈의 기어",
-    emoji: "🌀",
     badge: "대역전 · 약 22~30초",
     description: "고속 역회전 기어, 더블 바가지, 바람 리프트까지 막판 뒤집기가 속출해요.",
   },
   turbo: {
     label: "초고속 드롭",
-    emoji: "⚡",
     badge: "스피드 · 약 12~17초",
     description: "빠르게 쏟아져 내리는 단기 결전 코스! 점심 메뉴나 즉석 내기에 딱이에요.",
   },
@@ -93,7 +83,6 @@ export const CLOCKTOWER_COURSE_META: Record<
 export interface ClocktowerPreset {
   id: string;
   label: string;
-  emoji: string;
   defaultRule: ClocktowerWinRule;
   entries: readonly string[];
 }
@@ -102,14 +91,12 @@ export const CLOCKTOWER_PRESETS: readonly ClocktowerPreset[] = [
   {
     id: "bet-members",
     label: "커피·술값 내기",
-    emoji: "☕",
     defaultRule: "last",
     entries: ["민수", "지연", "현우", "서연", "도윤", "하은"],
   },
   {
     id: "penalty",
     label: "벌칙 룰렛",
-    emoji: "🔥",
     defaultRule: "first",
     entries: [
       "노래 1소절 부르기",
@@ -125,14 +112,12 @@ export const CLOCKTOWER_PRESETS: readonly ClocktowerPreset[] = [
   {
     id: "lunch",
     label: "점심·회식 메뉴",
-    emoji: "🍽️",
     defaultRule: "first",
     entries: ["김치찌개", "돈까스", "마라탕", "초밥", "국밥", "파스타", "치킨", "삼겹살"],
   },
   {
     id: "afterparty",
     label: "2차 장소 정하기",
-    emoji: "🍻",
     defaultRule: "first",
     entries: ["호프집", "코인노래방", "보드게임 카페", "디저트 카페", "이자카야", "야간 산책"],
   },
@@ -328,19 +313,20 @@ export function clocktowerOutcomeHeadline(
   if (winRule === "last") {
     const target = picked[0] ?? rankings[rankings.length - 1]!;
     return {
-      headline: `💸 꼴등 당첨 · ${target.label}`,
+      headline: `꼴등 당첨 · ${target.label}`,
       subline: `1위 ${rankings[0]!.label} (${(rankings[0]!.finishMs / 1000).toFixed(2)}초) · 총 ${rankings.length}개 구슬`,
     };
   }
   if (winRule === "first") {
     const target = picked[0] ?? rankings[0]!;
     return {
-      headline: `👑 1등 당첨 · ${target.label}`,
+      headline: `1등 당첨 · ${target.label}`,
       subline: `${(target.finishMs / 1000).toFixed(2)}초 만에 시계탑 완주 · 총 ${rankings.length}개 구슬`,
     };
   }
   const names = picked.map((p) => p.label).join(", ");
-  const prefix = winRule === "top-n" ? `🎯 상위 ${picked.length}명 당첨` : `🔥 하위 ${picked.length}명 당첨`;
+  const prefix =
+    winRule === "top-n" ? `상위 ${picked.length}명 당첨` : `하위 ${picked.length}명 당첨`;
   return {
     headline: `${prefix} · ${names}`,
     subline: `총 ${rankings.length}개 구슬 중 ${picked.length}개 선정 완료`,

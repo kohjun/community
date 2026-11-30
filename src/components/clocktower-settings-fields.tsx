@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   CLOCKTOWER_COURSE_META,
   CLOCKTOWER_COURSE_STYLES,
@@ -11,7 +12,41 @@ import {
   type ClocktowerSettings,
   type ClocktowerWinRule,
 } from "@/domain/clocktower-game";
-import styles from "./snap-pang-settings-fields.module.css";
+import type { GameGlyph } from "@/domain/game-glyphs";
+import { GameSettingChoice, GameSettingSection } from "./party-game-controls";
+import styles from "./party-game-controls.module.css";
+
+const courseIcons: Record<ClocktowerCourseStyle, GameGlyph> = {
+  classic: "tower",
+  chaos: "shuffle",
+  turbo: "pulse",
+};
+
+export function ClocktowerCoursePicker({
+  value,
+  disabled = false,
+  onChange,
+}: {
+  value: ClocktowerCourseStyle;
+  disabled?: boolean;
+  onChange: (style: ClocktowerCourseStyle) => void;
+}) {
+  return (
+    <GameSettingChoice
+      label="시계탑 코스 선택"
+      options={CLOCKTOWER_COURSE_STYLES.map((course) => ({
+        value: course,
+        label: CLOCKTOWER_COURSE_META[course].label,
+        detail: CLOCKTOWER_COURSE_META[course].badge,
+        icon: courseIcons[course],
+      }))}
+      value={value}
+      disabled={disabled}
+      onChange={onChange}
+      cards
+    />
+  );
+}
 
 export function ClocktowerSettingsFields({
   value,
@@ -22,137 +57,115 @@ export function ClocktowerSettingsFields({
   disabled?: boolean;
   onChange: (next: Partial<ClocktowerSettings>) => void;
 }) {
+  const [draft, setDraft] = useState<{ raw: string; parsed: string } | null>(null);
+  const currentEntries = value.customEntries.join(", ");
   const needsPickCount = value.winRule === "top-n" || value.winRule === "bottom-n";
 
   return (
-    <div className={styles.group}>
-      <div className={styles.selectGrid}>
-        <label>
-          당첨 규칙
-          <select
-            aria-label="시계탑 당첨 규칙"
-            value={value.winRule}
-            disabled={disabled}
-            onChange={(e) => onChange({ winRule: e.target.value as ClocktowerWinRule })}
-          >
-            {CLOCKTOWER_WIN_RULES.map((rule) => (
-              <option key={rule} value={rule}>
-                {CLOCKTOWER_WIN_RULE_META[rule].emoji} {CLOCKTOWER_WIN_RULE_META[rule].label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {needsPickCount && (
-          <label>
-            선정 인원(개수)
+    <div className={styles.sheet}>
+      <GameSettingSection title="레이스 규칙" icon="flag">
+        <div className={styles.fields}>
+          <label className={styles.field}>
+            당첨 규칙
             <select
-              aria-label="시계탑 선정 개수"
-              value={value.pickCount}
+              aria-label="시계탑 당첨 규칙"
+              value={value.winRule}
               disabled={disabled}
-              onChange={(e) => onChange({ pickCount: Number(e.target.value) })}
+              onChange={(event) => onChange({ winRule: event.target.value as ClocktowerWinRule })}
             >
-              {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => (
-                <option key={n} value={n}>
-                  {n}명(개)
+              {CLOCKTOWER_WIN_RULES.map((rule) => (
+                <option key={rule} value={rule}>
+                  {CLOCKTOWER_WIN_RULE_META[rule].label}
                 </option>
               ))}
             </select>
           </label>
-        )}
-
-        <label>
-          코스 스타일
-          <select
-            aria-label="시계탑 코스 스타일"
-            value={value.courseStyle}
-            disabled={disabled}
-            onChange={(e) => onChange({ courseStyle: e.target.value as ClocktowerCourseStyle })}
-          >
-            {CLOCKTOWER_COURSE_STYLES.map((style) => (
-              <option key={style} value={style}>
-                {CLOCKTOWER_COURSE_META[style].emoji} {CLOCKTOWER_COURSE_META[style].label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label>
-          구슬 대상
-          <select
-            aria-label="시계탑 구슬 대상"
-            value={value.inputMode}
-            disabled={disabled}
-            onChange={(e) =>
-              onChange({
-                inputMode: e.target.value as ClocktowerSettings["inputMode"],
-                ...(e.target.value === "custom" && value.customEntries.length < 2
-                  ? { customEntries: [...CLOCKTOWER_PRESETS[1]!.entries] }
-                  : {}),
-              })
-            }
-          >
-            <option value="members">👥 입장한 방 멤버 자동 등록</option>
-            <option value="custom">🎰 룰렛 항목 직접 입력 (벌칙·메뉴)</option>
-          </select>
-        </label>
-      </div>
-
-      {value.inputMode === "custom" && (
-        <div style={{ display: "grid", gap: 8 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {CLOCKTOWER_PRESETS.filter((p) => p.id !== "bet-members").map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
+          {needsPickCount && (
+            <label className={styles.field}>
+              선정 개수
+              <select
+                aria-label="시계탑 선정 개수"
+                value={value.pickCount}
                 disabled={disabled}
-                onClick={() =>
-                  onChange({
-                    customEntries: [...preset.entries],
-                    winRule: preset.defaultRule,
-                  })
-                }
-                style={{
-                  border: "1px solid #cbd5e1",
-                  borderRadius: 999,
-                  background: "#f8fafc",
-                  padding: "5px 10px",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
+                onChange={(event) => onChange({ pickCount: Number(event.target.value) })}
               >
-                {preset.emoji} {preset.label}
-              </button>
-            ))}
-          </div>
-          <label style={{ display: "grid", gap: 4, fontSize: 12.5, fontWeight: 700 }}>
-            룰렛 항목 (쉼표 또는 줄바꿈으로 구분 · 2~30개)
-            <textarea
-              aria-label="시계탑 룰렛 항목"
-              disabled={disabled}
-              rows={3}
-              value={value.customEntries.join(", ")}
-              onChange={(e) =>
-                onChange({ customEntries: parseClocktowerEntriesInput(e.target.value) })
-              }
-              placeholder="예: 김치찌개, 돈까스, 마라탕, 초밥"
-              style={{
-                borderRadius: 10,
-                border: "1px solid #cbd5e1",
-                padding: "8px 10px",
-                fontSize: 13,
-              }}
-            />
-          </label>
+                {Array.from({ length: 10 }, (_, index) => index + 1).map((count) => (
+                  <option key={count} value={count}>
+                    {count}개
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
-      )}
+        <p className={styles.hint}>{CLOCKTOWER_WIN_RULE_META[value.winRule].description}</p>
+        <ClocktowerCoursePicker
+          value={value.courseStyle}
+          disabled={disabled}
+          onChange={(courseStyle) => onChange({ courseStyle })}
+        />
+      </GameSettingSection>
 
-      <div className={styles.preview} aria-live="polite">
-        <strong>{CLOCKTOWER_WIN_RULE_META[value.winRule].label}:</strong>{" "}
-        {CLOCKTOWER_WIN_RULE_META[value.winRule].description} ·{" "}
-        {CLOCKTOWER_COURSE_META[value.courseStyle].badge}
-      </div>
+      <GameSettingSection title="구슬에 넣을 항목" icon="crowd">
+        <GameSettingChoice
+          label="구슬 대상"
+          options={
+            [
+              { value: "members", label: "방 참가자", icon: "crowd" },
+              { value: "custom", label: "직접 입력", icon: "pen" },
+            ] as const
+          }
+          value={value.inputMode}
+          disabled={disabled}
+          onChange={(inputMode) =>
+            onChange({
+              inputMode,
+              ...(inputMode === "custom" && value.customEntries.length < 2
+                ? { customEntries: [...CLOCKTOWER_PRESETS[1]!.entries] }
+                : {}),
+            })
+          }
+        />
+        {value.inputMode === "custom" && (
+          <>
+            <div className={styles.presets} aria-label="룰렛 예시">
+              {CLOCKTOWER_PRESETS.filter((preset) => preset.id !== "bet-members").map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => {
+                    setDraft(null);
+                    onChange({ customEntries: [...preset.entries], winRule: preset.defaultRule });
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <label className={styles.field}>
+              이름 또는 항목
+              <textarea
+                aria-label="시계탑 룰렛 항목"
+                disabled={disabled}
+                rows={3}
+                maxLength={1200}
+                value={draft?.parsed === currentEntries ? draft.raw : currentEntries}
+                onChange={(event) => {
+                  const raw = event.target.value;
+                  const customEntries = parseClocktowerEntriesInput(raw);
+                  setDraft({ raw, parsed: customEntries.join(", ") });
+                  onChange({ customEntries });
+                }}
+                placeholder="예시 · 김치찌개, 돈까스, 마라탕, 초밥"
+              />
+              <span className={styles.hint}>
+                쉼표나 줄바꿈으로 2~30개를 입력하세요. 현재 {value.customEntries.length}개
+              </span>
+            </label>
+          </>
+        )}
+      </GameSettingSection>
     </div>
   );
 }

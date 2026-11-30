@@ -430,7 +430,6 @@ export function RecordDetailPage({
                 location: data.location,
                 hostNickname: data.hostNickname,
               }}
-              source="page"
               onSubmitted={() => setReloadKey((prev) => prev + 1)}
             />
             <section className="record-panel">

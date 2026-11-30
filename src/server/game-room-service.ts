@@ -3,7 +3,8 @@ import { clocktowerSettingsFrom } from "../domain/clocktower-game";
 import {
   newClocktower,
   startClocktower,
-  completeClocktower,
+  settleClocktower,
+  tickClocktower,
   abortClocktower,
   clocktowerView,
 } from "./clocktower-game";
@@ -311,6 +312,14 @@ export function gameRoomService(
       const priorDrawingStage = room.drawing?.stage;
       await work(tx, room, players, now, changed);
       if (
+        room.phase === "playing" &&
+        room.clocktower &&
+        tickClocktower(room.clocktower, now.getTime())
+      ) {
+        room.phase = "finished";
+        changed();
+      }
+      if (
         room.drawing &&
         ((priorDrawingStage === "live" && room.drawing.stage === "judging") ||
           (priorDrawingStage === "draw" && room.drawing.stage === "interpret"))
@@ -580,9 +589,7 @@ export function gameRoomService(
           snapPang:
             value.gameType === "snap-pang" ? newSnapPang(snapPangSettingsFrom(value)) : null,
           clocktower:
-            value.gameType === "clocktower"
-              ? newClocktower(clocktowerSettingsFrom(value))
-              : null,
+            value.gameType === "clocktower" ? newClocktower(clocktowerSettingsFrom(value)) : null,
           mafia: value.gameType === "mafia" ? newMafia(mafiaSettingsFrom(value)) : null,
           drawing: value.gameType === "drawing" ? newDrawing(drawingSettingsFrom(value)) : null,
           clue: value.gameType === "clue" ? newClue(clueSettingsFrom(value)) : null,
@@ -990,8 +997,7 @@ export function gameRoomService(
             minPlayers: config.minPlayers,
           };
           if (room.snapPang) candidate.snapPang = newSnapPang(snapPangSettingsFrom(config));
-          if (room.clocktower)
-            candidate.clocktower = newClocktower(clocktowerSettingsFrom(config));
+          if (room.clocktower) candidate.clocktower = newClocktower(clocktowerSettingsFrom(config));
           if (room.mafia) candidate.mafia = newMafia(mafiaSettingsFrom(config));
           if (room.drawing) candidate.drawing = newDrawing(drawingSettingsFrom(config));
           if (room.clue) {
@@ -1074,6 +1080,19 @@ export function gameRoomService(
           (value.action === "close" && room.phase === "closed")
         )
           return;
+        if (value.action === "clocktower-complete") {
+          const clocktower = room.clocktower;
+          if (!clocktower || clocktower.phaseId !== value.phaseId || room.phase === "closed")
+            throw new AppError("CONFLICT", "현재 진행 중인 시계탑 드롭이 아니에요.");
+          if (clocktower.stage === "result") return;
+          if (room.phase !== "playing" || clocktower.stage !== "running")
+            throw new AppError("CONFLICT", "현재 진행 중인 시계탑 드롭이 아니에요.");
+          // Room counters can change while the same race is running. The phase identifies the run.
+          settleClocktower(clocktower, now.getTime());
+          room.phase = "finished";
+          changed();
+          return;
+        }
         if (room.revision !== value.revision)
           throw new AppError("CONFLICT", "참가 현황이 바뀌었어요. 최신 상태에서 다시 눌러주세요.");
         if (room.phase === "closed") throw new AppError("CONFLICT", "종료된 게임방이에요.");
@@ -1148,23 +1167,6 @@ export function gameRoomService(
           if (!room.snapPang || room.phase !== "playing" || room.snapPang.phaseId !== value.phaseId)
             throw new AppError("CONFLICT", "현재 단계에서 진행해주세요.");
           controlSnapPang(room.snapPang, value.command, now.getTime());
-          changed();
-          return;
-        }
-        if (value.action === "clocktower-complete") {
-          if (
-            !room.clocktower ||
-            room.phase !== "playing" ||
-            room.clocktower.phaseId !== value.phaseId
-          )
-            throw new AppError("CONFLICT", "현재 진행 중인 시계탑 드롭이 아니에요.");
-          completeClocktower(
-            room.clocktower,
-            value.orderedIds,
-            value.finishTimesMs,
-            now.getTime(),
-          );
-          room.phase = "finished";
           changed();
           return;
         }
