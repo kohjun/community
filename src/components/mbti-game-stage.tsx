@@ -4,6 +4,10 @@ import { Eye, EyeOff, Fingerprint, Mic2, Vote, Trophy, ArrowRight } from "lucide
 import { WORD_CATEGORIES, WORD_MODE_LABELS } from "@/domain/word-liar";
 import { MBTI_TYPES } from "@/domain/mbti-game";
 import type { GameRoomView } from "@/domain/game-room";
+import { juice } from "@/lib/juiceHelper";
+import { soundManager } from "@/lib/soundManager";
+import { useCountdownCue, useEdge, useGameAudio } from "@/lib/useGameAudio";
+import { JuiceAmbient } from "./juice-layer";
 import styles from "./mbti-game-stage.module.css";
 export function MbtiGameStage({
   room,
@@ -56,11 +60,77 @@ export function MbtiGameStage({
     aborted: "게임을 중단했어요",
   };
   const hostAction = (action: string) => onAction({ action, revision: room.revision }, true);
+
+  // ── Sound & juice: suspicion and reveal. Word reveal / votes sound identical for liar and others.
+  const audioId = isWord ? "word-liar" : "mbti";
+  const turnRef = useRef<HTMLDivElement | null>(null);
+  const votePanelRef = useRef<HTMLDivElement | null>(null);
+  const verdictRef = useRef<HTMLDivElement | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
+  const live = game.stage !== "lobby" && game.stage !== "result" && game.stage !== "aborted";
+  useGameAudio(audioId, {
+    active: live,
+    intensity: game.stage === "voting" || game.stage === "guess" ? 0.65 : 0.2,
+    duck: game.stage === "acting" ? 0.5 : 0,
+  });
+  useCountdownCue(game.stage === "acting" && game.endsAt !== null ? seconds : null, {
+    active: game.stage === "acting" && game.endsAt !== null,
+    from: 5,
+    // Speech timer: a soft watch tick instead of an alarm.
+    onCue: (s) =>
+      soundManager.play("countdown_tick", { remainingSeconds: s, intensity: 0.5, gameId: audioId }),
+  });
+  useEdge(game.stage === "acting" ? `${game.cycle}:${game.speakerId ?? ""}` : null, (next) => {
+    if (!next) return;
+    if (game.speakerId === room.viewer.id) juice.sli({ pop: turnRef.current, gameId: audioId });
+    else soundManager.play("roulette_tick", { gameId: audioId });
+  });
+  useEdge(game.hasVoted, (next, prev) => {
+    if (next && !prev) juice.lock({ pop: votePanelRef.current, gameId: audioId });
+  });
+  useEdge(
+    `${game.cycle}:${game.stage}`,
+    () => {
+      switch (game.stage) {
+        case "acting":
+          juice.flip({ gameId: audioId });
+          return;
+        case "voting":
+          juice.suspense({ tone: "cold", gameId: audioId });
+          return;
+        case "guess":
+          // Liar caught by majority vote.
+          juice.reveal({
+            tone: "danger",
+            pop: verdictRef.current,
+            shake: verdictRef.current,
+            gameId: audioId,
+          });
+          return;
+        case "tally":
+          juice.wrong({ gameId: audioId });
+          return;
+        case "result": {
+          if (!game.result) return;
+          const liarWon = game.result.winner === "liar";
+          const won = game.isLiar === null ? !liarWon : game.isLiar === liarWon;
+          if (won) juice.celebrate({ pop: resultRef.current, gameId: audioId });
+          else juice.doom({ pop: resultRef.current, gameId: audioId });
+          return;
+        }
+      }
+    },
+    () => {
+      if (game.stage === "acting") juice.flip({ gameId: audioId });
+    },
+  );
+
   return (
     <section
       className={styles.stage}
       aria-label={isWord ? "제시어 라이어 게임" : isWord ? "제시어 라이어 게임" : "MBTI 위장 게임"}
     >
+      <JuiceAmbient tone={game.stage === "guess" ? "spotlight" : null} />
       <header className={styles.heading}>
         <span>
           <Fingerprint size={18} /> {isWord ? "LIAR GAME" : "MBTI UNDERCOVER"}
@@ -95,7 +165,7 @@ export function MbtiGameStage({
             <blockquote>{game.scenario}</blockquote>
           )}
           {game.stage === "acting" && (
-            <div className={styles.turn}>
+            <div ref={turnRef} className={styles.turn}>
               <div>
                 <Mic2 size={20} />
                 <span>
@@ -127,7 +197,7 @@ export function MbtiGameStage({
             </ol>
           )}
           {game.stage === "voting" && (
-            <div className={styles.votePanel}>
+            <div ref={votePanelRef} className={styles.votePanel}>
               <div className={styles.progressTitle}>
                 <strong>
                   <Vote size={17} /> 비공개 투표
@@ -190,7 +260,7 @@ export function MbtiGameStage({
             </div>
           )}
           {(game.stage === "tally" || game.stage === "guess") && (
-            <div className={styles.verdict}>
+            <div ref={verdictRef} className={styles.verdict}>
               <strong>
                 {game.tally?.outcome === "no-majority"
                   ? "과반수로 지목된 사람이 없어요"
@@ -259,7 +329,7 @@ export function MbtiGameStage({
             </form>
           )}
           {game.result && (
-            <div className={styles.result}>
+            <div ref={resultRef} className={styles.result}>
               <Trophy size={32} />
               <h3>{game.result.winner === "liar" ? "라이어 승리!" : "일반 참가자 승리!"}</h3>
               <p>

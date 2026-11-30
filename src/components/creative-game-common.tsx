@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Clock3, Pause, Play, SkipForward } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import type { CreativePlayer } from "@/domain/creative-games";
+import { useCountdownCue } from "@/lib/useGameAudio";
 import styles from "./creative-games.module.css";
 export type CreativeAction = (
   action: Record<string, unknown>,
@@ -13,11 +14,14 @@ export function CreativeClock({
   serverNow,
   paused,
   onExpired,
+  countdownCue,
 }: {
   endsAt: number | null;
   serverNow: number;
   paused: boolean;
   onExpired: () => void;
+  /** Optional last-seconds audio cue (presentation only; the timer logic is unchanged). */
+  countdownCue?: { gameId: string; from?: number; onCue?: (secondsLeft: number) => void } | null;
 }) {
   const [now, setNow] = useState(Date.now()),
     offset = serverNow - Date.now();
@@ -28,6 +32,12 @@ export function CreativeClock({
   const [delta, setDelta] = useState(offset);
   useEffect(() => setDelta(serverNow - Date.now()), [serverNow]);
   const seconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now - delta) / 1000));
+  useCountdownCue(seconds, {
+    active: !!countdownCue && !paused && seconds !== null,
+    from: countdownCue?.from ?? 5,
+    gameId: countdownCue?.gameId ?? "default",
+    ...(countdownCue?.onCue ? { onCue: countdownCue.onCue } : {}),
+  });
   useEffect(() => {
     if (seconds !== 0 || paused) return;
     const timer = setTimeout(onExpired, 200 + Math.random() * 700);

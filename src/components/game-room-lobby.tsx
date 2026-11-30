@@ -40,6 +40,9 @@ import type { Mbti } from "@/domain/mbti-game";
 import { AuctionGameStage } from "./auction-game-stage";
 import { MbtiGameStage } from "./mbti-game-stage";
 import { gameJoinUrl } from "@/domain/game-invite";
+import { juice } from "@/lib/juiceHelper";
+import { useEdge, useGameAudio } from "@/lib/useGameAudio";
+import { JuiceLayer } from "./juice-layer";
 const phases = {
   lobby: "함께 준비해요",
   playing: "게임 진행 중",
@@ -248,6 +251,44 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
       if (myMbti) void act({ action: "intro-profile", nickname, mbti: myMbti, shareAtEnd: true });
     } else void act({ action: "nickname", nickname });
   }
+  // ── Shared room soundscape: waiting-room BGM, join/ready/start/switch cues (state edges only) ──
+  const lobbyLive =
+    room?.phase === "lobby" && !["left", "kicked"].includes(room.viewer.status ?? "");
+  useGameAudio("lobby", {
+    active: lobbyLive,
+    ...(room ? { role: room.isHost ? "host" : "player" } : {}),
+  });
+  useEdge(room ? room.players.length : null, (next, prev) => {
+    if (prev !== null && next !== null && next > prev && current.current?.phase === "lobby") {
+      juice.sli();
+    }
+  });
+  useEdge(room ? room.viewer.ready : null, (next, prev) => {
+    if (prev === false && next === true) juice.morph();
+    else if (prev === true && next === false) juice.tap();
+  });
+  useEdge(room?.isHost && room.phase === "lobby" ? room.canStart : null, (next, prev) => {
+    if (prev === false && next === true) juice.combo(0);
+  });
+  useEdge(room?.gameType ?? null, (next, prev) => {
+    if (prev && next && next !== prev) juice.morph();
+  });
+  useEdge(room?.phase ?? null, (next, prev) => {
+    if (prev === null) return;
+    if (next === "playing" && prev !== "playing") juice.start();
+    // Free rooms have no game stage of their own, so the room celebrates the finish.
+    else if (next === "finished" && prev === "playing") {
+      const view = current.current;
+      const freeRoom =
+        view &&
+        (view.gameType ?? "lobby") === "lobby" &&
+        !view.toast &&
+        !view.auction &&
+        !view.mbtiIntro &&
+        !view.mbti;
+      if (freeRoom) juice.celebrate({ intensity: 0.7 });
+    }
+  });
   if (!room)
     return (
       <div className={styles.screen}>
@@ -273,6 +314,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     inactive = ["left", "kicked"].includes(me.status) || room.phase === "closed";
   return (
     <div className={styles.screen}>
+      <JuiceLayer scope="viewport" />
       <div className={styles.breadcrumb}>
         <Link href="/games">웹 게임</Link>
         <ChevronRight size={14} />
@@ -329,12 +371,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
         }
       />
       {room.clocktower && room.clocktower.stage !== "lobby" && (
-        <ClocktowerGameStage
-          room={room}
-          game={room.clocktower}
-          busy={busy}
-          onAction={act}
-        />
+        <ClocktowerGameStage room={room} game={room.clocktower} busy={busy} onAction={act} />
       )}
       {room.snapPang && room.snapPang.stage !== "lobby" && (
         <SnapPangStage

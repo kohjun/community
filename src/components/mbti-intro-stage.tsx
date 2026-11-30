@@ -1,9 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CheckCircle2, UsersRound, Mic2, Trophy, LockKeyhole } from "lucide-react";
 import { MBTI_TYPES, type Mbti } from "@/domain/mbti-game";
 import { INTRO_PROMPTS } from "@/domain/mbti-intro";
 import type { GameRoomView } from "@/domain/game-room";
+import { juice, triggerPop } from "@/lib/juiceHelper";
+import { useEdge, useGameAudio, useTimedCues } from "@/lib/useGameAudio";
 import styles from "./mbti-intro-stage.module.css";
 export function MbtiPicker({
   value,
@@ -68,6 +70,80 @@ export function MbtiIntroStage({
     aborted = g.stage === "aborted",
     mine = g.history.find((a) => a.round === g.round),
     myTurn = g.stage === "acting" && g.speakerId === room.viewer.id;
+
+  // ── Sound & juice: light, friendly, no penalties (talk-first icebreaker, so no countdown pressure).
+  const turnRef = useRef<HTMLDivElement | null>(null);
+  const feedbackRef = useRef<HTMLDivElement | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
+  const answersRef = useRef<HTMLDivElement | null>(null);
+  const cues = useTimedCues();
+  useGameAudio("mbti-intro", {
+    active: !finished && !aborted && g.stage !== "lobby",
+    duck: g.stage === "acting" ? 0.5 : 0,
+  });
+  const speakerCue = () => {
+    if (g.speakerId === room.viewer.id) juice.sli({ pop: turnRef.current, gameId: "mbti-intro" });
+    else juice.flip({ gameId: "mbti-intro" });
+  };
+  useEdge(
+    g.stage === "acting" ? `${g.round}:${g.turn}:${g.speakerId ?? ""}` : null,
+    (next) => {
+      if (next) speakerCue();
+    },
+    (value) => {
+      if (value) speakerCue();
+    },
+  );
+  useEdge(`${g.round}:${g.stage}`, () => {
+    if (g.stage === "guessing" || g.stage === "review") juice.flip({ gameId: "mbti-intro" });
+    if (g.stage === "result") {
+      const cards = Array.from(answersRef.current?.children ?? []).slice(0, 12) as HTMLElement[];
+      cues([
+        ...cards.map(
+          (card, i) =>
+            [
+              i * 140,
+              () => {
+                juice.flip({ gameId: "mbti-intro" });
+                triggerPop(card, { scale: 1.08 });
+              },
+            ] as const,
+        ),
+        [
+          cards.length * 140 + 120,
+          () => juice.celebrate({ pop: resultRef.current, gameId: "mbti-intro" }),
+        ],
+      ]);
+    }
+  });
+  useEdge(g.hasSubmitted, (next, prev) => {
+    if (next && !prev) juice.lock({ intensity: 0.6, gameId: "mbti-intro" });
+  });
+  // My round feedback: one rising chime per correct guess.
+  useEdge(mine ? `${mine.round}:${mine.correct}:${mine.incorrect}` : null, (next) => {
+    if (!next || !mine) return;
+    if (mine.correct <= 0) {
+      juice.wrong({ intensity: 0.5, gameId: "mbti-intro" });
+      return;
+    }
+    cues(
+      Array.from(
+        { length: Math.min(mine.correct, 6) },
+        (_, i) =>
+          [
+            i * 170,
+            () =>
+              juice.correct({
+                pitchStep: i * 2,
+                origin: feedbackRef.current,
+                pop: i === 0 ? feedbackRef.current : null,
+                gameId: "mbti-intro",
+              }),
+          ] as const,
+      ),
+    );
+  });
+
   return (
     <section className={styles.stage} aria-label="MBTI 자기소개 게임">
       <header className={styles.header}>
@@ -92,7 +168,7 @@ export function MbtiIntroStage({
             <p>입력한 MBTI는 공개하지 않았어요.</p>
           </>
         ) : finished ? (
-          <div className={styles.result}>
+          <div ref={resultRef} className={styles.result}>
             <Trophy size={34} />
             <h2>{g.winner ? `${name(g.winner)} 님이 모두 맞혔어요!` : "모두의 MBTI를 공개해요"}</h2>
             <p>
@@ -100,7 +176,7 @@ export function MbtiIntroStage({
                 ? "전원을 가장 먼저 맞힌 참가자가 승리했어요."
                 : `${g.maxRounds}라운드를 모두 마쳤어요. 정답자는 없지만 서로를 더 알아갔어요.`}
             </p>
-            <div className={styles.answerGrid}>
+            <div ref={answersRef} className={styles.answerGrid}>
               {g.answers?.map((p) => (
                 <div key={p.id}>
                   <span>
@@ -123,7 +199,7 @@ export function MbtiIntroStage({
             </h2>
             <blockquote>{INTRO_PROMPTS[(g.round - 1) % INTRO_PROMPTS.length]}</blockquote>
             {g.stage === "acting" && (
-              <div className={styles.turn}>
+              <div ref={turnRef} className={styles.turn}>
                 <Mic2 size={22} />
                 <div>
                   <small>지금 설명할 사람</small>
@@ -229,7 +305,7 @@ export function MbtiIntroStage({
               </form>
             )}
             {mine && (
-              <div className={styles.feedback} role="status">
+              <div ref={feedbackRef} className={styles.feedback} role="status">
                 <span>나의 {g.round}라운드 결과</span>
                 <div>
                   <strong>{mine.correct}명 O</strong>

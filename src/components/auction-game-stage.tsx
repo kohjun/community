@@ -3,6 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { Clock3, Eye, EyeOff, Gavel, LockKeyhole, TrendingUp, Wallet } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import { AUCTION_BID_STEP, AUCTION_GUIDE } from "@/domain/auction-game";
+import { juice, triggerPop, triggerScreenFlash, triggerVibrate, HAPTICS } from "@/lib/juiceHelper";
+import { soundManager } from "@/lib/soundManager";
+import { useCountdownCue, useEdge, useGameAudio, useTimedCues } from "@/lib/useGameAudio";
+import { JuiceAmbient } from "./juice-layer";
 import cg from "./creative-games.module.css";
 import styles from "./auction-game-stage.module.css";
 
@@ -175,6 +179,108 @@ export function AuctionGameStage({
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // ── Sound & juice: auction tempo. Coins on bids, pressure in the last seconds, gavel + reveal.
+  const taskRef = useRef<HTMLDivElement | null>(null);
+  const priceRef = useRef<HTMLElement | null>(null);
+  const revealRef = useRef<HTMLDivElement | null>(null);
+  const finalRef = useRef<HTMLDivElement | null>(null);
+  const leaderRef = useRef<string | null>(lot?.highestBidder ?? null);
+  const cues = useTimedCues();
+  const bidding = g.stage === "bidding" && !!lot;
+  const closing = bidding && !!lot?.endsAt && seconds > 0 && seconds <= 5;
+  useGameAudio("auction", {
+    active: g.stage === "pitch" || g.stage === "bidding" || g.stage === "review",
+    intensity: closing ? 0.95 : bidding ? 0.65 : 0.2,
+    duck: g.stage === "pitch" ? 0.5 : 0,
+  });
+  useCountdownCue(bidding && lot?.endsAt ? seconds : null, {
+    active: bidding && !!lot?.endsAt,
+    from: 5,
+    gameId: "auction",
+  });
+  // Last-5s bid pushes the deadline: "time extended" whoosh.
+  useEdge(bidding ? (lot?.endsAt ?? null) : null, (next, prev) => {
+    if (next && prev && next > prev) soundManager.play("wind_lift", { gameId: "auction" });
+  });
+  useEdge(`${g.round}:${lot?.bids.length ?? 0}`, (next, prev) => {
+    const leader = lot?.highestBidder ?? null;
+    const prevLeader = leaderRef.current;
+    leaderRef.current = leader;
+    if (!bidding || next.split(":")[0] !== prev.split(":")[0]) return;
+    if (Number(next.split(":")[1]) <= Number(prev.split(":")[1])) return;
+    if (leader === me) {
+      juice.clank({ origin: priceRef.current, pop: priceRef.current, gameId: "auction" });
+    } else if (prevLeader === me) {
+      juice.wrong({ tone: "cold", gameId: "auction" });
+      triggerVibrate([20, 30, 20]);
+      triggerPop(priceRef.current, { scale: 1.12 });
+    } else {
+      juice.clank({ intensity: 0.55, gameId: "auction" });
+      triggerPop(priceRef.current, { scale: 1.1 });
+    }
+  });
+  // Gavel: bidding → review (or → result on the final lot), then appraisal reveal + my profit.
+  useEdge(phase, (_next, prevPhase) => {
+    const wasBidding = prevPhase.endsWith(":bidding");
+    if (g.stage === "pitch") {
+      leaderRef.current = null;
+      if (isSeller) juice.sli({ pop: taskRef.current, gameId: "auction" });
+      else juice.flip({ pop: taskRef.current, gameId: "auction" });
+      return;
+    }
+    if (g.stage === "bidding") {
+      soundManager.play("start_chime", { gameId: "auction" });
+      triggerScreenFlash({ opacity: 0.16, durationMs: 200 });
+      return;
+    }
+    const endsGame = g.stage === "result";
+    if (!wasBidding || !latest || (g.stage !== "review" && !endsGame)) {
+      if (endsGame)
+        juice.finish(g.winners.includes(me ?? ""), { pop: finalRef.current, gameId: "auction" });
+      return;
+    }
+    soundManager.play("vote_lock", { intensity: 1.25, gameId: "auction" });
+    triggerScreenFlash({ opacity: 0.3, durationMs: 220 });
+    triggerVibrate(HAPTICS.heavy);
+    juice.drumroll({ gameId: "auction" });
+    const profit =
+      latest.outcome !== "sold"
+        ? null
+        : latest.sellerId === me
+          ? latest.price - latest.appraisal
+          : latest.buyerId === me
+            ? latest.appraisal - latest.price
+            : null;
+    cues([
+      [
+        1100,
+        () => {
+          if (profit === null) juice.reveal({ pop: revealRef.current, gameId: "auction" });
+          else if (profit >= 0)
+            juice.correct({
+              tone: "gold",
+              origin: revealRef.current,
+              pop: revealRef.current,
+              gameId: "auction",
+            });
+          else juice.wrong({ tone: "cold", gameId: "auction" });
+        },
+      ],
+      ...(endsGame
+        ? [
+            [
+              1900,
+              () =>
+                juice.finish(g.winners.includes(me ?? ""), {
+                  pop: finalRef.current,
+                  gameId: "auction",
+                }),
+            ] as const,
+          ]
+        : []),
+    ]);
+  });
+
   if (g.stage === "lobby")
     return (
       <section className={styles.prepare} aria-label="수상한 경매장 안내">
@@ -203,6 +309,7 @@ export function AuctionGameStage({
   const finished = g.stage === "result" || g.stage === "aborted";
   return (
     <section className={cg.stage} aria-label="수상한 경매장">
+      <JuiceAmbient tone={closing ? "danger" : null} />
       {toast && (
         <div key={toast.id} className={cg.dgToast} role="status">
           {toast.text}
@@ -245,7 +352,7 @@ export function AuctionGameStage({
         </ol>
       )}
 
-      <div className={cg.dgTask} data-tone={task.tone}>
+      <div ref={taskRef} className={cg.dgTask} data-tone={task.tone}>
         <span className={cg.dgTaskEmoji} aria-hidden="true">
           {task.emoji}
         </span>
@@ -300,7 +407,9 @@ export function AuctionGameStage({
             <i /> 실시간 입찰
           </span>
           <small>현재 최고가</small>
-          <strong className={styles.price}>{money(lot.highestBid)}</strong>
+          <strong ref={priceRef} className={styles.price}>
+            {money(lot.highestBid)}
+          </strong>
           <p className={styles.leader}>
             {lot.highestBidder
               ? `${name(lot.highestBidder)}님이 앞서고 있어요`
@@ -395,7 +504,7 @@ export function AuctionGameStage({
       )}
 
       {g.stage === "review" && latest && (
-        <div className={styles.reveal}>
+        <div ref={revealRef} className={styles.reveal}>
           <span className={styles.badge} data-sold={latest.outcome === "sold"}>
             {latest.outcome === "sold" ? "낙찰 완료" : "이번 경매는 유찰"}
           </span>
@@ -465,7 +574,7 @@ export function AuctionGameStage({
       )}
 
       {finished && (
-        <div className={styles.final}>
+        <div ref={finalRef} className={styles.final}>
           <span aria-hidden="true">{g.stage === "aborted" ? "👋" : "🏆"}</span>
           <h2>
             {g.stage === "aborted"

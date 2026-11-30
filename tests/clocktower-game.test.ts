@@ -14,7 +14,12 @@ import { GAME_CATALOG } from "../src/domain/game-catalog";
 import { evaluateSwitchGameCompatibility } from "../src/domain/game-room-switch";
 import { extractGameShareSummary, isGameResultReady } from "../src/domain/game-share-card";
 import { getGameTutorial } from "../src/domain/game-tutorial";
-import { createClocktowerWorld, runClocktowerToCompletion } from "../src/lib/clocktower-physics";
+import {
+  FIXED_DT,
+  createClocktowerWorld,
+  runClocktowerToCompletion,
+  stepClocktowerFixed,
+} from "../src/lib/clocktower-physics";
 import {
   abortClocktower,
   clocktowerView,
@@ -69,24 +74,75 @@ describe("Clocktower Drop 3D domain & deterministic physics", () => {
     );
   });
 
-  it("completes cleanly with zero stuck marbles across all 3 courses and 2..24 entries", () => {
+  it("finishes naturally (no forced ranking) on every course for 2..30 entries within 60s", () => {
+    // Steps the live physics exactly like the board's auto-run loop does. It must never rely on
+    // `runClocktowerToCompletion`'s forced ranking of unfinished marbles.
+    const limitSteps = Math.ceil(60 / FIXED_DT);
+    let marbles = 0;
+    let funnelDrops = 0;
     for (const style of CLOCKTOWER_COURSE_STYLES) {
-      for (const count of [2, 6, 16, 24]) {
-        const entries = makeEntries(count);
-        const world = createClocktowerWorld({
-          seed: 1000 + count * 37,
-          entries,
-          courseStyle: style,
-          winRule: "first",
-          pickCount: 1,
-        });
-        const finished = runClocktowerToCompletion(world, 60);
-        assert.equal(finished.length, count, `all ${count} marbles must finish on ${style}`);
-        assert.equal(world.completed, true);
-        const uniqueIds = new Set(finished.map((m) => m.id));
-        assert.equal(uniqueIds.size, count);
+      for (const count of [2, 3, 5, 12, 30]) {
+        for (const seed of [1, 7, 4242]) {
+          const world = createClocktowerWorld({
+            seed,
+            entries: makeEntries(count),
+            courseStyle: style,
+            winRule: "first",
+            pickCount: 1,
+          });
+          for (let i = 0; i < limitSteps && !world.completed; i++) {
+            stepClocktowerFixed(world);
+            world.sfxQueue.length = 0;
+            world.impacts.length = 0;
+            world.events.length = 0;
+          }
+          const label = `${style} · ${count} entries · seed ${seed}`;
+          assert.equal(world.completed, true, `${label} must finish within 60s`);
+          assert.equal(world.finishOrder.length, count, label);
+          assert.equal(new Set(world.finishOrder.map((m) => m.id)).size, count, label);
+          assert.ok(
+            world.finishOrder.every((m) => m.finishMs > 0 && m.finishMs <= 60_000),
+            `${label}: every finish time must be a real arrival`,
+          );
+          marbles += count;
+          funnelDrops += world.marbles.filter((m) => m.rescues >= 3).length;
+        }
       }
     }
+    // The progress watchdog is a safety net, not the way marbles normally arrive.
+    assert.ok(
+      funnelDrops / marbles < 0.05,
+      `funnel rescues too frequent: ${funnelDrops}/${marbles}`,
+    );
+  });
+
+  it("keeps the classic 2-entry run from stalling (regression: no arrival after 90s)", () => {
+    for (const seed of [1, 7, 42, 777, 9999]) {
+      const world = createClocktowerWorld({
+        seed,
+        entries: makeEntries(2),
+        courseStyle: "classic",
+        winRule: "last",
+        pickCount: 1,
+      });
+      for (let i = 0; i < Math.ceil(45 / FIXED_DT) && !world.completed; i++) {
+        stepClocktowerFixed(world);
+      }
+      assert.equal(world.completed, true, `classic 2-entry seed ${seed} must finish within 45s`);
+    }
+  });
+
+  it("skip-to-result still returns a full ordering", () => {
+    const world = createClocktowerWorld({
+      seed: 2024,
+      entries: makeEntries(24),
+      courseStyle: "chaos",
+      winRule: "first",
+      pickCount: 1,
+    });
+    const finished = runClocktowerToCompletion(world, 60);
+    assert.equal(finished.length, 24);
+    assert.equal(world.completed, true);
   });
 
   it("resolves all 5 win rules accurately", () => {

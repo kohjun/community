@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import { ArrowDown, ArrowUp, Clock3, GripVertical, Send, SkipForward } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import { TEMPERATURE_MODE_INFO, type TemperatureView } from "@/domain/temperature-game";
+import { isTopScorer, juice } from "@/lib/juiceHelper";
+import { soundManager } from "@/lib/soundManager";
+import { useCountdownCue, useEdge, useGameAudio, useTimedCues } from "@/lib/useGameAudio";
 import { CreativeScores, CreativeWinners } from "./creative-game-common";
 import cg from "./creative-games.module.css";
 import styles from "./temperature-game-stage.module.css";
@@ -125,6 +128,7 @@ function OrderCards({
   const situations = new Map(game.situations.map((item) => [item.id, item.text]));
   const names = new Map(game.roster.map((person) => [person.id, person.nickname]));
   const locked = disabled || !!game.myOrder;
+  useEdge(draft.join(","), () => juice.tick({ pitchStep: 2, gameId: "temperature" }));
   function move(id: string, to: number) {
     if (locked) return;
     const from = draft.indexOf(id);
@@ -543,6 +547,79 @@ export function TemperatureGameStage({
   const canWrite = game.stage === "situations" && playing && !game.mySituation;
   const validText = text.trim().length >= 2;
 
+  // ── Sound & juice: hot / cold psychology. Warm (orange) edge on a hit, cool (blue) on a miss.
+  // The stage remounts every turn (keyed), so edges never replay and BGM continues seamlessly.
+  const taskRef = useRef<HTMLDivElement | null>(null);
+  const secretRef = useRef<HTMLDivElement | null>(null);
+  const cues = useTimedCues();
+  useGameAudio("temperature", {
+    active: !finished,
+    duck: game.stage === "clue" ? 0.5 : 0,
+  });
+  const ordering = game.stage === "ordering" && !!game.mySituation && !game.myOrder;
+  useCountdownCue(game.endsAt !== null ? seconds : null, {
+    active: game.endsAt !== null && !finished && (canGuess || canWrite || ordering),
+    from: 5,
+    gameId: "temperature",
+  });
+  useEdge(
+    phase,
+    () => {
+      if (game.stage === "guess" || game.stage === "ordering") {
+        juice.flip({ pop: taskRef.current, gameId: "temperature" });
+        return;
+      }
+      if (game.stage === "review" && result) {
+        const mine =
+          result.mode === "basic"
+            ? result.guesses.find((entry) => entry.id === me)
+            : result.orders.find((entry) => entry.id === me);
+        const skipped = result.mode === "basic" && result.skipped;
+        if (skipped) {
+          juice.flip({ pop: taskRef.current, gameId: "temperature" });
+          return;
+        }
+        juice.drumroll({ gameId: "temperature" });
+        cues([
+          [
+            1050,
+            () => {
+              if (!mine) juice.reveal({ pop: taskRef.current, gameId: "temperature" });
+              else if (mine.points > 0)
+                juice.correct({ tone: "warm", pop: taskRef.current, gameId: "temperature" });
+              else juice.wrong({ tone: "cold", gameId: "temperature" });
+            },
+          ],
+        ]);
+        return;
+      }
+      if (game.stage === "result")
+        juice.finish(isTopScorer(game.roster, me), { gameId: "temperature" });
+    },
+    () => {
+      // New turn: the clue-giver flips their secret card; everyone else gets a soft bounce.
+      if (game.stage === "clue" && isClue)
+        juice.flip({ pop: secretRef.current, gameId: "temperature" });
+      else if (!finished)
+        soundManager.play("sli_bounce", { intensity: 0.55, gameId: "temperature" });
+    },
+  );
+  // Slider: a thermometer tick every 5 degrees, pitch rising with the number.
+  useEdge(number, (next, prev) => {
+    if (Math.floor(next / 5) !== Math.floor(prev / 5))
+      juice.tick({ pitchStep: Math.round((next / 100) * 14) - 3, gameId: "temperature" });
+  });
+  useEdge(
+    `${game.myGuess !== null}|${game.mySituation ? 1 : 0}|${game.myOrder ? 1 : 0}`,
+    (next, prev) => {
+      if (
+        next.split("|").filter((v) => v === "true" || v === "1").length >
+        prev.split("|").filter((v) => v === "true" || v === "1").length
+      )
+        juice.lock({ pop: taskRef.current, gameId: "temperature" });
+    },
+  );
+
   return (
     <section className={cg.stage} aria-label="마음의 온도">
       {toast && (
@@ -597,7 +674,7 @@ export function TemperatureGameStage({
         </ol>
       )}
 
-      <div className={cg.dgTask} data-tone={task.tone}>
+      <div ref={taskRef} className={cg.dgTask} data-tone={task.tone}>
         <span className={cg.dgTaskEmoji} aria-hidden="true">
           {task.emoji}
         </span>
@@ -629,7 +706,7 @@ export function TemperatureGameStage({
       )}
 
       {game.mySecret !== null && game.stage === "clue" && (
-        <div className={styles.secret} style={heatStyle(game.mySecret)}>
+        <div ref={secretRef} className={styles.secret} style={heatStyle(game.mySecret)}>
           <span>🔒 나만 보는 비밀 숫자</span>
           <strong>{game.mySecret}</strong>
           <p>

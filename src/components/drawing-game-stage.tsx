@@ -4,6 +4,9 @@ import { Dices, Hourglass, Send, ThumbsUp } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import { DRAWING_MODES, type DrawingChain, type DrawingView } from "@/domain/creative-games";
 import { uploadGameMedia } from "@/lib/game-media-client";
+import { isTopScorer, juice } from "@/lib/juiceHelper";
+import { soundManager } from "@/lib/soundManager";
+import { useEdge, useGameAudio } from "@/lib/useGameAudio";
 import { GameCanvas, type CanvasHandle } from "./game-canvas";
 import {
   CreativeClock,
@@ -253,6 +256,52 @@ export function DrawingGameStage({
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // ── Sound & juice: playful quiz feedback. Nothing ever shakes (the canvas maps pointer coords).
+  const taskRef = useRef<HTMLDivElement | null>(null);
+  const guessesRef = useRef<HTMLUListElement | null>(null);
+  useGameAudio("drawing", { active: !finished && game.stage !== "lobby" });
+  useEdge(game.phaseId, () => juice.flip({ pop: taskRef.current, gameId: "drawing" }));
+  useEdge(drawingNow && !game.submitted && !game.paused, (next, prev) => {
+    if (next && !prev) juice.sli({ pop: taskRef.current, gameId: "drawing" });
+  });
+  useEdge(`${game.phaseId}:${game.submitted}`, (next, prev) => {
+    if (next.split(":")[0] === prev.split(":")[0] && game.submitted)
+      juice.morph({ gameId: "drawing" });
+  });
+  const myAccepted = game.guesses.filter((g) => g.accepted).length;
+  // Accepted answers within the same phase: my guess accepted (guesser) or I accepted one (artist).
+  useEdge(`${game.phaseId}:${myAccepted}`, (next, prev) => {
+    const [phase, count] = next.split(":");
+    const [prevPhase, prevCount] = prev.split(":");
+    if (phase !== prevPhase || Number(count) <= Number(prevCount)) return;
+    if (game.canGuess) {
+      juice.correct({ origin: guessesRef.current, gameId: "drawing" });
+      juice.combo(Math.min(6, myAccepted), { origin: guessesRef.current, gameId: "drawing" });
+    } else if (game.canJudge) {
+      juice.lock({ gameId: "drawing" });
+    }
+  });
+  useEdge(game.myVote ?? null, (next, prev) => {
+    if (next && !prev) juice.lock({ gameId: "drawing" });
+  });
+  useEdge(
+    game.revealed.map((c) => `${c.id}:${c.winner ?? ""}:${c.skipped ? 1 : 0}`).join("|"),
+    () => {
+      const latest = game.revealed.at(-1);
+      if (!latest) return;
+      if (latest.winner === self) juice.combo(3, { gameId: "drawing" });
+      else if (latest.winner)
+        soundManager.play("correct_chime", { intensity: 0.4, gameId: "drawing" });
+      else if (!latest.skipped && game.settings.mode !== "relay")
+        juice.wrong({ intensity: 0.45, gameId: "drawing" });
+      else juice.flip({ gameId: "drawing" });
+    },
+  );
+  useEdge(game.stage, (next) => {
+    if (next === "result")
+      juice.finish(scored && isTopScorer(game.roster, self), { gameId: "drawing" });
+  });
+
   const current = stepIndex(game, drawingNow);
   const progressLabel = [
     game.settings.sets > 1 ? `${game.set}/${game.settings.sets}바퀴` : null,
@@ -351,6 +400,7 @@ export function DrawingGameStage({
           serverNow={game.serverNow}
           paused={game.paused}
           onExpired={onRefresh}
+          countdownCue={{ gameId: "drawing" }}
         />
       </header>
 
@@ -370,6 +420,7 @@ export function DrawingGameStage({
       )}
 
       <div
+        ref={taskRef}
         className={styles.dgTask}
         data-tone={task.tone}
         data-prompt={drawingNow && !game.submitted && !game.paused}
@@ -516,7 +567,7 @@ export function DrawingGameStage({
       {game.canGuess && (
         <>
           {game.guesses.length > 0 && (
-            <ul className={styles.dgGuesses} aria-label="내가 낸 답">
+            <ul ref={guessesRef} className={styles.dgGuesses} aria-label="내가 낸 답">
               {game.guesses.map((g) => (
                 <li key={g.id} data-accepted={g.accepted}>
                   {g.accepted ? "✅" : "⏳"} {g.text}

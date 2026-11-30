@@ -50,6 +50,10 @@ import {
   type DetectedObjectBox,
 } from "@/lib/vision/mediapipe";
 import { snapSfx } from "@/lib/vision/sfx";
+import { juice, triggerVibrate, triggerVignette, HAPTICS } from "@/lib/juiceHelper";
+import { soundManager, useSoundSettings } from "@/lib/soundManager";
+import { useCountdownCue, useEdge, useGameAudio } from "@/lib/useGameAudio";
+import { JuiceLayer } from "./juice-layer";
 import { SnapPang3dStage, type Snap3dLiveState } from "./snap-pang-3d";
 import styles from "./snap-pang-stage.module.css";
 
@@ -230,7 +234,7 @@ export function SnapPangStage({
   const isFaceCopy = mission?.kind === "face" && mission.subMode === "face-copy";
   const isAttacker = isSmileBomb && mission?.attackerId === viewerId;
 
-  const [muted, setMuted] = useState(false);
+  const { muted } = useSoundSettings();
   // Bumped by the retry buttons to start the camera / reload the recognition model again.
   const [cameraAttempt, setCameraAttempt] = useState(0);
   const [modelAttempt, setModelAttempt] = useState(0);
@@ -389,10 +393,94 @@ export function SnapPangStage({
     );
   }, [game.stage, game.runId, game.lastResult, isPlayer, viewerId, showFlash]);
 
-  // Play victory fanfare when reaching 3D podium
+  // ── Sound & juice (presentation only: reads state, never changes game flow) ──
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const playing = game.stage === "briefing" || game.stage === "active" || game.stage === "reveal";
+  const bombLevel =
+    isSmileBomb && game.stage === "active" && !myPopped && !isAttacker
+      ? myTension >= 80
+        ? 2
+        : myTension >= 50
+          ? 1
+          : 0
+      : 0;
+  const bgmIntensity = !playing
+    ? 0
+    : game.stage === "active" && remainingSec !== null && remainingSec <= 5
+      ? 0.9
+      : bombLevel > 0
+        ? 0.6 + bombLevel * 0.2
+        : game.stage === "active"
+          ? 0.35
+          : 0;
+  useGameAudio("snap-pang", { active: playing, intensity: bgmIntensity });
+
+  // Briefing 4→1: rising ready-ticks; the last 5 active seconds: accelerating beeps + red edge.
+  useCountdownCue(remainingSec, {
+    active: game.stage === "briefing" && !game.paused,
+    from: 4,
+    onCue: (s) =>
+      soundManager.play("countdown_tick", { pitchStep: (4 - s) * 3, gameId: "snap-pang" }),
+  });
+  useCountdownCue(remainingSec, {
+    active: game.stage === "active" && !game.paused && !hasSubmitted && !myPopped,
+    from: 5,
+    gameId: "snap-pang",
+  });
+
+  useEdge(`${game.runId ?? "none"}:${game.round}:${game.stage}`, () => {
+    if (game.stage === "active") juice.start({ gameId: "snap-pang" });
+  });
+
+  // Smile bomb: fuse hiss when tension crosses 50/80, plus a heartbeat that speeds up with danger.
+  useEdge(bombLevel, (next, prev) => {
+    if (next > prev) juice.fuse({ gameId: "snap-pang" });
+  });
   useEffect(() => {
-    if (game.stage === "result") snapSfx.play("fanfare");
-  }, [game.stage]);
+    if (bombLevel === 0) return;
+    const level = bombLevel === 2 ? 0.9 : 0.5;
+    juice.heartbeat(level, { gameId: "snap-pang" });
+    const timer = setInterval(
+      () => juice.heartbeat(level, { gameId: "snap-pang" }),
+      bombLevel === 2 ? 620 : 1000,
+    );
+    return () => clearInterval(timer);
+  }, [bombLevel]);
+
+  useEdge(myPopped, (next) => {
+    if (next) juice.explode({ shake: viewportRef.current, gameId: "snap-pang" });
+  });
+
+  // In-round feedback cards: success → climbing sparkle combo, fail → cold edge + soft haptic.
+  useEdge(flash?.id ?? null, () => {
+    if (!flash || game.stage !== "active") return;
+    if (flash.tone === "success") juice.combo(faceStepIndex, { gameId: "snap-pang" });
+    else {
+      triggerVignette({ tone: "cold", opacity: 0.36, durationMs: 650 });
+      triggerVibrate(HAPTICS.fail);
+    }
+  });
+
+  // Reveal: my pass / fail chime; spectators get a card flip.
+  useEdge(
+    game.stage === "reveal" && game.lastResult
+      ? `${game.runId ?? "none"}:${game.lastResult.round}`
+      : null,
+    (next) => {
+      if (!next || !game.lastResult) return;
+      const mine = game.lastResult.entries.find((entry) => entry.playerId === viewerId);
+      if (!isPlayer || !mine) juice.flip({ gameId: "snap-pang" });
+      else if (mine.points > 0) juice.correct({ gameId: "snap-pang" });
+      else juice.wrong({ gameId: "snap-pang" });
+    },
+  );
+
+  // Podium: fanfare once per run (never replayed when re-entering a finished room).
+  useEdge(game.stage, (next) => {
+    if (next !== "result") return;
+    if (game.roster[0]?.id === viewerId) juice.celebrate({ gameId: "snap-pang" });
+    else snapSfx.play("fanfare");
+  });
 
   // Track completed Snap Pang round once per (runId, round)
   const trackedRoundRef = useRef<string>("");
@@ -887,9 +975,8 @@ export function SnapPangStage({
             className={styles.audioToggle}
             aria-label={muted ? "효과음 켜기" : "효과음 끄기"}
             onClick={() => {
-              const next = !muted;
-              setMuted(next);
-              snapSfx.muted = next;
+              soundManager.unlockAudio();
+              soundManager.toggleMute();
             }}
           >
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
@@ -913,7 +1000,8 @@ export function SnapPangStage({
 
       {/* Main play area: during camera rounds the live camera IS the play area, with the target,
           live feedback and the shutter drawn on top of it. Otherwise the 3D stage fills it. */}
-      <div className={styles.viewport} data-camera={needsCamera}>
+      <div ref={viewportRef} className={styles.viewport} data-camera={needsCamera}>
+        <JuiceLayer scope="container" />
         {!cameraFront && (
           <div className={styles.sceneLayer}>
             <SnapPang3dStage

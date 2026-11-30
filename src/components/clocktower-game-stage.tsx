@@ -1,15 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Camera,
-  FastForward,
-  Flag,
-  Sparkles,
-  Trophy,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { FastForward, Flag, Sparkles, Tag, Trophy, Volume2, VolumeX } from "lucide-react";
 import {
   CLOCKTOWER_COURSE_META,
   CLOCKTOWER_WIN_RULE_META,
@@ -23,11 +15,10 @@ import {
   type ClocktowerMarbleSim,
 } from "@/lib/clocktower-physics";
 import { clocktowerSfx } from "@/lib/clocktower-sfx";
-import {
-  Clocktower3dScene,
-  type ClocktowerCameraMode,
-  type ClocktowerHudSnapshot,
-} from "./clocktower-3d-scene";
+import { juice } from "@/lib/juiceHelper";
+import { soundManager, useSoundSettings } from "@/lib/soundManager";
+import { useEdge, useGameAudio } from "@/lib/useGameAudio";
+import { Clocktower2dBoard, type ClocktowerHudSnapshot } from "./clocktower-2d-board";
 import styles from "./clocktower-stage.module.css";
 
 type Send = (action: Record<string, unknown>, host?: boolean) => Promise<boolean> | void;
@@ -43,8 +34,9 @@ export function ClocktowerGameStage({
   busy: boolean;
   onAction: Send;
 }) {
-  const [cameraMode, setCameraMode] = useState<ClocktowerCameraMode>("auto");
-  const [muted, setMuted] = useState(false);
+  const [showLabels, setShowLabels] = useState(true);
+  const audioSettings = useSoundSettings();
+  const muted = audioSettings.muted || !audioSettings.sfxEnabled;
   const [hud, setHud] = useState<ClocktowerHudSnapshot | null>(null);
   const submittedPhaseRef = useRef<string | null>(null);
 
@@ -72,15 +64,26 @@ export function ClocktowerGameStage({
   const worldRef = useRef(world);
   worldRef.current = world;
 
-  useEffect(() => {
-    clocktowerSfx.muted = muted;
-  }, [muted]);
-
-  useEffect(() => {
-    if (game.stage === "running") {
-      clocktowerSfx.playStartChime();
-    }
-  }, [game.phaseId, game.stage]);
+  // BGM follows the running stage; cues fire on real stage edges only, so re-entering a room that
+  // already shows the result never replays the fanfare.
+  useGameAudio("clocktower", { active: game.stage === "running" });
+  useEdge(
+    `${game.phaseId}:${game.stage}`,
+    () => {
+      if (game.stage === "running") {
+        clocktowerSfx.playStartChime();
+      } else if (game.stage === "result") {
+        if (game.settings.winRule === "last" || game.settings.winRule === "bottom-n") {
+          juice.penalty();
+        } else {
+          juice.win();
+        }
+      }
+    },
+    () => {
+      if (game.stage === "running") clocktowerSfx.playStartChime();
+    },
+  );
 
   const submitFinalOrder = useCallback(
     (ordered: ClocktowerMarbleSim[]) => {
@@ -138,7 +141,11 @@ export function ClocktowerGameStage({
 
       <div className={styles.mainGrid}>
         {/* 3D Clocktower Canvas */}
-        <section className={styles.stageCard} aria-label="시계탑 드롭 3D 경기장">
+        <section
+          className={styles.stageCard}
+          data-juice-stage=""
+          aria-label="시계탑 드롭 3D 경기장"
+        >
           <div className={styles.canvasBox}>
             <div className={styles.hudTop}>
               <div className={styles.hudGroup}>
@@ -150,9 +157,7 @@ export function ClocktowerGameStage({
                   {game.entries.length} 골인
                 </span>
                 {hud && (
-                  <span className={styles.hudBadge}>
-                    {(hud.elapsedMs / 1000).toFixed(1)}초
-                  </span>
+                  <span className={styles.hudBadge}>{(hud.elapsedMs / 1000).toFixed(1)}초</span>
                 )}
               </div>
 
@@ -160,7 +165,21 @@ export function ClocktowerGameStage({
                 <button
                   type="button"
                   className={styles.iconBtn}
-                  onClick={() => setMuted((v) => !v)}
+                  aria-pressed={showLabels}
+                  onClick={() => {
+                    juice.click();
+                    setShowLabels((v) => !v);
+                  }}
+                >
+                  <Tag size={12} /> 이름표
+                </button>
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={() => {
+                    soundManager.unlockAudio();
+                    soundManager.toggleMute();
+                  }}
                   aria-label={muted ? "효과음 켜기" : "효과음 끄기"}
                 >
                   {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
@@ -179,7 +198,7 @@ export function ClocktowerGameStage({
             </div>
 
             {hud?.slowMoActive && game.stage === "running" && (
-              <div className={styles.slowMoBanner}>🎬 SLOW MOTION · 막판 승부!</div>
+              <div className={styles.slowMoBanner}>🎬 SLOW MOTION · 슬롯 진입!</div>
             )}
 
             {hud?.latestEvent && game.stage === "running" && (
@@ -188,34 +207,11 @@ export function ClocktowerGameStage({
               </div>
             )}
 
-            <div className={styles.cameraBar}>
-              <div className={styles.cameraPills} role="group" aria-label="카메라 시점">
-                {(
-                  [
-                    ["auto", "자동 연출"],
-                    ["leader", "선두"],
-                    ["laggard", "꼴등"],
-                    ["wide", "전체 탑"],
-                  ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className={styles.iconBtn}
-                    aria-pressed={cameraMode === mode}
-                    onClick={() => setCameraMode(mode)}
-                  >
-                    <Camera size={12} /> {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <Clocktower3dScene
+            <Clocktower2dBoard
               key={`${game.phaseId}:${game.seed}`}
               worldRef={worldRef}
               running={game.stage === "running"}
-              cameraMode={cameraMode}
+              showLabels={showLabels}
               highlightPlayerId={room.viewer.id}
               onHudUpdate={setHud}
               onComplete={submitFinalOrder}
@@ -275,9 +271,7 @@ export function ClocktowerGameStage({
                     className={`${styles.standingRow} ${isMe ? styles.standingRowMe : ""}`}
                   >
                     <div className={styles.standingLeft}>
-                      <span
-                        className={`${styles.rankBadge} ${idx < 3 ? styles.rankBadgeTop : ""}`}
-                      >
+                      <span className={`${styles.rankBadge} ${idx < 3 ? styles.rankBadgeTop : ""}`}>
                         {idx + 1}
                       </span>
                       <span className={styles.dot} style={{ background: row.color }} />

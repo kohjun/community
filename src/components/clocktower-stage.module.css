@@ -95,8 +95,8 @@
 
 .mainGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
-  gap: 18px;
+  grid-template-columns: minmax(340px, 460px) minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
 }
 
@@ -112,21 +112,204 @@
 .canvasBox {
   position: relative;
   width: 100%;
-  height: min(68vh, 620px);
-  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+}
+
+.boardShell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: #0b1020;
+}
+
+.boardCanvasWrap {
+  position: relative;
+  width: 100%;
+  height: min(76vh, 720px);
+  min-height: 540px;
+  overflow: hidden;
+}
+
+.boardCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.slotBay {
+  display: grid;
+  gap: 2px;
+  background: linear-gradient(90deg, #0a84fe 0%, #fbbf24 50%, #0a84fe 100%);
+  padding-top: 2px;
+  border-top: 1px solid rgba(10, 132, 254, 0.75);
+}
+
+.slotCell {
+  position: relative;
+  min-height: 84px;
+  padding: 10px 8px 11px;
+  background: #0e162b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  text-align: center;
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.slotCell[data-tone="gold"][data-lit="true"] {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.34) 0%, #1b1710 100%);
+  box-shadow: inset 0 0 24px rgba(251, 191, 36, 0.42);
+}
+
+.slotCell[data-tone="crimson"][data-lit="true"] {
+  background: linear-gradient(180deg, rgba(225, 29, 72, 0.38) 0%, #240c16 100%);
+  box-shadow: inset 0 0 26px rgba(251, 113, 133, 0.5);
+}
+
+.slotCell[data-tone="blue"][data-lit="true"] {
+  background: linear-gradient(180deg, rgba(10, 132, 254, 0.28) 0%, #0e172c 100%);
+  box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+.slotTitle {
+  font-size: 13.5px;
+  font-weight: 850;
+  line-height: 1.25;
+  color: #f8fafc;
+  letter-spacing: -0.02em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: keep-all;
+}
+
+.slotCell[data-tone="gold"] .slotTitle {
+  color: #fde68a;
+}
+
+.slotCell[data-tone="crimson"] .slotTitle {
+  color: #fda4af;
+}
+
+.slotCell[data-tone="blue"] .slotTitle {
+  color: #7dd3fc;
+}
+
+.slotSub {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: #cbd5e1;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: keep-all;
+}
+
+.slotChips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.slotMarbleChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 750;
+  max-width: 120px;
+}
+
+.slotMarbleChip > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.climaxPopup {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: min(90%, 340px);
+  padding: 13px 16px;
+  border-radius: 16px;
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 16px 36px rgba(3, 7, 18, 0.65);
+  animation: popBanner 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.climaxPopupWin {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(146, 64, 14, 0.92) 100%);
+  border: 1.5px solid #fbbf24;
+  color: #fff;
+}
+
+.climaxPopupPenalty {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(159, 18, 57, 0.92) 100%);
+  border: 1.5px solid #fb7185;
+  color: #fff;
+}
+
+.climaxBadge {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fde68a;
+}
+
+.climaxPopup strong {
+  font-size: 16px;
+  font-weight: 850;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.climaxPopup span:last-child {
+  font-size: 12px;
+  color: #e2e8f0;
+}
+
+@keyframes popBanner {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
 }
 
 .hudTop {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  pointer-events: none;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, #0f172a 0%, #0b1020 100%);
+  border-bottom: 1px solid rgba(251, 191, 36, 0.22);
 }
 
 .hudGroup {
@@ -134,7 +317,6 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  pointer-events: auto;
 }
 
 .hudBadge {
@@ -172,7 +354,9 @@
   font-weight: 700;
   cursor: pointer;
   backdrop-filter: blur(8px);
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .iconBtn:hover {
@@ -216,10 +400,10 @@
 
 .commentaryBar {
   position: absolute;
-  bottom: 54px;
+  bottom: 102px;
   left: 12px;
   right: 12px;
-  z-index: 5;
+  z-index: 6;
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -633,9 +817,9 @@
   .mainGrid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .canvasBox {
-    height: min(58vh, 520px);
-    min-height: 390px;
+  .boardCanvasWrap {
+    height: min(72vh, 620px);
+    min-height: 500px;
   }
 }
 

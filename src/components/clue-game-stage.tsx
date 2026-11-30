@@ -4,6 +4,9 @@ import { MapPin as MapPinIcon, Send } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import { CLUE_MODES } from "@/domain/creative-games";
 import type { MapPoint, MapPin } from "@/lib/naver-maps";
+import { isTopScorer, juice } from "@/lib/juiceHelper";
+import { soundManager } from "@/lib/soundManager";
+import { useEdge, useGameAudio, useMediaDuck, useTimedCues } from "@/lib/useGameAudio";
 import { NaverEventMap } from "./naver-event-map";
 import { NaverStreetView } from "./naver-street-view";
 import {
@@ -282,11 +285,55 @@ export function ClueGameStage({
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // ── Sound & juice: explorer quiz. No shakes — the street view / map are drag surfaces.
+  const stageRef = useRef<HTMLElement | null>(null);
+  const taskRef = useRef<HTMLDivElement | null>(null);
+  const cues = useTimedCues();
+  useGameAudio("clue", { active: !finished && game.stage !== "lobby" });
+  // Quiz clips (audio / video) silence the BGM while they play.
+  useMediaDuck(stageRef);
+  useEdge(`${game.phaseId}:${game.stage}`, () => {
+    if (game.stage === "guess") {
+      juice.flip({ pop: taskRef.current, gameId: "clue" });
+      return;
+    }
+    if (game.stage === "review" && game.result) {
+      const mine = game.result.answers.find((a) => a.playerId === self);
+      juice.drumroll({ gameId: "clue" });
+      cues([
+        [
+          1050,
+          () => {
+            if (!mine) juice.flip({ pop: taskRef.current, gameId: "clue" });
+            else if ((mine.points ?? 0) > 0)
+              juice.correct({ origin: taskRef.current, pop: taskRef.current, gameId: "clue" });
+            else juice.wrong({ gameId: "clue" });
+          },
+        ],
+      ]);
+      return;
+    }
+    if (game.stage === "result") juice.finish(isTopScorer(game.roster, self), { gameId: "clue" });
+  });
+  useEdge(zoomStage, (next, prev) => {
+    if (next > prev) soundManager.play("wind_lift", { gameId: "clue" });
+  });
+  useEdge(point ? `${point.latitude},${point.longitude}` : null, (next) => {
+    if (next) juice.tick({ pitchStep: 4, gameId: "clue" });
+  });
+  useEdge(choice, (next) => {
+    if (next !== null) juice.tap({ gameId: "clue" });
+  });
+  useEdge(`${game.phaseId}:${submitted}`, (next, prev) => {
+    if (next.split(":")[0] === prev.split(":")[0] && submitted)
+      juice.lock({ intensity: 0.6, pop: taskRef.current, gameId: "clue" });
+  });
+
   const showMap = !quiz && (game.stage === "guess" || !!result);
   const canSubmit = game.stage === "guess" && game.canAnswer && !submitted;
 
   return (
-    <section className={styles.stage} aria-label="단서각 게임">
+    <section ref={stageRef} className={styles.stage} aria-label="단서각 게임">
       {toast && (
         <div key={toast.id} className={styles.dgToast} role="status">
           {toast.text}
@@ -314,10 +361,13 @@ export function ClueGameStage({
           serverNow={game.serverNow}
           paused={game.paused}
           onExpired={onRefresh}
+          countdownCue={
+            game.stage === "guess" && game.canAnswer && !submitted ? { gameId: "clue" } : null
+          }
         />
       </header>
 
-      <div className={styles.dgTask} data-tone={task.tone}>
+      <div ref={taskRef} className={styles.dgTask} data-tone={task.tone}>
         <span className={styles.dgTaskEmoji} aria-hidden="true">
           {task.emoji}
         </span>

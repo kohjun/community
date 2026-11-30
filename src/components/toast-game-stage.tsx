@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { Clock3, GlassWater, LockKeyhole, MessageCircle, Send, SkipForward } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import { TOAST_MODE_INFO } from "@/domain/toast-game";
+import { juice, triggerPop } from "@/lib/juiceHelper";
+import { soundManager } from "@/lib/soundManager";
+import { useCountdownCue, useEdge, useGameAudio, useTimedCues } from "@/lib/useGameAudio";
 import { CreativeScores } from "./creative-game-common";
 import cg from "./creative-games.module.css";
 import styles from "./toast-game-stage.module.css";
@@ -167,6 +170,97 @@ export function ToastGameStage({
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // ── Sound & juice: party read-the-room. Glasses clink one by one at the reveal.
+  const taskRef = useRef<HTMLDivElement | null>(null);
+  const questionRef = useRef<HTMLDivElement | null>(null);
+  const reviewRef = useRef<HTMLDivElement | null>(null);
+  const glassesRef = useRef<HTMLDivElement | null>(null);
+  const finalRef = useRef<HTMLDivElement | null>(null);
+  const finishHandledByReveal = useRef(false);
+  const cues = useTimedCues();
+  useGameAudio("toast", {
+    active: !finished && g.stage !== "lobby",
+    duck: g.stage === "asking" ? 0.5 : 0,
+  });
+  useCountdownCue(g.stage === "answering" && g.endsAt !== null ? seconds : null, {
+    active: g.stage === "answering" && g.endsAt !== null && playing && !g.mySubmitted,
+    from: 5,
+    gameId: "toast",
+  });
+  // Reveal (review, or straight to result on the last turn): drumroll → glasses light up → verdict.
+  useEdge(g.history.length, (next, prev) => {
+    finishHandledByReveal.current = false;
+    if (next <= prev || !latest) return;
+    if (latest.outcome === "skipped" || latest.actual === null) {
+      juice.flip({ pop: taskRef.current, gameId: "toast" });
+      return;
+    }
+    const lit = Math.min(latest.actual, 12);
+    const hit = latest.points > 0;
+    const endsGame = g.stage === "result";
+    finishHandledByReveal.current = endsGame;
+    juice.drumroll({ gameId: "toast" });
+    const glasses = Array.from(glassesRef.current?.children ?? []) as HTMLElement[];
+    const verdictAt = 1050 + lit * 150 + 120;
+    cues([
+      ...Array.from(
+        { length: lit },
+        (_, i) =>
+          [
+            1050 + i * 150,
+            () => {
+              juice.clink(i * 2, { gameId: "toast" });
+              triggerPop(glasses[i], { scale: 1.2, durationMs: 260 });
+            },
+          ] as const,
+      ),
+      [
+        verdictAt,
+        () => {
+          if (hit)
+            juice.correct({
+              tone: "gold",
+              origin: reviewRef.current,
+              pop: reviewRef.current,
+              gameId: "toast",
+            });
+          else juice.wrong({ gameId: "toast" });
+        },
+      ],
+      ...(endsGame
+        ? [
+            [
+              verdictAt + 700,
+              () => juice.finish(isWinner, { pop: finalRef.current, gameId: "toast" }),
+            ] as const,
+          ]
+        : []),
+    ]);
+  });
+  useEdge(phase, () => {
+    if (g.stage === "asking") {
+      if (isQuestioner) juice.sli({ pop: taskRef.current, gameId: "toast" });
+      else soundManager.play("roulette_tick", { gameId: "toast" });
+    } else if (g.stage === "answering") {
+      juice.clink(0, { pop: questionRef.current, gameId: "toast" });
+    } else if (g.stage === "result" && !finishHandledByReveal.current) {
+      juice.finish(isWinner, { pop: finalRef.current, gameId: "toast" });
+    }
+  });
+  useEdge(own, (next) => {
+    if (next === true) juice.clink(5, { gameId: "toast" });
+    else if (next === false) soundManager.play("bounce", { intensity: 0.5, gameId: "toast" });
+  });
+  useEdge(prediction, (next) => {
+    if (next !== null) juice.tick({ pitchStep: next, gameId: "toast" });
+  });
+  useEdge(g.mySubmitted, (next, prev) => {
+    if (next && !prev) juice.lock({ gameId: "toast" });
+  });
+  useEdge(g.lastWords.length, (next, prev) => {
+    if (next > prev) juice.morph({ gameId: "toast" });
+  });
+
   if (g.stage === "lobby")
     return (
       <section className={styles.prepare} aria-label="건배의 눈치 안내">
@@ -236,7 +330,7 @@ export function ToastGameStage({
         </ol>
       )}
 
-      <div className={cg.dgTask} data-tone={task.tone}>
+      <div ref={taskRef} className={cg.dgTask} data-tone={task.tone}>
         <span className={cg.dgTaskEmoji} aria-hidden="true">
           {task.emoji}
         </span>
@@ -328,7 +422,7 @@ export function ToastGameStage({
 
       {g.stage === "answering" && (
         <>
-          <div className={styles.questionCard}>
+          <div ref={questionRef} className={styles.questionCard}>
             <small>{who(g.questionerId)}의 질문</small>
             <h2>{g.question}</h2>
             <div className={styles.progress} aria-hidden="true">
@@ -411,7 +505,7 @@ export function ToastGameStage({
       )}
 
       {g.stage === "review" && latest && (
-        <div className={styles.review}>
+        <div ref={reviewRef} className={styles.review}>
           <h2>
             {latest.outcome === "skipped"
               ? "이번 질문은 쉬어가요"
@@ -424,7 +518,11 @@ export function ToastGameStage({
           </p>
           {latest.actual !== null && (
             <>
-              <div className={styles.glasses} aria-label={`${total}명 중 ${latest.actual}명 건배`}>
+              <div
+                ref={glassesRef}
+                className={styles.glasses}
+                aria-label={`${total}명 중 ${latest.actual}명 건배`}
+              >
                 {Array.from({ length: total }, (_, i) => (
                   <span key={i} data-on={i < latest.actual!} aria-hidden="true">
                     <GlassWater size={20} />
@@ -483,7 +581,7 @@ export function ToastGameStage({
       )}
 
       {finished && (
-        <div className={styles.final}>
+        <div ref={finalRef} className={styles.final}>
           <span aria-hidden="true">{g.stage === "aborted" ? "👋" : "🏆"}</span>
           <h2>
             {g.stage === "aborted"

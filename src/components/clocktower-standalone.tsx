@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
-  Camera,
   Download,
   FastForward,
   Flag,
@@ -13,6 +12,7 @@ import {
   Share2,
   Shuffle,
   Sparkles,
+  Tag,
   Trophy,
   UsersRound,
   Volume2,
@@ -43,12 +43,10 @@ import {
   type ClocktowerMarbleSim,
 } from "@/lib/clocktower-physics";
 import { clocktowerSfx } from "@/lib/clocktower-sfx";
+import { juice } from "@/lib/juiceHelper";
+import { soundManager, useSoundSettings } from "@/lib/soundManager";
 import { trackEvent } from "@/lib/analytics-client";
-import {
-  Clocktower3dScene,
-  type ClocktowerCameraMode,
-  type ClocktowerHudSnapshot,
-} from "./clocktower-3d-scene";
+import { Clocktower2dBoard, type ClocktowerHudSnapshot } from "./clocktower-2d-board";
 import styles from "./clocktower-stage.module.css";
 
 function randomSeed(): number {
@@ -71,8 +69,9 @@ export function ClocktowerStandalone() {
   const [winRule, setWinRule] = useState<ClocktowerWinRule>("last");
   const [pickCount, setPickCount] = useState(1);
   const [courseStyle, setCourseStyle] = useState<ClocktowerCourseStyle>("classic");
-  const [cameraMode, setCameraMode] = useState<ClocktowerCameraMode>("auto");
-  const [muted, setMuted] = useState(false);
+  const [showLabels, setShowLabels] = useState(true);
+  const audioSettings = useSoundSettings();
+  const muted = audioSettings.muted || !audioSettings.sfxEnabled;
 
   const [runState, setRunState] = useState<"idle" | "running" | "result">("idle");
   const [seed, setSeed] = useState<number>(() => 20261129);
@@ -105,27 +104,36 @@ export function ClocktowerStandalone() {
 
   const worldRef = useRef(world);
   worldRef.current = world;
+  const stageCardRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    clocktowerSfx.muted = muted;
-  }, [muted]);
+    soundManager.setActiveGame("clocktower");
+    return () => {
+      soundManager.stopBgm({ fadeOutMs: 350 });
+    };
+  }, []);
 
   const startDrop = useCallback(
     (labelsOverride?: string[]) => {
       const labels = labelsOverride ?? parsedLabels;
       if (labels.length < CLOCKTOWER_MIN_ENTRIES) return;
-      const entries: ClocktowerEntry[] = labels.slice(0, CLOCKTOWER_MAX_ENTRIES).map((label, idx) => ({
-        id: `entry-${idx}`,
-        label,
-        color: clocktowerColorForIndex(idx),
-        playerId: null,
-      }));
+      const entries: ClocktowerEntry[] = labels
+        .slice(0, CLOCKTOWER_MAX_ENTRIES)
+        .map((label, idx) => ({
+          id: `entry-${idx}`,
+          label,
+          color: clocktowerColorForIndex(idx),
+          playerId: null,
+        }));
+      soundManager.unlockAudio();
       setRunEntries(entries);
       setRankings([]);
       setShareStatus("");
       setSeed(randomSeed());
       setRunState("running");
       clocktowerSfx.playStartChime();
+      void soundManager.playBgm("clocktower");
+      stageCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       trackEvent("web_game_selected", {
         gameType: "clocktower",
       });
@@ -151,6 +159,12 @@ export function ClocktowerStandalone() {
       );
       setRankings(resolved);
       setRunState("result");
+      soundManager.stopBgm({ fadeOutMs: 550 });
+      if (winRule === "last" || winRule === "bottom-n") {
+        juice.penalty();
+      } else {
+        juice.win();
+      }
     },
     [runEntries, winRule, pickCount],
   );
@@ -170,10 +184,7 @@ export function ClocktowerStandalone() {
     setRawInput(copy.join(", "));
   };
 
-  const outcome = useMemo(
-    () => clocktowerOutcomeHeadline(rankings, winRule),
-    [rankings, winRule],
-  );
+  const outcome = useMemo(() => clocktowerOutcomeHeadline(rankings, winRule), [rankings, winRule]);
   const pickedEntries = useMemo(() => rankings.filter((r) => r.picked), [rankings]);
 
   async function handleShareCard(mode: "share" | "download") {
@@ -196,17 +207,15 @@ export function ClocktowerStandalone() {
         },
         headline: outcome.headline,
         subline: outcome.subline,
-        podium: (winRule === "last" || winRule === "bottom-n"
-          ? [...rankings].reverse()
-          : rankings
-        )
+        podium: (winRule === "last" || winRule === "bottom-n" ? [...rankings].reverse() : rankings)
           .slice(0, 5)
           .map((row) => ({
             rank: row.rank,
             nickname: row.label,
-            metric: row.picked && winRule !== "ranking"
-              ? `🎯 당첨 · ${(row.finishMs / 1000).toFixed(2)}초`
-              : `${(row.finishMs / 1000).toFixed(2)}초`,
+            metric:
+              row.picked && winRule !== "ranking"
+                ? `🎯 당첨 · ${(row.finishMs / 1000).toFixed(2)}초`
+                : `${(row.finishMs / 1000).toFixed(2)}초`,
           })),
         myHighlight: null,
         playerCount: rankings.length,
@@ -265,12 +274,12 @@ export function ClocktowerStandalone() {
       <header className={styles.heroCard}>
         <div className={styles.heroCopy}>
           <span className={styles.eyebrow}>
-            <Sparkles size={13} /> SLIPER 3D GOLDBERG MACHINE · 비로그인 즉시 실행
+            <Sparkles size={13} /> SLIPER 2.5D CLOCKTOWER DROP · 비로그인 즉시 실행
           </span>
-          <h1>⚙️ 시계탑 드롭 3D</h1>
+          <h1>⚙️ 시계탑 드롭 2.5D</h1>
           <p>
-            톱니바퀴·무게 시소·뒤집히는 바가지가 연쇄 역전을 만드는 3D 물리 추첨기! 벌칙자 뽑기,
-            점심 메뉴 룰렛, 술값·커피 내기, 순서 정하기까지 10초 만에 돌려보세요.
+            톱니바퀴·무게 시소·뒤집히는 바가지가 연쇄 역전을 만드는 2.5D 정면 직교 물리 추첨기!
+            벌칙자 뽑기, 점심 메뉴 룰렛, 술값·커피 내기, 순서 정하기까지 10초 만에 돌려보세요.
           </p>
         </div>
         <div className={styles.heroPills}>
@@ -298,11 +307,7 @@ export function ClocktowerStandalone() {
             </div>
           )}
           <div className={styles.actionRow}>
-            <button
-              type="button"
-              className={styles.primaryAction}
-              onClick={() => startDrop()}
-            >
+            <button type="button" className={styles.primaryAction} onClick={() => startDrop()}>
               <RefreshCw size={16} /> 같은 항목으로 한 번 더!
             </button>
             <button
@@ -327,8 +332,13 @@ export function ClocktowerStandalone() {
       )}
 
       <div className={styles.mainGrid}>
-        {/* Left: 3D Clocktower Canvas */}
-        <section className={styles.stageCard} aria-label="시계탑 드롭 3D 무대">
+        {/* Left: 2.5D Clocktower Canvas */}
+        <section
+          ref={stageCardRef}
+          className={styles.stageCard}
+          data-juice-stage=""
+          aria-label="시계탑 드롭 2.5D 무대"
+        >
           <div className={styles.canvasBox}>
             <div className={styles.hudTop}>
               <div className={styles.hudGroup}>
@@ -347,17 +357,27 @@ export function ClocktowerStandalone() {
                 <button
                   type="button"
                   className={styles.iconBtn}
-                  onClick={() => setMuted((v) => !v)}
+                  aria-pressed={showLabels}
+                  onClick={() => {
+                    juice.click();
+                    setShowLabels((v) => !v);
+                  }}
+                >
+                  <Tag size={12} /> 이름표
+                </button>
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={() => {
+                    soundManager.unlockAudio();
+                    soundManager.toggleMute();
+                  }}
                   aria-label={muted ? "효과음 켜기" : "효과음 끄기"}
                 >
                   {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                 </button>
                 {runState === "running" && (
-                  <button
-                    type="button"
-                    className={styles.iconBtn}
-                    onClick={handleSkipToResult}
-                  >
+                  <button type="button" className={styles.iconBtn} onClick={handleSkipToResult}>
                     <FastForward size={13} /> 결과 바로 보기
                   </button>
                 )}
@@ -365,7 +385,7 @@ export function ClocktowerStandalone() {
             </div>
 
             {hud?.slowMoActive && runState === "running" && (
-              <div className={styles.slowMoBanner}>🎬 SLOW MOTION · 결승선 직전!</div>
+              <div className={styles.slowMoBanner}>🎬 SLOW MOTION · 슬롯 진입!</div>
             )}
 
             {hud?.latestEvent && runState === "running" && (
@@ -374,34 +394,11 @@ export function ClocktowerStandalone() {
               </div>
             )}
 
-            <div className={styles.cameraBar}>
-              <div className={styles.cameraPills} role="group" aria-label="카메라 시점">
-                {(
-                  [
-                    ["auto", "자동 연출"],
-                    ["leader", "선두"],
-                    ["laggard", "꼴등"],
-                    ["wide", "전체 탑"],
-                  ] as const
-                ).map(([mode, label]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    className={styles.iconBtn}
-                    aria-pressed={cameraMode === mode}
-                    onClick={() => setCameraMode(mode)}
-                  >
-                    <Camera size={12} /> {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <Clocktower3dScene
+            <Clocktower2dBoard
               key={`${seed}-${courseStyle}`}
               worldRef={worldRef}
               running={runState === "running"}
-              cameraMode={cameraMode}
+              showLabels={showLabels}
               highlightPlayerId={null}
               onHudUpdate={setHud}
               onComplete={handleComplete}
@@ -451,10 +448,7 @@ export function ClocktowerStandalone() {
           <div className={styles.entryChips} aria-label="등록된 구슬 미리보기">
             {parsedLabels.map((label, idx) => (
               <span key={`${idx}-${label}`} className={styles.entryChip}>
-                <span
-                  className={styles.dot}
-                  style={{ background: clocktowerColorForIndex(idx) }}
-                />
+                <span className={styles.dot} style={{ background: clocktowerColorForIndex(idx) }} />
                 {label}
               </span>
             ))}
@@ -546,7 +540,7 @@ export function ClocktowerStandalone() {
               ? "새 시드로 다시 드롭하기"
               : runState === "result"
                 ? "다시 시계탑 드롭 시작!"
-                : "3D 시계탑 드롭 시작!"}
+                : "시계탑 드롭 시작!"}
           </button>
 
           {/* Standings section */}
@@ -588,9 +582,7 @@ export function ClocktowerStandalone() {
                       <div key={row.id} className={styles.standingRow}>
                         <div className={styles.standingLeft}>
                           <span
-                            className={`${styles.rankBadge} ${
-                              idx < 3 ? styles.rankBadgeTop : ""
-                            }`}
+                            className={`${styles.rankBadge} ${idx < 3 ? styles.rankBadgeTop : ""}`}
                           >
                             {idx + 1}
                           </span>
