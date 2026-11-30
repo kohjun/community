@@ -74,7 +74,7 @@ export function GameSettingSwitch({
   onChange,
 }: {
   label: string;
-  detail: string;
+  detail?: string;
   icon: GameGlyph;
   checked: boolean;
   disabled: boolean;
@@ -86,14 +86,15 @@ export function GameSettingSwitch({
       <GameMark name={icon} size={20} />
       <span>
         <strong>{label}</strong>
-        <small id={description}>{detail}</small>
+        {detail && <small id={description}>{detail}</small>}
       </span>
       <input
         type="checkbox"
+        {...{ switch: "" }}
         role="switch"
         className={styles.controlInput}
         aria-label={label}
-        aria-describedby={description}
+        aria-describedby={detail ? description : undefined}
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}

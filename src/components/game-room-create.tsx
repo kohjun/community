@@ -26,7 +26,14 @@ import { AuctionSettingsFields } from "./auction-settings-fields";
 import type { ToastMode } from "@/domain/toast-game";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -74,6 +81,7 @@ export function GameRoomCreate() {
   const setupHeading = useRef<HTMLHeadingElement>(null),
     catalogHeading = useRef<HTMLHeadingElement>(null),
     settingsHeading = useRef<HTMLHeadingElement>(null);
+  const gameCardLink = useRef<HTMLAnchorElement | null>(null);
   const selected = GAME_CATALOG.find((game) => game.id === gameType)!;
   useGameAudio(showSetup ? gameType : null, { role: "solo", scope: "context" });
   const [savedGames, toggleSavedGame] = useSavedGames();
@@ -86,7 +94,7 @@ export function GameRoomCreate() {
         .toLocaleLowerCase()
         .includes(query.trim().toLocaleLowerCase()),
   );
-  function reveal(target: typeof setupHeading) {
+  function reveal(target: { current: HTMLElement | null }) {
     requestAnimationFrame(() => {
       target.current?.focus({ preventScroll: true });
       target.current?.scrollIntoView({
@@ -97,7 +105,6 @@ export function GameRoomCreate() {
   }
   function chooseGame(id: CatalogGameId) {
     const next = GAME_CATALOG.find((game) => game.id === id)!;
-    trackEvent("web_game_selected", { gameType: id });
     setGameType(id);
     if (id === "mafia") {
       setCapacity((v) => Math.min(MAFIA_MAX_PLAYERS, Math.max(MAFIA_MIN_PLAYERS, v)));
@@ -118,6 +125,36 @@ export function GameRoomCreate() {
     setError("");
     setShowSetup(true);
     reveal(setupHeading);
+  }
+  function openGame(event: MouseEvent<HTMLAnchorElement>, id: CatalogGameId) {
+    if (busy) {
+      event.preventDefault();
+      return;
+    }
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    gameCardLink.current = event.currentTarget;
+    const url = new URL(window.location.href);
+    url.searchParams.set("game", id);
+    url.hash = "";
+    window.history.pushState({ sliperGameCatalog: true }, "", url);
+    trackEvent("web_game_selected", { gameType: id });
+    chooseGame(id);
+  }
+  function showCatalog() {
+    setShowSetup(false);
+    reveal(gameCardLink.current?.isConnected ? gameCardLink : catalogHeading);
+  }
+  function returnToCatalog() {
+    if (window.history.state?.sliperGameCatalog === true) {
+      window.history.back();
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete("game");
+    window.history.pushState(null, "", url);
+    showCatalog();
   }
   const [snapPang, setSnapPang] = useState<SnapPangSettings>(DEFAULT_SNAP_PANG_SETTINGS);
   const [clocktower, setClocktower] = useState<ClocktowerSettings>(DEFAULT_CLOCKTOWER_SETTINGS);
@@ -158,11 +195,28 @@ export function GameRoomCreate() {
   const [wordCategory, setWordCategory] = useState<WordCategory>("food"),
     [wordMode, setWordMode] = useState<WordMode>("classic");
   const [fromTown, setFromTown] = useState(false);
-  useEffect(() => {
-    const query = new URLSearchParams(location.search);
+  const readCatalogLocation = useEffectEvent((initial: boolean) => {
+    if (window.location.pathname !== "/games") return;
+    const query = new URLSearchParams(window.location.search);
     setFromTown(query.get("from") === "town");
-    const id = query.get("game");
-    if (GAME_CATALOG.some((game) => game.id === id)) chooseGame(id as CatalogGameId);
+    const game = GAME_CATALOG.find(({ id }) => id === query.get("game"));
+    if (!game) {
+      if (showSetup) showCatalog();
+      return;
+    }
+    if (initial) trackEvent("web_game_selected", { gameType: game.id });
+    if (initial || game.id !== gameType) {
+      chooseGame(game.id);
+    } else if (!showSetup) {
+      setShowSetup(true);
+      reveal(setupHeading);
+    }
+  });
+  useEffect(() => {
+    readCatalogLocation(true);
+    const onHistoryChange = () => readCatalogLocation(false);
+    window.addEventListener("popstate", onHistoryChange);
+    return () => window.removeEventListener("popstate", onHistoryChange);
   }, []);
   const [recent, setRecent] = useState<{ id: string; title: string; phase: string }[]>([]);
   useEffect(() => {
@@ -319,16 +373,16 @@ export function GameRoomCreate() {
               <div className={catalog.cardBody}>
                 <span className={catalog.genre}>{game.genre}</span>
                 <h3>
-                  <button
-                    type="button"
+                  <a
+                    href={`/games?game=${game.id}${fromTown ? "&from=town" : ""}`}
                     className={catalog.cardAction}
-                    disabled={busy}
+                    aria-disabled={busy || undefined}
                     aria-label={`${game.title} 선택`}
                     aria-controls="game-setup"
-                    onClick={() => chooseGame(game.id)}
+                    onClick={(event) => openGame(event, game.id)}
                   >
                     {game.title}
-                  </button>
+                  </a>
                 </h3>
                 <p>{game.summary}</p>
                 <div className={catalog.tags}>
@@ -390,14 +444,7 @@ export function GameRoomCreate() {
       </section>
       {showSetup && (
         <section id="game-setup" className={catalog.setup} aria-labelledby="game-setup-heading">
-          <button
-            type="button"
-            className={catalog.back}
-            onClick={() => {
-              setShowSetup(false);
-              reveal(catalogHeading);
-            }}
-          >
+          <button type="button" className={catalog.back} onClick={returnToCatalog}>
             <ArrowLeft size={16} /> 다른 게임 고르기
           </button>
           <div className={catalog.detailGrid}>

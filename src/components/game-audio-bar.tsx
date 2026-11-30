@@ -1,47 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import {
-  Music2,
-  Play,
-  SlidersHorizontal,
-  Smartphone,
-  Sparkles,
-  Square,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
-import { BGM_MOODS } from "@/lib/audio/bgmMoods";
-import { resolveBgmFile, resolveBgmTrack } from "@/lib/gameAudioConfig";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { Music2, SlidersHorizontal, Smartphone, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { soundManager, useSelectedBgmKey, useSoundSettings } from "@/lib/soundManager";
 import styles from "./game-audio-bar.module.css";
 
-const SOUNDTRACK_PREVIEWS: readonly {
-  id: string;
-  gameId: string;
-  variant?: string;
-  label: string;
-}[] = [
-  { id: "lobby", gameId: "lobby", label: "대기실" },
-  { id: "clocktower", gameId: "clocktower", label: "시계탑 드롭" },
-  { id: "snap-pang", gameId: "snap-pang", label: "스냅 팡" },
-  { id: "mafia-night", gameId: "mafia", variant: "night", label: "마피아 · 밤" },
-  { id: "mafia-day", gameId: "mafia", variant: "day", label: "마피아 · 낮" },
-  { id: "word-liar", gameId: "word-liar", label: "제시어 라이어" },
-  { id: "drawing", gameId: "drawing", label: "낙서톡" },
-  { id: "clue", gameId: "clue", label: "단서각" },
-  { id: "temperature", gameId: "temperature", label: "마음의 온도" },
-  { id: "toast", gameId: "toast", label: "건배의 눈치" },
-  { id: "auction", gameId: "auction", label: "수상한 경매장" },
-  { id: "mbti-intro", gameId: "mbti-intro", label: "MBTI 자기소개" },
-];
-
-function soundtrackDescription(gameId: string, variant?: string): string {
-  const track = resolveBgmTrack(gameId, variant);
-  if (!track) return "";
-  if (resolveBgmFile(track)) return "음원 파일";
-  return BGM_MOODS[track.mood].genre;
-}
+const SOUNDTRACK_NAMES: Record<string, string | undefined> = {
+  lobby: "대기실",
+  clocktower: "시계탑 드롭",
+  "snap-pang": "스냅 팡",
+  "mafia-night": "마피아 · 밤",
+  "mafia-day": "마피아 · 낮",
+  "word-liar": "제시어 라이어",
+  drawing: "낙서톡",
+  clue: "단서각",
+  temperature: "마음의 온도",
+  toast: "건배의 눈치",
+  auction: "수상한 경매장",
+  "mbti-intro": "MBTI 자기소개",
+};
 
 function VolumeSlider({
   label,
@@ -84,62 +61,10 @@ function VolumeSlider({
 export function GameAudioBar() {
   const settings = useSoundSettings();
   const gameBgmKey = useSelectedBgmKey();
-  const gameSoundtrack = SOUNDTRACK_PREVIEWS.find(
-    (option) => resolveBgmTrack(option.gameId, option.variant)?.key === gameBgmKey,
-  );
+  const soundtrackName = gameBgmKey ? SOUNDTRACK_NAMES[gameBgmKey] : undefined;
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const popoverId = useId();
-  const previewSelectId = useId();
-  const [previewChoice, setPreviewChoice] = useState<{ id: string; gameKey: string | null } | null>(
-    null,
-  );
-  const [previewing, setPreviewing] = useState(false);
-  const previewToken = useRef<number | null>(null);
-  const previewId =
-    previewChoice && previewChoice.gameKey === gameBgmKey
-      ? previewChoice.id
-      : (gameSoundtrack?.id ?? SOUNDTRACK_PREVIEWS[0]!.id);
-  const preview = SOUNDTRACK_PREVIEWS.find((p) => p.id === previewId) ?? SOUNDTRACK_PREVIEWS[0]!;
-
-  const stopPreview = useCallback(() => {
-    if (previewToken.current !== null) {
-      soundManager.releaseBgm(previewToken.current, { fadeOutMs: 250 });
-      previewToken.current = null;
-    }
-    setPreviewing(false);
-  }, []);
-
-  const startPreview = useCallback((id: string) => {
-    const target = SOUNDTRACK_PREVIEWS.find((p) => p.id === id);
-    if (!target) return;
-    if (previewToken.current !== null) soundManager.releaseBgm(previewToken.current);
-    soundManager.unlockAudio();
-    const current = soundManager.getSettings();
-    // Pressing play is an explicit request to hear music.
-    if (current.muted || !current.bgmEnabled)
-      soundManager.updateSettings({ muted: false, bgmEnabled: true });
-    previewToken.current = soundManager.requestBgm(target.gameId, {
-      variant: target.variant ?? null,
-      fadeOutMs: 250,
-      scope: "preview",
-    });
-    setPreviewing(true);
-  }, []);
-
-  // The preview stops when the mixer closes or the bar unmounts (route change), and the game's own
-  // soundtrack (if any) resumes underneath.
-  useEffect(() => {
-    if (!open) {
-      stopPreview();
-      setPreviewChoice(null);
-    }
-  }, [open, stopPreview]);
-  useEffect(() => {
-    stopPreview();
-    setPreviewChoice(null);
-  }, [gameBgmKey, stopPreview]);
-  useEffect(() => stopPreview, [stopPreview]);
 
   useEffect(() => {
     soundManager.installAutoUnlock();
@@ -233,9 +158,9 @@ export function GameAudioBar() {
                 {settings.bgmEnabled && !settings.muted ? "ON" : "OFF"}
               </button>
             </div>
-            {gameSoundtrack && (
+            {soundtrackName && (
               <small className={styles.channelHint} aria-live="polite">
-                현재 게임 BGM · {gameSoundtrack.label}
+                현재 게임 BGM · {soundtrackName}
               </small>
             )}
             {!settings.bgmTouched && !settings.bgmEnabled && (
@@ -296,45 +221,6 @@ export function GameAudioBar() {
                 {settings.hapticsEnabled && !settings.muted ? "ON" : "OFF"}
               </button>
             </div>
-          </div>
-
-          <div className={styles.previewBox}>
-            <label className={styles.previewLabel} htmlFor={previewSelectId}>
-              게임별 BGM 미리 듣기
-            </label>
-            <div className={styles.previewRow}>
-              <select
-                id={previewSelectId}
-                className={styles.previewSelect}
-                value={previewId}
-                onChange={(event) => {
-                  const next = event.currentTarget.value;
-                  setPreviewChoice({ id: next, gameKey: gameBgmKey });
-                  if (previewing) startPreview(next);
-                }}
-              >
-                {SOUNDTRACK_PREVIEWS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className={styles.previewBtn}
-                onClick={() => (previewing ? stopPreview() : startPreview(previewId))}
-              >
-                {previewing ? (
-                  <Square size={11} aria-hidden="true" />
-                ) : (
-                  <Play size={11} aria-hidden="true" />
-                )}
-                {previewing ? "정지" : "재생"}
-              </button>
-            </div>
-            <small className={styles.previewGenre}>
-              {soundtrackDescription(preview.gameId, preview.variant)}
-            </small>
           </div>
 
           <p className={styles.note}>

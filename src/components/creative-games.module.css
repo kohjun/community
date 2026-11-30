@@ -471,18 +471,6 @@
   font-size: 24px;
   letter-spacing: -0.04em;
 }
-.toggle {
-  display: flex !important;
-  flex-direction: row;
-  justify-content: flex-start;
-  align-items: center;
-  text-align: start;
-  gap: 9px;
-}
-.toggle input {
-  width: 20px !important;
-  height: 20px;
-}
 .hint {
   display: grid;
   gap: 6px;
@@ -679,7 +667,6 @@
   .secondary,
   .mode,
   .option,
-  .toggle,
   .fields select,
   .form :is(input:not([type="radio"]):not([type="checkbox"]), select) {
     min-block-size: 48px;

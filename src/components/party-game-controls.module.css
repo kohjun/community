@@ -153,6 +153,15 @@
 .toggle > svg {
   color: #1b5d9a;
 }
+
+.toggle > .controlInput {
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  border: 0;
+  inset-inline-end: 12px;
+}
+
 .toggle strong {
   display: block;
   font-size: 0.86rem;

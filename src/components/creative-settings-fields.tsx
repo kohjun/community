@@ -9,6 +9,7 @@ import {
 } from "@/domain/creative-games";
 import type { GameRoomSettings } from "@/domain/game-room";
 import { GameModePicker } from "./game-mode-picker";
+import { GameSettingSwitch } from "./party-game-controls";
 import styles from "./creative-games.module.css";
 export const DEFAULT_CREATIVE_OPTIONS = {
   drawingMode: "mix",
@@ -97,15 +98,13 @@ export function CreativeSettingsFields({
           </label>
         </div>
         {value.drawingMode !== "relay" && (
-          <label className={styles.toggle}>
-            <input
-              type="checkbox"
-              checked={value.drawingScored}
-              disabled={disabled}
-              onChange={(e) => onChange({ drawingScored: e.target.checked })}
-            />
-            점수를 매기고 우승자를 정해요
-          </label>
+          <GameSettingSwitch
+            label="점수를 매기고 우승자를 정해요"
+            icon="trophy"
+            checked={value.drawingScored}
+            disabled={disabled}
+            onChange={(drawingScored) => onChange({ drawingScored })}
+          />
         )}
         <p className={styles.drawEstimate}>
           {value.capacity}명이 모두 참여하면 길어야 약{" "}

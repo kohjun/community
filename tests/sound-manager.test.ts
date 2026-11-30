@@ -331,19 +331,12 @@ describe("SoundManager & Juice Helper", () => {
     assert.equal(soundManager.getBgmState().trackKey, null);
   });
 
-  it("keeps the selected game track in sync through previews, phases and mute", async () => {
+  it("keeps the selected game track in sync through phase changes and mute", async () => {
     installBrowserMocks();
     soundManager.unlockAudio();
     const stage = soundManager.requestBgm("mafia", { variant: "day" });
     const context = soundManager.requestBgm("mafia", { scope: "context" });
     assert.equal(soundManager.getSelectedBgmKey(), "mafia-day");
-    assert.equal(soundManager.getBgmState().trackKey, "mafia-day");
-
-    const preview = soundManager.requestBgm("drawing", { scope: "preview" });
-    assert.equal(soundManager.getBgmState().trackKey, "drawing");
-    assert.equal(soundManager.getSelectedBgmKey(), "mafia-day");
-    soundManager.releaseBgm(preview);
-    await Promise.resolve();
     assert.equal(soundManager.getBgmState().trackKey, "mafia-day");
 
     soundManager.updateSettings({ muted: true });

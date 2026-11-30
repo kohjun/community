@@ -110,7 +110,7 @@ import {
   guessMbti,
   mbtiView,
 } from "./mbti-game";
-import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { Database } from "../db/connection";
 import { gameRooms, gamePlayers, gameRequestLimits } from "../db/game-room-schema";
 import { memberSafety } from "../db/safety-schema";
@@ -123,6 +123,8 @@ import {
   GAME_LEASE_MS,
   GAME_MAX_QUEUE,
   GAME_ROOM_TTL_MS,
+  GAME_LOBBY_HOST_TIMEOUT_MS,
+  isGameLobbyHostExpired,
   type GameRoomView,
 } from "../domain/game-room";
 import {
@@ -212,6 +214,11 @@ export function gameRoomService(
         throw new AppError("FORBIDDEN", "이 방의 호스트 계정으로 로그인해주세요.");
       if (host) await active(tx, who.actor);
       const now = clock();
+      if (isGameLobbyHostExpired(room, now))
+        throw new AppError(
+          "NOT_FOUND",
+          "호스트가 5분 동안 다시 연결하지 않아 게임방이 종료됐어요.",
+        );
       if (room.expiresAt <= now)
         throw new AppError("NOT_FOUND", "사용 기간이 지난 게임방이에요. 새 방을 열어주세요.");
       const players = await tx
@@ -312,6 +319,17 @@ export function gameRoomService(
         changed();
       const priorDrawingStage = room.drawing?.stage;
       await work(tx, room, players, now, changed);
+      const lobbyDeadline = now.getTime() + GAME_LOBBY_HOST_TIMEOUT_MS;
+      // Host requests and stream reads confirm presence. Coalesce closely spaced reads.
+      const renewedLobby =
+        host &&
+        room.phase === "lobby" &&
+        (dirty ||
+          room.lobbyHostExpiresAt === null ||
+          lobbyDeadline - room.lobbyHostExpiresAt.getTime() >= 5_000);
+      if (renewedLobby) {
+        room.lobbyHostExpiresAt = new Date(lobbyDeadline);
+      }
       if (
         room.phase === "playing" &&
         room.clocktower &&
@@ -410,6 +428,7 @@ export function gameRoomService(
             mafia: room.mafia,
             drawing: room.drawing,
             clue: room.clue,
+            lobbyHostExpiresAt: room.phase === "lobby" ? room.lobbyHostExpiresAt : null,
             expiresAt: room.expiresAt,
             temperature: room.temperature,
             toast: room.toast,
@@ -422,6 +441,11 @@ export function gameRoomService(
             nextTicket: room.nextTicket,
             startedAt: room.startedAt,
           })
+          .where(eq(gameRooms.id, roomId));
+      } else if (renewedLobby) {
+        await tx
+          .update(gameRooms)
+          .set({ lobbyHostExpiresAt: room.lobbyHostExpiresAt })
           .where(eq(gameRooms.id, roomId));
       }
       const seat = players.find((p) => p.identityHash === who.identityHash);
@@ -562,6 +586,7 @@ export function gameRoomService(
   return {
     async mine(actor: string | null) {
       const id = await active(db, actor);
+      const now = clock();
       return db
         .select({
           id: gameRooms.id,
@@ -570,7 +595,17 @@ export function gameRoomService(
           expiresAt: gameRooms.expiresAt,
         })
         .from(gameRooms)
-        .where(and(eq(gameRooms.hostId, id), gt(gameRooms.expiresAt, clock())))
+        .where(
+          and(
+            eq(gameRooms.hostId, id),
+            gt(gameRooms.expiresAt, now),
+            or(
+              ne(gameRooms.phase, "lobby"),
+              isNull(gameRooms.lobbyHostExpiresAt),
+              gt(gameRooms.lobbyHostExpiresAt, now),
+            ),
+          ),
+        )
         .orderBy(desc(gameRooms.createdAt), desc(gameRooms.id))
         .limit(12);
     },
@@ -584,6 +619,7 @@ export function gameRoomService(
         throw new AppError("VALIDATION", "이 게임은 최소 3명으로 설정해주세요.");
       policy("방 제목", value.title);
       await enforceRequestLimit(db, hostId, "game-create", 5);
+      const created = clock().getTime();
       const [room] = await db
         .insert(gameRooms)
         .values({
@@ -625,7 +661,8 @@ export function gameRoomService(
                 ? newMbti(value.revealLiar)
                 : null,
           hostId,
-          expiresAt: new Date(clock().getTime() + GAME_ROOM_TTL_MS),
+          lobbyHostExpiresAt: new Date(created + GAME_LOBBY_HOST_TIMEOUT_MS),
+          expiresAt: new Date(created + GAME_ROOM_TTL_MS),
         })
         .returning({ id: gameRooms.id });
       return { id: room!.id };

@@ -55,7 +55,7 @@ export interface SoundSettings {
 
 /** Device role used for the participant BGM default. */
 export type BgmRole = "solo" | "host" | "player";
-export type BgmScope = "context" | "stage" | "preview";
+export type BgmScope = "context" | "stage";
 
 export interface PlaySoundOptions {
   /** Scales perceived loudness in [0.1, 1.5]. Defaults to 0.85. */
@@ -630,8 +630,8 @@ export class SoundManager {
   // ───────────────────────── BGM ─────────────────────────
 
   /**
-   * Requests BGM for a game. A manual preview overrides the stage track, which overrides the
-   * surrounding game track. Within a scope the most recent request wins.
+   * Requests BGM for a game. A stage track overrides the surrounding game track.
+   * Within a scope the most recent request wins.
    */
   requestBgm(gameId: string, options?: PlayBgmOptions): number {
     this.hydrateFromStorage();
@@ -758,13 +758,12 @@ export class SoundManager {
   private syncBgm(fadeOutMs?: number): void {
     const latest: Partial<Record<BgmScope, BgmClaim>> = {};
     for (const claim of this.claims) latest[claim.scope] = claim;
-    const game = this.trackFor(latest.stage) ?? this.trackFor(latest.context);
-    const selected = game?.track.key ?? null;
+    const top = this.trackFor(latest.stage) ?? this.trackFor(latest.context);
+    const selected = top?.track.key ?? null;
     if (this.selectedBgmKey !== selected) {
       this.selectedBgmKey = selected;
       this.emitChange();
     }
-    const top = this.trackFor(latest.preview) ?? game;
     if (!top || !this.canPlayBgm()) {
       if (this.voiceTrackKey !== null) this.stopVoice(fadeOutMs ?? top?.track.fadeOutMs ?? 450);
       return;

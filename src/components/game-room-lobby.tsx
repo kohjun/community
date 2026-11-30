@@ -183,6 +183,12 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
           setError(e.message);
           source?.close();
           setConnected(false);
+          if (e.code === "NOT_FOUND") {
+            current.current = null;
+            setRoom(null);
+            clearInterval(timer);
+            clearInterval(retry);
+          }
         }
       } finally {
         polling = false;

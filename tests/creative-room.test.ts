@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { profiles } from "../src/db/schema";
 import { gameAssets, gameRooms } from "../src/db/game-room-schema";
 import { objectCleanupJobs } from "../src/db/object-cleanup-schema";
+import { GAME_LOBBY_HOST_TIMEOUT_MS } from "../src/domain/game-room";
 import type { Database } from "../src/db/connection";
 import { gameRoomService, type GamePrincipal } from "../src/server/game-room-service";
 import { readGameRun } from "../src/server/game-run-service";
@@ -250,6 +251,8 @@ test("completed results survive room reset, refuse outsiders, and expire exactly
   v = await service.read(id, host);
   assert.equal(v.phase, "finished");
   await service.host(id, host, { action: "reset", revision: v.revision });
+  now = new Date(now.getTime() + GAME_LOBBY_HOST_TIMEOUT_MS);
+  await assert.rejects(service.read(id, guest), /호스트가 5분 동안 다시 연결하지 않아/);
   const result = await readGameRun(connection, id, run, guest, now);
   assert.equal(result.clue!.stage, "result");
   assert.equal(result.clue!.results.length, 1);

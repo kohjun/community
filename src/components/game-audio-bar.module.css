@@ -246,62 +246,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.previewBox {
-  display: grid;
-  gap: 7px;
-  padding-top: 2px;
-}
-
-.previewLabel {
-  font-size: 11px;
-  font-weight: 700;
-  color: #64748b;
-}
-
-.previewRow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.previewSelect {
-  flex: 1;
-  min-width: 0;
-  padding: 5px 8px;
-  border-radius: 10px;
-  border: 1px solid #dbe4f0;
-  background: #ffffff;
-  color: #0f172a;
-  font-size: 12.5px;
-  font-weight: 700;
-}
-
-.previewGenre {
-  font-size: 11px;
-  font-weight: 600;
-  color: #0a84fe;
-}
-
-.previewBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 9px;
-  border-radius: 999px;
-  border: 1px solid #dbe4f0;
-  background: #f8fafc;
-  color: #1e293b;
-  font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.previewBtn:hover {
-  border-color: #0a84fe;
-  color: #0a84fe;
-  background: #eff6ff;
-}
-
 .note {
   margin: 0;
   font-size: 11px;
