@@ -212,13 +212,19 @@ export function AuctionGameStage({
     if (!bidding || next.split(":")[0] !== prev.split(":")[0]) return;
     if (Number(next.split(":")[1]) <= Number(prev.split(":")[1])) return;
     if (leader === me) {
-      juice.clank({ origin: priceRef.current, pop: priceRef.current, gameId: "auction" });
+      juice.sig("coin", {
+        origin: priceRef.current,
+        pop: priceRef.current,
+        sparks: 10,
+        haptic: 12,
+        gameId: "auction",
+      });
     } else if (prevLeader === me) {
       juice.wrong({ tone: "cold", gameId: "auction" });
       triggerVibrate([20, 30, 20]);
       triggerPop(priceRef.current, { scale: 1.12 });
     } else {
-      juice.clank({ intensity: 0.55, gameId: "auction" });
+      soundManager.play("coin", { intensity: 0.5, gameId: "auction" });
       triggerPop(priceRef.current, { scale: 1.1 });
     }
   });
@@ -242,7 +248,7 @@ export function AuctionGameStage({
         juice.finish(g.winners.includes(me ?? ""), { pop: finalRef.current, gameId: "auction" });
       return;
     }
-    soundManager.play("vote_lock", { intensity: 1.25, gameId: "auction" });
+    soundManager.play("gavel", { gameId: "auction" });
     triggerScreenFlash({ opacity: 0.3, durationMs: 220 });
     triggerVibrate(HAPTICS.heavy);
     juice.drumroll({ gameId: "auction" });

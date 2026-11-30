@@ -37,7 +37,22 @@ export type SoundEventKey =
   // Quiz / reflex
   | "correct_chime"
   | "wrong_buzz"
-  | "combo_sparkle";
+  | "combo_sparkle"
+  // Per-game signature cues
+  | "coin"
+  | "gavel"
+  | "scribble"
+  | "page_turn"
+  | "sonar_ping"
+  | "pin_drop"
+  | "thermo_tick"
+  | "fizz"
+  | "night_bell"
+  | "dawn_chirp"
+  | "sneak_step"
+  | "bubble"
+  | "chat_ding"
+  | "door_chime";
 
 /** Every synthesized SFX key, in display order (used by tests and the audio bar preview). */
 export const SOUND_EVENT_KEYS: readonly SoundEventKey[] = [
@@ -74,6 +89,20 @@ export const SOUND_EVENT_KEYS: readonly SoundEventKey[] = [
   "correct_chime",
   "wrong_buzz",
   "combo_sparkle",
+  "coin",
+  "gavel",
+  "scribble",
+  "page_turn",
+  "sonar_ping",
+  "pin_drop",
+  "thermo_tick",
+  "fizz",
+  "night_bell",
+  "dawn_chirp",
+  "sneak_step",
+  "bubble",
+  "chat_ding",
+  "door_chime",
 ];
 
 /** Procedural (Web Audio) background loop moods. Each maps to a pattern in `audio/bgmMoods.ts`. */

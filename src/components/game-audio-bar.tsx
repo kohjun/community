@@ -1,10 +1,50 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { Music2, SlidersHorizontal, Smartphone, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import {
+  Music2,
+  Play,
+  SlidersHorizontal,
+  Smartphone,
+  Sparkles,
+  Square,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { BGM_MOODS } from "@/lib/audio/bgmMoods";
+import { resolveBgmFile, resolveBgmTrack } from "@/lib/gameAudioConfig";
 import { juice } from "@/lib/juiceHelper";
-import { soundManager, useSoundSettings } from "@/lib/soundManager";
+import { soundManager, useSoundSettings, type SoundEventKey } from "@/lib/soundManager";
 import styles from "./game-audio-bar.module.css";
+
+/** Every game soundtrack and its signature cue, for side-by-side listening in the mixer. */
+const SOUNDTRACK_PREVIEWS: readonly {
+  id: string;
+  gameId: string;
+  variant?: string;
+  label: string;
+  cue: SoundEventKey;
+}[] = [
+  { id: "lobby", gameId: "lobby", label: "대기실", cue: "door_chime" },
+  { id: "clocktower", gameId: "clocktower", label: "시계탑 드롭", cue: "peg_hit" },
+  { id: "snap-pang", gameId: "snap-pang", label: "스냅 팡", cue: "shutter" },
+  { id: "mafia-night", gameId: "mafia", variant: "night", label: "마피아 · 밤", cue: "night_bell" },
+  { id: "mafia-day", gameId: "mafia", variant: "day", label: "마피아 · 낮", cue: "gavel" },
+  { id: "word-liar", gameId: "word-liar", label: "제시어 라이어", cue: "sneak_step" },
+  { id: "drawing", gameId: "drawing", label: "낙서톡", cue: "scribble" },
+  { id: "clue", gameId: "clue", label: "단서각", cue: "sonar_ping" },
+  { id: "temperature", gameId: "temperature", label: "마음의 온도", cue: "thermo_tick" },
+  { id: "toast", gameId: "toast", label: "건배의 눈치", cue: "fizz" },
+  { id: "auction", gameId: "auction", label: "수상한 경매장", cue: "coin" },
+  { id: "mbti-intro", gameId: "mbti-intro", label: "MBTI 자기소개", cue: "bubble" },
+];
+
+function soundtrackDescription(gameId: string, variant?: string): string {
+  const track = resolveBgmTrack(gameId, variant);
+  if (!track) return "";
+  if (resolveBgmFile(track)) return "음원 파일";
+  return BGM_MOODS[track.mood].genre;
+}
 
 function VolumeSlider({
   label,
@@ -50,6 +90,42 @@ export function GameAudioBar() {
   const [pegStep, setPegStep] = useState(0);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const popoverId = useId();
+  const previewSelectId = useId();
+  const [previewId, setPreviewId] = useState(SOUNDTRACK_PREVIEWS[0]!.id);
+  const [previewing, setPreviewing] = useState(false);
+  const previewToken = useRef<number | null>(null);
+  const preview = SOUNDTRACK_PREVIEWS.find((p) => p.id === previewId) ?? SOUNDTRACK_PREVIEWS[0]!;
+
+  const stopPreview = useCallback(() => {
+    if (previewToken.current !== null) {
+      soundManager.releaseBgm(previewToken.current, { fadeOutMs: 250 });
+      previewToken.current = null;
+    }
+    setPreviewing(false);
+  }, []);
+
+  const startPreview = useCallback((id: string) => {
+    const target = SOUNDTRACK_PREVIEWS.find((p) => p.id === id);
+    if (!target) return;
+    if (previewToken.current !== null) soundManager.releaseBgm(previewToken.current);
+    soundManager.unlockAudio();
+    const current = soundManager.getSettings();
+    // Pressing play is an explicit request to hear music.
+    if (current.muted || !current.bgmEnabled)
+      soundManager.updateSettings({ muted: false, bgmEnabled: true });
+    previewToken.current = soundManager.requestBgm(target.gameId, {
+      variant: target.variant ?? null,
+      fadeOutMs: 250,
+    });
+    setPreviewing(true);
+  }, []);
+
+  // The preview stops when the mixer closes or the bar unmounts (route change), and the game's own
+  // soundtrack (if any) resumes underneath.
+  useEffect(() => {
+    if (!open) stopPreview();
+  }, [open, stopPreview]);
+  useEffect(() => stopPreview, [stopPreview]);
 
   useEffect(() => {
     soundManager.installAutoUnlock();
@@ -201,6 +277,58 @@ export function GameAudioBar() {
                 {settings.hapticsEnabled && !settings.muted ? "ON" : "OFF"}
               </button>
             </div>
+          </div>
+
+          {/* Per-game soundtrack & signature cue preview */}
+          <div className={styles.testBox}>
+            <label htmlFor={previewSelectId}>
+              <small>게임별 음악 · 효과음 미리 듣기</small>
+            </label>
+            <div className={styles.previewRow}>
+              <select
+                id={previewSelectId}
+                className={styles.previewSelect}
+                value={previewId}
+                onChange={(event) => {
+                  const next = event.currentTarget.value;
+                  setPreviewId(next);
+                  if (previewing) startPreview(next);
+                }}
+              >
+                {SOUNDTRACK_PREVIEWS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className={styles.testBtn}
+                aria-pressed={previewing}
+                onClick={() => (previewing ? stopPreview() : startPreview(previewId))}
+              >
+                {previewing ? (
+                  <Square size={11} aria-hidden="true" />
+                ) : (
+                  <Play size={11} aria-hidden="true" />
+                )}
+                {previewing ? "정지" : "음악"}
+              </button>
+              <button
+                type="button"
+                className={styles.testBtn}
+                disabled={settings.muted || !settings.sfxEnabled}
+                onClick={() => {
+                  soundManager.unlockAudio();
+                  soundManager.play(preview.cue, { gameId: preview.gameId, throttleMs: 0 });
+                }}
+              >
+                효과음
+              </button>
+            </div>
+            <small className={styles.previewGenre}>
+              {soundtrackDescription(preview.gameId, preview.variant)}
+            </small>
           </div>
 
           {/* Quick Sound Test */}

@@ -763,6 +763,29 @@ export const juice = {
     });
     triggerVibrate(HAPTICS.fail);
   },
+  /** Plays a game's signature cue with optional pop, sparks, edge tint and haptic. */
+  sig(
+    key: SoundEventKey,
+    o?: FxOptions & {
+      pitchStep?: number;
+      sparks?: number;
+      tone?: VignetteTone;
+      haptic?: number | readonly number[];
+    },
+  ) {
+    sfx(key, o, o?.pitchStep !== undefined ? { pitchStep: o.pitchStep } : undefined);
+    triggerPop(o?.pop);
+    if (o?.sparks)
+      triggerParticles({
+        layer: o.layer ?? null,
+        kind: "spark",
+        origin: o.origin ?? null,
+        count: o.sparks,
+      });
+    if (o?.tone)
+      triggerVignette({ layer: o.layer ?? null, tone: o.tone, opacity: 0.45, durationMs: 1200 });
+    if (o?.haptic) triggerVibrate(o.haptic);
+  },
   combo(step: number, o?: FxOptions) {
     sfx("combo_sparkle", o, { pitchStep: step });
     triggerParticles({

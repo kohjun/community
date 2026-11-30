@@ -179,7 +179,7 @@ export function MafiaGameStage({
       const banner = bannerRef.current;
       switch (game.stage) {
         case "night":
-          juice.suspense({ tone: "night", gameId: "mafia" });
+          juice.sig("night_bell", { tone: "night", gameId: "mafia" });
           return;
         case "dawn":
           if (newlyDead.some((p) => p.eliminatedBy === "mafia")) {
@@ -187,7 +187,7 @@ export function MafiaGameStage({
           } else if (game.timeline.at(-1)?.tone === "saved") {
             juice.correct({ tone: "cold", pop: banner, intensity: 0.6, gameId: "mafia" });
           } else {
-            juice.flip({ pop: banner, gameId: "mafia" });
+            juice.sig("dawn_chirp", { pop: banner, gameId: "mafia" });
           }
           return;
         case "day":
@@ -205,8 +205,8 @@ export function MafiaGameStage({
           return;
         case "verdict":
           if (newlyDead.some((p) => p.eliminatedBy === "vote")) {
-            soundManager.play("vote_lock", { intensity: 1.25, gameId: "mafia" });
-            soundManager.play("explosion", { intensity: 0.45, gameId: "mafia" });
+            soundManager.play("gavel", { intensity: 1.1, gameId: "mafia" });
+            soundManager.play("explosion", { intensity: 0.35, gameId: "mafia" });
             triggerScreenFlash({ color: "#E11D48", opacity: 0.3, durationMs: 300 });
             triggerVibrate(HAPTICS.heavy);
             if (banner)

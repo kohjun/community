@@ -50,6 +50,20 @@ export const SFX_THROTTLE_MS: Partial<Record<SoundEventKey, number>> = {
   correct_chime: 120,
   wrong_buzz: 160,
   start_chime: 300,
+  coin: 60,
+  gavel: 400,
+  scribble: 250,
+  page_turn: 200,
+  sonar_ping: 400,
+  pin_drop: 60,
+  thermo_tick: 45,
+  fizz: 500,
+  night_bell: 1500,
+  dawn_chirp: 800,
+  sneak_step: 200,
+  bubble: 80,
+  chat_ding: 150,
+  door_chime: 400,
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -869,6 +883,350 @@ export function synthesizeSfx(key: SoundEventKey, c: SfxRenderContext): void {
         filterType: "highpass",
         freq: 8000,
         peak: 0.03 * k,
+      });
+      return;
+    }
+
+    // ───────────────────────── Per-game signature cues ─────────────────────────
+    case "coin": {
+      // Auction: two-step coin pickup (B5 → E6), bright square through a soft lowpass
+      const soft = { type: "lowpass" as const, freq: 4200 };
+      kit.tone(dest, {
+        start: t,
+        freq: 987.77,
+        duration: 0.07,
+        type: "square",
+        peak: 0.07 * k,
+        attack: 0.002,
+        filter: soft,
+      });
+      kit.tone(dest, {
+        start: t + 0.07,
+        freq: 1318.51,
+        duration: 0.32,
+        type: "square",
+        peak: 0.07 * k,
+        attack: 0.002,
+        filter: soft,
+      });
+      kit.tone(dest, {
+        start: t + 0.07,
+        freq: 2637.02,
+        duration: 0.18,
+        type: "sine",
+        peak: 0.04 * k,
+        attack: 0.002,
+      });
+      return;
+    }
+    case "gavel": {
+      // Auction / verdict: two hard wooden knocks ("bang-bang")
+      const knocks: [number, number][] = [
+        [0, 1],
+        [0.2, 0.7],
+      ];
+      for (const [offset, level] of knocks) {
+        kit.tone(dest, {
+          start: t + offset,
+          freq: 190,
+          freqEnd: 82,
+          duration: 0.16,
+          type: "sine",
+          peak: 0.38 * k * level,
+          attack: 0.001,
+        });
+        kit.noiseBurst(dest, {
+          start: t + offset,
+          duration: 0.07,
+          freq: 950,
+          q: 2.2,
+          peak: 0.24 * k * level,
+          attack: 0.001,
+        });
+        kit.noiseBurst(dest, {
+          start: t + offset,
+          duration: 0.03,
+          filterType: "highpass",
+          freq: 3000,
+          peak: 0.08 * k * level,
+          attack: 0.001,
+        });
+      }
+      return;
+    }
+    case "scribble": {
+      // Drawing: quick pencil strokes on paper
+      for (let i = 0; i < 6; i++) {
+        const odd = i % 2 === 1;
+        kit.noiseBurst(dest, {
+          start: t + i * 0.055,
+          duration: 0.05,
+          freq: odd ? 3600 : 2600,
+          freqEnd: odd ? 2400 : 3800,
+          q: 3,
+          peak: 0.07 * k,
+          attack: 0.008,
+        });
+      }
+      return;
+    }
+    case "page_turn": {
+      // Drawing: paper page flip whoosh with a soft landing
+      kit.noiseBurst(dest, {
+        start: t,
+        duration: 0.26,
+        freq: 900,
+        freqEnd: 4200,
+        q: 0.9,
+        peak: 0.12 * k,
+        attack: 0.05,
+      });
+      kit.noiseBurst(dest, {
+        start: t + 0.24,
+        duration: 0.05,
+        filterType: "lowpass",
+        freq: 700,
+        peak: 0.08 * k,
+        attack: 0.002,
+      });
+      return;
+    }
+    case "sonar_ping": {
+      // Clue: sonar / radar ping with a fading echo
+      kit.tone(dest, {
+        start: t,
+        freq: 1567.98,
+        duration: 0.9,
+        type: "sine",
+        peak: 0.13 * k,
+        attack: 0.003,
+      });
+      kit.tone(dest, {
+        start: t,
+        freq: 1572,
+        duration: 0.8,
+        type: "sine",
+        peak: 0.07 * k,
+        attack: 0.003,
+      });
+      kit.tone(dest, {
+        start: t + 0.32,
+        freq: 1567.98,
+        duration: 0.6,
+        type: "sine",
+        peak: 0.045 * k,
+        attack: 0.003,
+      });
+      return;
+    }
+    case "pin_drop": {
+      // Clue: a map pin pressed into the board (metal tick + soft thud)
+      kit.tone(dest, {
+        start: t,
+        freq: 2637.02,
+        duration: 0.18,
+        type: "sine",
+        peak: 0.08 * k,
+        attack: 0.001,
+      });
+      kit.tone(dest, {
+        start: t,
+        freq: 3951.07,
+        duration: 0.08,
+        type: "sine",
+        peak: 0.04 * k,
+        attack: 0.001,
+      });
+      kit.tone(dest, {
+        start: t + 0.015,
+        freq: 160,
+        freqEnd: 90,
+        duration: 0.09,
+        type: "sine",
+        peak: 0.16 * k,
+        attack: 0.002,
+      });
+      return;
+    }
+    case "thermo_tick": {
+      // Temperature: warm glassy thermometer tick; pitchStep (−6..12) follows the dial
+      const f = 520 * Math.pow(2, clamp(options?.pitchStep ?? 0, -6, 12) / 12);
+      kit.tone(dest, {
+        start: t,
+        freq: f,
+        freqEnd: f * 1.03,
+        duration: 0.09,
+        type: "sine",
+        peak: 0.09 * k,
+        attack: 0.002,
+      });
+      kit.tone(dest, {
+        start: t,
+        freq: f / 2,
+        duration: 0.06,
+        type: "triangle",
+        peak: 0.04 * k,
+        attack: 0.002,
+      });
+      return;
+    }
+    case "fizz": {
+      // Toast: pour & fizz — hiss plus rising bubble pops
+      kit.noiseBurst(dest, {
+        start: t,
+        duration: 0.55,
+        filterType: "highpass",
+        freq: 5500,
+        peak: 0.05 * k,
+        attack: 0.05,
+      });
+      for (let i = 0; i < 7; i++) {
+        const f = 1800 + ((i * 677) % 2200);
+        kit.tone(dest, {
+          start: t + 0.04 + i * 0.065,
+          freq: f,
+          freqEnd: f * 1.5,
+          duration: 0.035,
+          type: "sine",
+          peak: 0.045 * k,
+          attack: 0.001,
+        });
+      }
+      return;
+    }
+    case "night_bell": {
+      // Mafia: deep church bell toll at nightfall
+      const partials: [number, number, number][] = [
+        [1, 1, 2.6],
+        [2, 0.55, 2.0],
+        [2.4, 0.4, 1.6],
+        [3, 0.28, 1.2],
+        [4.2, 0.18, 0.8],
+      ];
+      for (const [ratio, level, dur] of partials) {
+        kit.tone(dest, {
+          start: t,
+          freq: 98 * ratio,
+          duration: dur,
+          type: "sine",
+          peak: 0.17 * k * level,
+          attack: 0.003,
+        });
+      }
+      kit.noiseBurst(dest, {
+        start: t,
+        duration: 0.05,
+        filterType: "lowpass",
+        freq: 900,
+        peak: 0.08 * k,
+      });
+      return;
+    }
+    case "dawn_chirp": {
+      // Mafia: morning bird chirps at dawn
+      for (let i = 0; i < 3; i++) {
+        const at = t + i * 0.16;
+        kit.tone(dest, {
+          start: at,
+          freq: 2600,
+          freqEnd: 4300,
+          duration: 0.06,
+          type: "sine",
+          peak: 0.07 * k,
+          attack: 0.004,
+        });
+        kit.tone(dest, {
+          start: at + 0.07,
+          freq: 4100,
+          freqEnd: 3200,
+          duration: 0.05,
+          type: "sine",
+          peak: 0.05 * k,
+          attack: 0.004,
+        });
+      }
+      return;
+    }
+    case "sneak_step": {
+      // Word liar: sneaky staccato bassoon "dum-dum"
+      const steps: [number, number][] = [
+        [0, 82.41],
+        [0.14, 98],
+      ];
+      for (const [offset, f] of steps) {
+        kit.tone(dest, {
+          start: t + offset,
+          freq: f,
+          duration: 0.11,
+          type: "square",
+          peak: 0.11 * k,
+          attack: 0.008,
+          filter: { type: "lowpass", freq: 700 },
+        });
+      }
+      return;
+    }
+    case "bubble": {
+      // MBTI intro: friendly bubble "blub"
+      kit.tone(dest, {
+        start: t,
+        freq: 380,
+        freqEnd: 940,
+        duration: 0.09,
+        type: "sine",
+        peak: 0.16 * k,
+        attack: 0.004,
+      });
+      kit.tone(dest, {
+        start: t + 0.05,
+        freq: 900,
+        freqEnd: 1300,
+        duration: 0.05,
+        type: "sine",
+        peak: 0.05 * k,
+        attack: 0.002,
+      });
+      return;
+    }
+    case "chat_ding": {
+      // Message arrived: soft two-tone ding (E6 → A6)
+      kit.tone(dest, {
+        start: t,
+        freq: 1318.51,
+        duration: 0.25,
+        type: "sine",
+        peak: 0.08 * k,
+        attack: 0.002,
+      });
+      kit.tone(dest, {
+        start: t + 0.09,
+        freq: 1760,
+        duration: 0.35,
+        type: "sine",
+        peak: 0.07 * k,
+        attack: 0.002,
+      });
+      return;
+    }
+    case "door_chime": {
+      // Lobby: shop-door chime when someone joins (G6 → E6 → C6)
+      [1567.98, 1318.51, 1046.5].forEach((freq, idx) => {
+        kit.tone(dest, {
+          start: t + idx * 0.11,
+          freq,
+          duration: 0.5,
+          type: "sine",
+          peak: 0.065 * k,
+          attack: 0.002,
+        });
+        kit.tone(dest, {
+          start: t + idx * 0.11,
+          freq: freq * 2.76,
+          duration: 0.12,
+          type: "sine",
+          peak: 0.015 * k,
+          attack: 0.001,
+        });
       });
       return;
     }

@@ -303,7 +303,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
   });
   useEdge(room ? room.players.length : null, (next, prev) => {
     if (prev !== null && next !== null && next > prev && current.current?.phase === "lobby") {
-      juice.sli();
+      juice.sig("door_chime", { gameId: "lobby" });
     }
   });
   useEdge(room ? room.viewer.ready : null, (next, prev) => {

@@ -11,7 +11,6 @@ import {
   RefreshCw,
   Share2,
   Shuffle,
-  Sparkles,
   Tag,
   Trophy,
   UsersRound,
@@ -76,7 +75,7 @@ export function ClocktowerStandalone() {
   const [winRule, setWinRule] = useState<ClocktowerWinRule>("last");
   const [pickCount, setPickCount] = useState(1);
   const [courseStyle, setCourseStyle] = useState<ClocktowerCourseStyle>("classic");
-  const [showLabels, setShowLabels] = useState(true);
+  const [showLabels, setShowLabels] = useState(false);
   const audioSettings = useSoundSettings();
   const muted = audioSettings.muted || !audioSettings.sfxEnabled;
 
@@ -140,7 +139,12 @@ export function ClocktowerStandalone() {
       setRunState("running");
       clocktowerSfx.playStartChime();
       void soundManager.playBgm("clocktower");
-      stageCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      stageCardRef.current?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: no-preference)").matches
+          ? "smooth"
+          : "instant",
+        block: "nearest",
+      });
       trackEvent("web_game_selected", {
         gameType: "clocktower",
       });
@@ -273,30 +277,24 @@ export function ClocktowerStandalone() {
     <div className={styles.standaloneScreen}>
       <div className={styles.topBar}>
         <Link href="/games" className={styles.backLink}>
-          <ArrowLeft size={16} /> 전체 웹게임으로 돌아가기
+          <ArrowLeft size={16} aria-hidden="true" /> 전체 웹게임
         </Link>
         <Link href="/games?game=clocktower" className={styles.secondaryAction}>
-          <UsersRound size={15} /> 멀티 QR 게임방으로 열기
+          <UsersRound size={15} aria-hidden="true" /> QR 게임방
         </Link>
       </div>
 
       <header className={styles.heroCard}>
         <div className={styles.heroCopy}>
-          <span className={styles.eyebrow}>
-            <Sparkles size={13} aria-hidden="true" /> 로그인 없이 바로 실행
-          </span>
           <h1>
-            <GameMark name="tower" size={28} /> {CLOCKTOWER_TITLE}
+            <span className={styles.heroIcon}>
+              <GameMark name="tower" size={30} />
+            </span>
+            {CLOCKTOWER_TITLE}
           </h1>
           <p>
-            톱니바퀴와 시소를 통과한 구슬이 결승선에 도착하면 순위가 정해져요. 벌칙자를 뽑거나 점심
-            메뉴와 진행 순서를 정해 보세요.
+            이름이나 메뉴를 넣고 구슬 경주를 시작해 보세요.
           </p>
-        </div>
-        <div className={styles.heroPills}>
-          <span>2~30개 항목</span>
-          <span>로그인 불필요</span>
-          <span>막판 슬로모션</span>
         </div>
       </header>
 
@@ -343,7 +341,7 @@ export function ClocktowerStandalone() {
       )}
 
       <div className={styles.mainGrid}>
-        {/* Left: 2.5D Clocktower Canvas */}
+        {/* The solo game starts with the entry form. */}
         <section
           ref={stageCardRef}
           className={styles.stageCard}
@@ -422,7 +420,7 @@ export function ClocktowerStandalone() {
         {/* Right: Setup Controls & Live Rankings */}
         <aside className={styles.panelCard}>
           <div className={styles.panelTitle}>
-            <h2>참가자 · 룰렛 항목 설정</h2>
+              <h2>구슬 설정</h2>
             <small>
               {parsedLabels.length}/{CLOCKTOWER_MAX_ENTRIES}개
             </small>

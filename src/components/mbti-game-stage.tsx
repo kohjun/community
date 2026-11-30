@@ -84,7 +84,7 @@ export function MbtiGameStage({
   useEdge(game.stage === "acting" ? `${game.cycle}:${game.speakerId ?? ""}` : null, (next) => {
     if (!next) return;
     if (game.speakerId === room.viewer.id) juice.sli({ pop: turnRef.current, gameId: audioId });
-    else soundManager.play("roulette_tick", { gameId: audioId });
+    else soundManager.play("sneak_step", { gameId: audioId });
   });
   useEdge(game.hasVoted, (next, prev) => {
     if (next && !prev) juice.lock({ pop: votePanelRef.current, gameId: audioId });

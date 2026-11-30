@@ -85,7 +85,7 @@ export function MbtiIntroStage({
   });
   const speakerCue = () => {
     if (g.speakerId === room.viewer.id) juice.sli({ pop: turnRef.current, gameId: "mbti-intro" });
-    else juice.flip({ gameId: "mbti-intro" });
+    else juice.sig("bubble", { gameId: "mbti-intro" });
   };
   useEdge(
     g.stage === "acting" ? `${g.round}:${g.turn}:${g.speakerId ?? ""}` : null,
@@ -119,7 +119,7 @@ export function MbtiIntroStage({
     }
   });
   useEdge(g.hasSubmitted, (next, prev) => {
-    if (next && !prev) juice.lock({ intensity: 0.6, gameId: "mbti-intro" });
+    if (next && !prev) juice.sig("chat_ding", { haptic: 12, gameId: "mbti-intro" });
   });
   // My round feedback: one rising chime per correct guess.
   useEdge(mine ? `${mine.round}:${mine.correct}:${mine.incorrect}` : null, (next) => {

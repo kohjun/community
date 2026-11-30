@@ -297,7 +297,7 @@ export function ClueGameStage({
   useMediaDuck(stageRef);
   useEdge(`${game.phaseId}:${game.stage}`, () => {
     if (game.stage === "guess") {
-      juice.flip({ pop: taskRef.current, gameId: "clue" });
+      juice.sig("sonar_ping", { pop: taskRef.current, gameId: "clue" });
       return;
     }
     if (game.stage === "review" && game.result) {
@@ -322,7 +322,7 @@ export function ClueGameStage({
     if (next > prev) soundManager.play("wind_lift", { gameId: "clue" });
   });
   useEdge(point ? `${point.latitude},${point.longitude}` : null, (next) => {
-    if (next) juice.tick({ pitchStep: 4, gameId: "clue" });
+    if (next) juice.sig("pin_drop", { haptic: 8, gameId: "clue" });
   });
   useEdge(choice, (next) => {
     if (next !== null) juice.tap({ gameId: "clue" });

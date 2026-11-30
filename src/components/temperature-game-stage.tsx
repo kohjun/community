@@ -610,7 +610,10 @@ export function TemperatureGameStage({
   // Slider: a thermometer tick every 5 degrees, pitch rising with the number.
   useEdge(number, (next, prev) => {
     if (Math.floor(next / 5) !== Math.floor(prev / 5))
-      juice.tick({ pitchStep: Math.round((next / 100) * 14) - 3, gameId: "temperature" });
+      soundManager.play("thermo_tick", {
+        pitchStep: Math.round((next / 100) * 14) - 3,
+        gameId: "temperature",
+      });
   });
   useEdge(
     `${game.myGuess !== null}|${game.mySituation ? 1 : 0}|${game.myOrder ? 1 : 0}`,
