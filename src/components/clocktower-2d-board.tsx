@@ -9,7 +9,6 @@ import {
 } from "@/domain/clocktower-game";
 import type { GameGlyph } from "@/domain/game-glyphs";
 import {
-  BOTTOM_SLOWMO_Y,
   FINISH_GATE_Y,
   FIXED_DT,
   HOPPER_GATE_HALF_SPAN,
@@ -83,21 +82,6 @@ const WORLD_MIN_Y = FINISH_GATE_Y - 0.5;
 const WORLD_MAX_Y = TOWER_TOP_Y + 2.15;
 const WORLD_W = WORLD_MAX_X - WORLD_MIN_X;
 const WORLD_H = WORLD_MAX_Y - WORLD_MIN_Y;
-
-const ROMAN_NUMERALS = [
-  "XII",
-  "I",
-  "II",
-  "III",
-  "IV",
-  "V",
-  "VI",
-  "VII",
-  "VIII",
-  "IX",
-  "X",
-  "XI",
-] as const;
 
 const FONT_STACK =
   '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
@@ -346,7 +330,6 @@ export function Clocktower2dBoard({
   const completedEmittedRef = useRef(false);
   const shockwavesRef = useRef<Shockwave[]>([]);
   const sparksRef = useRef<Spark[]>([]);
-  const bgClockAngleRef = useRef(0);
 
   const [finishedSnapshot, setFinishedSnapshot] = useState<
     { id: string; label: string; color: string; finishMs: number }[]
@@ -403,8 +386,8 @@ export function Clocktower2dBoard({
 
     const applySize = () => {
       const rect = container.getBoundingClientRect();
-      const width = Math.max(260, Math.round(rect.width));
-      const height = Math.max(380, Math.round(rect.height));
+      const width = Math.max(1, Math.round(rect.width));
+      const height = Math.max(1, Math.round(rect.height));
       const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
       sizeRef.current = { width, height, dpr };
       canvas.width = Math.round(width * dpr);
@@ -428,6 +411,7 @@ export function Clocktower2dBoard({
   useEffect(() => {
     let rafId = 0;
     let lastTs = performance.now();
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const spawnBurst = (
       x: number,
@@ -491,8 +475,6 @@ export function Clocktower2dBoard({
       const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
       const w = worldRef.current;
-
-      bgClockAngleRef.current += rawDt * (running ? 0.24 : 0.08);
 
       // 1. Step fixed-timestep deterministic physics
       if (running && !w.completed) {
@@ -614,11 +596,11 @@ export function Clocktower2dBoard({
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         // Compute uniform orthographic projection centered cleanly inside the board
-        const padX = 12;
-        const padTop = 10;
-        const padBottom = 10;
-        const availW = Math.max(100, width - padX * 2);
-        const availH = Math.max(120, height - padTop - padBottom);
+        const padX = 19;
+        const padTop = 20;
+        const padBottom = 16;
+        const availW = Math.max(1, width - padX * 2);
+        const availH = Math.max(1, height - padTop - padBottom);
         const scale = Math.min(availW / WORLD_W, availH / WORLD_H);
         const boardPxW = WORLD_W * scale;
         const boardPxH = WORLD_H * scale;
@@ -629,484 +611,256 @@ export function Clocktower2dBoard({
         const toPxY = (wy: number) => originY + (WORLD_MAX_Y - wy) * scale;
         const toPxR = (wr: number) => wr * scale;
 
-        // --- LAYER 1: Midnight Navy Background (#0B1020) ---
-        const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-        bgGrad.addColorStop(0, "#0B1020");
-        bgGrad.addColorStop(0.52, "#0F1730");
-        bgGrad.addColorStop(1, "#090D1A");
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, width, height);
-
-        // Subtle dark-brass background clockwork gears (10~16% opacity so foreground pops)
-        const bgAngle = bgClockAngleRef.current;
-        const bgGears = [
-          { wx: -2.4, wy: 15.8, r: 3.1, teeth: 14, dir: 1, alpha: 0.13 },
-          { wx: 2.8, wy: 10.2, r: 3.6, teeth: 16, dir: -0.75, alpha: 0.12 },
-          { wx: -1.6, wy: 4.5, r: 2.5, teeth: 12, dir: 1.15, alpha: 0.11 },
-        ];
-        for (const bg of bgGears) {
-          ctx.save();
-          ctx.globalAlpha = bg.alpha;
-          ctx.fillStyle = "#B45309";
-          ctx.strokeStyle = "#F59E0B";
-          ctx.lineWidth = 1.5;
-          drawGearShape(
-            ctx,
-            toPxX(bg.wx),
-            toPxY(bg.wy),
-            toPxR(bg.r),
-            toPxR(0.36),
-            bg.teeth,
-            bgAngle * bg.dir,
-          );
-          ctx.fill();
-          ctx.stroke();
-          // Hollow center ring
-          ctx.beginPath();
-          ctx.arc(toPxX(bg.wx), toPxY(bg.wy), toPxR(bg.r * 0.48), 0, Math.PI * 2);
-          ctx.fillStyle = "#0B1020";
-          ctx.fill();
-          ctx.restore();
-        }
-
-        // Subtle Roman numeral clock dial centered in background (14% opacity)
-        const dialCx = toPxX(0);
-        const dialCy = toPxY(11.4);
-        const dialR = toPxR(4.45);
-        ctx.save();
-        ctx.globalAlpha = 0.14;
-        ctx.strokeStyle = "#D97706";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(dialCx, dialCy, dialR, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(dialCx, dialCy, dialR * 0.84, 0, Math.PI * 2);
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.fillStyle = "#FDE68A";
-        ctx.font = `700 ${Math.max(10, Math.round(scale * 0.42))}px Georgia, serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ROMAN_NUMERALS.forEach((num, idx) => {
-          const theta = (idx / 12) * Math.PI * 2 - Math.PI / 2;
-          ctx.fillText(
-            num,
-            dialCx + Math.cos(theta) * dialR * 0.92,
-            dialCy + Math.sin(theta) * dialR * 0.92,
-          );
-        });
-        // Slow clock hands
-        ctx.strokeStyle = "#F59E0B";
-        ctx.lineCap = "round";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(dialCx, dialCy);
-        ctx.lineTo(
-          dialCx + Math.cos(bgAngle * 1.4 - Math.PI / 2) * dialR * 0.65,
-          dialCy + Math.sin(bgAngle * 1.4 - Math.PI / 2) * dialR * 0.65,
-        );
-        ctx.stroke();
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(dialCx, dialCy);
-        ctx.lineTo(
-          dialCx + Math.cos(bgAngle * 0.35 - Math.PI / 2) * dialR * 0.42,
-          dialCy + Math.sin(bgAngle * 0.35 - Math.PI / 2) * dialR * 0.42,
-        );
-        ctx.stroke();
-        ctx.restore();
-
-        // Subtle climax slow-mo danger zone tint (bottom 15%)
-        const slowMoTopY = toPxY(BOTTOM_SLOWMO_Y);
-        const gateY = toPxY(FINISH_GATE_Y);
-        const zoneGrad = ctx.createLinearGradient(0, slowMoTopY, 0, gateY);
-        zoneGrad.addColorStop(0, "rgba(10, 132, 254, 0)");
-        zoneGrad.addColorStop(
-          1,
-          w.slowMoActive ? "rgba(251, 113, 133, 0.24)" : "rgba(10, 132, 254, 0.11)",
-        );
-        ctx.fillStyle = zoneGrad;
-        ctx.fillRect(toPxX(-TOWER_HALF_W), slowMoTopY, toPxR(TOWER_HALF_W * 2), gateY - slowMoTopY);
-
-        // --- LAYER 2: 3D Beveled Brass Frame + Electric Blue (#0A84FE) Neon Rail ---
+        // Keep the pinball hardware legible on a pale, softly lit playfield.
         const wallL = toPxX(-TOWER_HALF_W);
         const wallR = toPxX(TOWER_HALF_W);
-        const frameTop = toPxY(WORLD_MAX_Y - 0.15);
-        const frameBot = toPxY(WORLD_MIN_Y + 0.08);
-        const pillarW = Math.max(8, toPxR(0.38));
+        const frameTop = toPxY(WORLD_MAX_Y - 0.24);
+        const frameBottom = toPxY(WORLD_MIN_Y + 0.05);
+        const frameW = wallR - wallL;
+        const center = toPxX(0);
+        const gateY = toPxY(FINISH_GATE_Y);
+        const reduceMotion = motionPreference.matches;
+        const tube = "#9066ed";
+        const hot = "#be43ba";
+        const ink = "#30254c";
 
-        const brassLeftGrad = ctx.createLinearGradient(wallL - pillarW, 0, wallL, 0);
-        brassLeftGrad.addColorStop(0, "#78350F");
-        brassLeftGrad.addColorStop(0.35, "#F59E0B");
-        brassLeftGrad.addColorStop(0.65, "#FEF3C7");
-        brassLeftGrad.addColorStop(1, "#92400E");
-
-        const brassRightGrad = ctx.createLinearGradient(wallR, 0, wallR + pillarW, 0);
-        brassRightGrad.addColorStop(0, "#92400E");
-        brassRightGrad.addColorStop(0.35, "#FEF3C7");
-        brassRightGrad.addColorStop(0.65, "#F59E0B");
-        brassRightGrad.addColorStop(1, "#78350F");
-
-        ctx.fillStyle = brassLeftGrad;
-        roundedRect(ctx, wallL - pillarW, frameTop, pillarW, frameBot - frameTop, 6);
-        ctx.fill();
-
-        ctx.fillStyle = brassRightGrad;
-        roundedRect(ctx, wallR, frameTop, pillarW, frameBot - frameTop, 6);
-        ctx.fill();
-
-        // Top sculpted brass arch bar
-        const archGrad = ctx.createLinearGradient(0, frameTop - 6, 0, frameTop + 10);
-        archGrad.addColorStop(0, "#FEF3C7");
-        archGrad.addColorStop(0.45, "#D97706");
-        archGrad.addColorStop(1, "#78350F");
-        ctx.fillStyle = archGrad;
-        roundedRect(ctx, wallL - pillarW, frameTop - 4, wallR - wallL + pillarW * 2, 10, 5);
-        ctx.fill();
-
-        // Electric Blue (#0A84FE) neon accent inner lines
-        ctx.save();
-        ctx.strokeStyle = "#0A84FE";
-        ctx.lineWidth = 2.2;
-        ctx.shadowColor = "#0A84FE";
-        ctx.shadowBlur = 10;
-        ctx.beginPath();
-        ctx.moveTo(wallL + 1, frameTop + 6);
-        ctx.lineTo(wallL + 1, frameBot);
-        ctx.moveTo(wallR - 1, frameTop + 6);
-        ctx.lineTo(wallR - 1, frameBot);
-        ctx.stroke();
-        ctx.restore();
-
-        // --- LAYER 3: Side Updraft Wind Lifts ---
-        for (const lift of w.windLifts) {
-          const lx = toPxX(lift.x - lift.halfWidth);
-          const lyTop = toPxY(lift.yMax);
-          const lyBot = toPxY(lift.yMin);
-          const lw = toPxR(lift.halfWidth * 2);
-          const lh = lyBot - lyTop;
-
-          ctx.save();
-          const liftGrad = ctx.createLinearGradient(0, lyBot, 0, lyTop);
-          liftGrad.addColorStop(0, `rgba(10, 132, 254, ${0.12 + lift.activePulse * 0.25})`);
-          liftGrad.addColorStop(1, `rgba(56, 189, 248, ${0.24 + lift.activePulse * 0.35})`);
-          ctx.fillStyle = liftGrad;
-          roundedRect(ctx, lx, lyTop, lw, lh, 8);
-          ctx.fill();
-
-          // Rising animated chevrons
-          ctx.strokeStyle = `rgba(125, 211, 252, ${0.42 + lift.activePulse * 0.45})`;
-          ctx.lineWidth = 2;
-          const phase = (now * 0.0028) % 1;
-          for (let c = 0; c < 4; c++) {
-            const frac = (c / 4 + phase) % 1;
-            const cy = lyBot - frac * lh;
-            const cx = lx + lw / 2;
-            ctx.beginPath();
-            ctx.moveTo(cx - lw * 0.28, cy + 5);
-            ctx.lineTo(cx, cy - 4);
-            ctx.lineTo(cx + lw * 0.28, cy + 5);
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
-
-        // --- LAYER 4: Foreground Obstacles with 2.5D Drop Shadows ---
-        const shadowDx = 4;
-        const shadowDy = 6;
-
-        // 4A. Ramps & Grand Brass Finish Funnel
-        for (const ramp of w.ramps) {
-          const x1 = toPxX(ramp.x1);
-          const y1 = toPxY(ramp.y1);
-          const x2 = toPxX(ramp.x2);
-          const y2 = toPxY(ramp.y2);
-          const thick = Math.max(5, toPxR(ramp.thickness * 1.9));
-          const isFunnel = ramp.id.startsWith("funnel");
-
-          ctx.save();
-          ctx.lineCap = "round";
-          // Drop shadow
-          ctx.strokeStyle = "rgba(3, 6, 18, 0.55)";
-          ctx.lineWidth = thick + 1;
-          ctx.beginPath();
-          ctx.moveTo(x1 + shadowDx, y1 + shadowDy);
-          ctx.lineTo(x2 + shadowDx, y2 + shadowDy);
-          ctx.stroke();
-
-          // Main beveled bar
-          ctx.strokeStyle = isFunnel ? "#F59E0B" : "#475569";
-          ctx.lineWidth = thick;
+        const rail = (
+          x1: number,
+          y1: number,
+          x2: number,
+          y2: number,
+          color: string,
+          weight: number,
+        ) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = weight;
           ctx.beginPath();
           ctx.moveTo(x1, y1);
           ctx.lineTo(x2, y2);
           ctx.stroke();
+        };
 
-          // Top bright specular edge
-          ctx.strokeStyle = isFunnel ? "#FEF3C7" : "#94A3B8";
-          ctx.lineWidth = Math.max(1.5, thick * 0.28);
-          ctx.beginPath();
-          ctx.moveTo(x1, y1 - 1.5);
-          ctx.lineTo(x2, y2 - 1.5);
-          ctx.stroke();
-          ctx.restore();
+        ctx.fillStyle = "#fbfaff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        const wash = ctx.createLinearGradient(0, frameTop, 0, frameBottom);
+        wash.addColorStop(0, "#fff");
+        wash.addColorStop(0.58, "#f3edff");
+        wash.addColorStop(1, w.slowMoActive ? "#fae5fa" : "#ece2ff");
+        ctx.fillStyle = wash;
+        roundedRect(ctx, wallL, frameTop, frameW, frameBottom - frameTop, 20);
+        ctx.fill();
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = "rgba(150, 98, 242, .19)";
+        ctx.stroke();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = tube;
+        ctx.stroke();
+
+        // A static clock dial gives the board its identity and leaves movement to the race.
+        const dialY = toPxY(11.7);
+        const dialR = toPxR(3.9);
+        ctx.beginPath();
+        ctx.arc(center, dialY, dialR, 0, Math.PI * 2);
+        ctx.strokeStyle = "#dfd2f8";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        for (let index = 0; index < 12; index++) {
+          const angle = (index * Math.PI) / 6;
+          const outerX = center + Math.cos(angle) * (dialR - 5);
+          const outerY = dialY + Math.sin(angle) * (dialR - 5);
+          const inner = dialR - (index % 3 === 0 ? 13 : 9);
+          rail(
+            outerX,
+            outerY,
+            center + Math.cos(angle) * inner,
+            dialY + Math.sin(angle) * inner,
+            "#d5c4f1",
+            1.4,
+          );
+        }
+        rail(center, dialY, center, dialY - dialR * 0.48, "#d5c4f1", 1.8);
+        rail(center, dialY, center + dialR * 0.35, dialY + dialR * 0.19, "#d5c4f1", 1.8);
+
+        // The illuminated sides, launch bar, and finish line use the same tube treatment.
+        const topInset = frameTop + 20;
+        const bottomInset = frameBottom - 20;
+        for (const x of [wallL, wallR]) {
+          rail(x, topInset, x, bottomInset, "#d9c5ff", 5);
+          rail(x, topInset, x, bottomInset, "#ae89fb", 2);
         }
 
-        // 4B. Release Gate Sliding Doors
+        for (const lift of w.windLifts) {
+          const x = toPxX(lift.x);
+          const top = toPxY(lift.yMax);
+          const bottom = toPxY(lift.yMin);
+          const halfWidth = toPxR(lift.halfWidth);
+          ctx.fillStyle = "#e9ddfd";
+          roundedRect(ctx, x - halfWidth, top, halfWidth * 2, bottom - top, 9);
+          ctx.fill();
+          ctx.strokeStyle = lift.activePulse > 0.15 ? tube : "#aa91dc";
+          ctx.lineWidth = 1.5;
+          for (let y = top + 13; y < bottom - 4; y += 19) {
+            ctx.beginPath();
+            ctx.moveTo(x - 4, y + 3);
+            ctx.lineTo(x, y - 1);
+            ctx.lineTo(x + 4, y + 3);
+            ctx.stroke();
+          }
+        }
+
+        for (const ramp of w.ramps) {
+          const x1 = toPxX(ramp.x1),
+            y1 = toPxY(ramp.y1);
+          const x2 = toPxX(ramp.x2),
+            y2 = toPxY(ramp.y2);
+          const weight = Math.max(5, toPxR(ramp.thickness * 1.6));
+          const funnel = ramp.id.startsWith("funnel");
+          rail(x1, y1 + 2, x2, y2 + 2, "#d9c8f0", weight + 1);
+          rail(x1, y1, x2, y2, funnel ? "#ae69c9" : "#8d72ca", weight);
+          rail(x1, y1 - 0.5, x2, y2 - 0.5, funnel ? "#f5b9ec" : "#dbcbff", weight * 0.37);
+        }
+
         if (w.gateProgress < 0.99) {
           const halfSpan = toPxR(HOPPER_GATE_HALF_SPAN * (1 - w.gateProgress));
-          const gy = toPxY(HOPPER_GATE_Y);
-          ctx.save();
-          ctx.strokeStyle = "#FB7185";
-          ctx.shadowColor = "#F43F5E";
-          ctx.shadowBlur = 10;
-          ctx.lineWidth = Math.max(6, toPxR(0.3));
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          ctx.moveTo(toPxX(0) - halfSpan, gy);
-          ctx.lineTo(toPxX(0) + halfSpan, gy);
-          ctx.stroke();
-          ctx.restore();
+          const y = toPxY(HOPPER_GATE_Y);
+          rail(center - halfSpan, y, center + halfSpan, y, "#efb8f0", 10);
+          rail(center - halfSpan, y, center + halfSpan, y, hot, 4);
         }
 
-        // 4C. Rotating Clockwork Gears
-        for (const gear of w.gears) {
-          const gx = toPxX(gear.x);
-          const gy = toPxY(gear.y);
-          const hubR = toPxR(gear.hubRadius);
-          const tLen = toPxR(gear.toothLength);
+        for (const [index, gear] of w.gears.entries()) {
+          const x = toPxX(gear.x),
+            y = toPxY(gear.y);
+          const hub = toPxR(gear.hubRadius),
+            tooth = toPxR(gear.toothLength);
 
-          ctx.save();
-          // 2.5D Drop shadow
-          ctx.fillStyle = "rgba(3, 6, 18, 0.52)";
-          drawGearShape(ctx, gx + shadowDx, gy + shadowDy, hubR, tLen, gear.toothCount, gear.angle);
+          ctx.fillStyle = index % 2 ? "#dcc9ff" : "#e9dfff";
+          drawGearShape(ctx, x, y, hub, tooth, gear.toothCount, gear.angle);
           ctx.fill();
-
-          // Gear body metallic gradient
-          const gGrad = ctx.createRadialGradient(
-            gx - hubR * 0.3,
-            gy - hubR * 0.3,
-            hubR * 0.1,
-            gx,
-            gy,
-            hubR + tLen,
-          );
-          gGrad.addColorStop(0, "#FEF3C7");
-          gGrad.addColorStop(0.35, gear.color);
-          gGrad.addColorStop(1, "#78350F");
-          ctx.fillStyle = gGrad;
-          drawGearShape(ctx, gx, gy, hubR, tLen, gear.toothCount, gear.angle);
-          ctx.fill();
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-
-          // Inner brass ring + dark center bolt
-          ctx.beginPath();
-          ctx.arc(gx, gy, hubR * 0.58, 0, Math.PI * 2);
-          ctx.strokeStyle = "#FEF3C7";
+          ctx.strokeStyle = index % 2 ? "#9464d8" : "#7a56c5";
           ctx.lineWidth = 2;
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.arc(gx, gy, hubR * 0.3, 0, Math.PI * 2);
-          ctx.fillStyle = "#0F172A";
+          ctx.arc(x, y, hub * 0.58, 0, Math.PI * 2);
+          ctx.fillStyle = "#fff";
           ctx.fill();
-          ctx.restore();
-        }
-
-        // 4D. Weight-Reactive Seesaws
-        for (const ss of w.seesaws) {
-          const sx = toPxX(ss.x);
-          const sy = toPxY(ss.y);
-          const halfLen = toPxR(ss.halfLength);
-          const thick = Math.max(7, toPxR(ss.halfThick * 2.15));
-
-          ctx.save();
-          ctx.translate(sx, sy);
-          ctx.rotate(-ss.angle);
-
-          // Drop shadow
-          ctx.fillStyle = "rgba(3, 6, 18, 0.52)";
-          roundedRect(
-            ctx,
-            -halfLen + shadowDx,
-            -thick / 2 + shadowDy,
-            halfLen * 2,
-            thick,
-            thick / 2,
-          );
-          ctx.fill();
-
-          // Seesaw beam gradient
-          const sGrad = ctx.createLinearGradient(0, -thick / 2, 0, thick / 2);
-          sGrad.addColorStop(0, "#A7F3D0");
-          sGrad.addColorStop(0.45, "#10B981");
-          sGrad.addColorStop(1, "#065F46");
-          ctx.fillStyle = sGrad;
-          roundedRect(ctx, -halfLen, -thick / 2, halfLen * 2, thick, thick / 2);
-          ctx.fill();
-          ctx.strokeStyle = "rgba(255,255,255,0.5)";
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-
-          // Fulcrum pivot pin
-          ctx.beginPath();
-          ctx.arc(0, 0, thick * 0.56, 0, Math.PI * 2);
-          ctx.fillStyle = "#FDE68A";
-          ctx.fill();
-          ctx.strokeStyle = "#92400E";
+          ctx.strokeStyle = "#bd9df6";
           ctx.lineWidth = 2;
           ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(x, y, hub * 0.23, 0, Math.PI * 2);
+          ctx.fillStyle = "#8055c9";
+          ctx.fill();
+        }
+
+        for (const seesaw of w.seesaws) {
+          const halfLen = toPxR(seesaw.halfLength);
+          ctx.save();
+          ctx.translate(toPxX(seesaw.x), toPxY(seesaw.y));
+          ctx.rotate(-seesaw.angle);
+          rail(-halfLen, 0, halfLen, 0, "#baa0ef", Math.max(6, toPxR(seesaw.halfThick * 2.1)));
+          rail(-halfLen, 0, halfLen, 0, "#faf5ff", 2);
+          ctx.beginPath();
+          ctx.arc(0, 0, 4, 0, Math.PI * 2);
+          ctx.fillStyle = "#7048c1";
+          ctx.fill();
           ctx.restore();
         }
 
-        // 4E. Tipping Tilt-Buckets + Glowing Fill Meter
         for (const bucket of w.buckets) {
-          const bx = toPxX(bucket.x);
-          const by = toPxY(bucket.y);
-          const hw = toPxR(bucket.width / 2);
-          const hh = toPxR(bucket.height / 2);
+          const x = toPxX(bucket.x),
+            y = toPxY(bucket.y);
+          const halfW = toPxR(bucket.width / 2),
+            halfH = toPxR(bucket.height / 2);
           const flair = toPxR(0.14);
-
+          const active = bucket.state === "dumping";
           ctx.save();
-          ctx.translate(bx, by);
+          ctx.translate(x, y);
           ctx.rotate(-bucket.angle);
-
-          // 2.5D Shadow
-          ctx.strokeStyle = "rgba(3, 6, 18, 0.52)";
-          ctx.lineWidth = Math.max(6, toPxR(0.24));
-          ctx.lineJoin = "round";
-          ctx.lineCap = "round";
           ctx.beginPath();
-          ctx.moveTo(-hw - flair + shadowDx, -hh + shadowDy);
-          ctx.lineTo(-hw + shadowDx, hh + shadowDy);
-          ctx.lineTo(hw + shadowDx, hh + shadowDy);
-          ctx.lineTo(hw + flair + shadowDx, -hh + shadowDy);
-          ctx.stroke();
-
-          // Bucket U-frame
-          ctx.strokeStyle = bucket.state === "dumping" ? "#FB7185" : "#FBBF24";
-          ctx.lineWidth = Math.max(5.5, toPxR(0.22));
-          ctx.beginPath();
-          ctx.moveTo(-hw - flair, -hh);
-          ctx.lineTo(-hw, hh);
-          ctx.lineTo(hw, hh);
-          ctx.lineTo(hw + flair, -hh);
-          ctx.stroke();
-
-          // Highlight rim
-          ctx.strokeStyle = "#FEF3C7";
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-
-          // Pivot bolt
-          ctx.beginPath();
-          ctx.arc(0, 0, Math.max(4, toPxR(0.16)), 0, Math.PI * 2);
-          ctx.fillStyle = "#F8FAFC";
+          ctx.moveTo(-halfW - flair, -halfH);
+          ctx.lineTo(-halfW, halfH);
+          ctx.lineTo(halfW, halfH);
+          ctx.lineTo(halfW + flair, -halfH);
+          ctx.fillStyle = active ? "#f6c9f2" : "#e5d5fe";
           ctx.fill();
+          ctx.lineWidth = Math.max(3, toPxR(0.2));
+          ctx.strokeStyle = active ? hot : "#8a61d5";
+          ctx.stroke();
           ctx.restore();
 
-          // Live fill gauge bar below pivot
-          const ratio =
-            bucket.state === "dumping"
-              ? 1
-              : Math.min(1, bucket.containedCount / Math.max(1, bucket.capacity));
-          const barW = hw * 1.5;
-          const barH = 5;
-          const barX = bx - barW / 2;
-          const barY = by + hh + 9;
-          ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-          roundedRect(ctx, barX, barY, barW, barH, 3);
-          ctx.fill();
-          ctx.fillStyle = ratio >= 1 ? "#FB7185" : ratio >= 0.5 ? "#FBBF24" : "#38BDF8";
-          roundedRect(ctx, barX, barY, Math.max(4, barW * ratio), barH, 3);
-          ctx.fill();
+          const ratio = active
+            ? 1
+            : Math.min(1, bucket.containedCount / Math.max(1, bucket.capacity));
+          const barHalfW = halfW * 0.65;
+          const barY = y + halfH + 8;
+          rail(x - barHalfW, barY, x + barHalfW, barY, "#ddcef8", 3);
+          if (ratio > 0)
+            rail(
+              x - barHalfW,
+              barY,
+              x - barHalfW + barHalfW * 2 * ratio,
+              barY,
+              active ? hot : tube,
+              3,
+            );
         }
 
-        // 4F. Metallic Brass Pegs (radial metal sphere + specular highlight + 1.3x bounce!)
         for (const peg of w.pegs) {
-          const px = toPxX(peg.x);
-          const py = toPxY(peg.y);
-          const bounceScale = 1 + peg.pulse * 0.32;
-          const r = toPxR(peg.radius) * bounceScale;
-
-          // 2.5D Drop shadow
+          const radius = toPxR(peg.radius) * (1 + (reduceMotion ? 0 : peg.pulse * 0.2));
+          const x = toPxX(peg.x),
+            y = toPxY(peg.y);
           ctx.beginPath();
-          ctx.arc(px + 3, py + 4.5, r, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(3, 6, 18, 0.52)";
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = "#cfb8f6";
           ctx.fill();
-
-          // Metallic brass sphere gradient
-          const pGrad = ctx.createRadialGradient(px - r * 0.35, py - r * 0.35, r * 0.1, px, py, r);
-          pGrad.addColorStop(0, "#FFFFFF");
-          pGrad.addColorStop(0.28, peg.pulse > 0.2 ? "#FEF08A" : "#FDE68A");
-          pGrad.addColorStop(0.72, "#D97706");
-          pGrad.addColorStop(1, "#78350F");
-          ctx.beginPath();
-          ctx.arc(px, py, r, 0, Math.PI * 2);
-          ctx.fillStyle = pGrad;
-          ctx.fill();
-        }
-
-        // 4G. Glowing Ring Bumpers (unmistakable vs pegs + 1.35x elastic bounce!)
-        for (const b of w.bumpers) {
-          const bx = toPxX(b.x);
-          const by = toPxY(b.y);
-          const bounceScale = 1 + b.pulse * 0.35;
-          const r = toPxR(b.radius) * bounceScale;
-
-          ctx.save();
-          // 2.5D Drop shadow
-          ctx.beginPath();
-          ctx.arc(bx + 4, by + 6, r, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(3, 6, 18, 0.58)";
-          ctx.fill();
-
-          // Neon outer glowing ring
-          ctx.shadowColor = b.pulse > 0.15 ? "#FDE047" : "#FB7185";
-          ctx.shadowBlur = 12 + b.pulse * 14;
-          const bGrad = ctx.createRadialGradient(bx - r * 0.3, by - r * 0.3, r * 0.12, bx, by, r);
-          bGrad.addColorStop(0, "#FFE4E6");
-          bGrad.addColorStop(0.42, "#FB7185");
-          bGrad.addColorStop(1, "#9F1239");
-          ctx.beginPath();
-          ctx.arc(bx, by, r, 0, Math.PI * 2);
-          ctx.fillStyle = bGrad;
-          ctx.fill();
-
-          // Bright ring outline separating bumper visually from pegs
-          ctx.lineWidth = Math.max(2.6, r * 0.22);
-          ctx.strokeStyle = b.pulse > 0.15 ? "#FEF08A" : "#38BDF8";
+          ctx.strokeStyle = "#9371d3";
+          ctx.lineWidth = 1;
           ctx.stroke();
-
-          // Inner glossy star dot
-          ctx.shadowBlur = 0;
-          ctx.beginPath();
-          ctx.arc(bx - r * 0.24, by - r * 0.24, r * 0.2, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-          ctx.fill();
-          ctx.restore();
         }
 
-        // 4H. Finish Gate Laser Line
-        ctx.save();
+        for (const bumper of w.bumpers) {
+          const x = toPxX(bumper.x),
+            y = toPxY(bumper.y);
+          const r = toPxR(bumper.radius) * (1 + (reduceMotion ? 0 : bumper.pulse * 0.24));
+          ctx.beginPath();
+          ctx.arc(x, y, r + 3, 0, Math.PI * 2);
+          ctx.fillStyle = "#f1d2fa";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = "#fff0fb";
+          ctx.fill();
+          ctx.strokeStyle = hot;
+          ctx.lineWidth = Math.max(2, r * 0.28);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(1.5, r * 0.29), 0, Math.PI * 2);
+          ctx.fillStyle = hot;
+          ctx.fill();
+        }
+
         const gateL = toPxX(-1.05);
         const gateR = toPxX(1.05);
-        ctx.strokeStyle = w.slowMoActive ? "#FB7185" : "#34D399";
-        ctx.shadowColor = w.slowMoActive ? "#F43F5E" : "#10B981";
-        ctx.shadowBlur = 12;
-        ctx.lineWidth = 3.5;
-        ctx.setLineDash([6, 4]);
-        ctx.beginPath();
-        ctx.moveTo(gateL, gateY);
-        ctx.lineTo(gateR, gateY);
-        ctx.stroke();
+        rail(gateL, gateY, gateR, gateY, "#e6b9f5", 7);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        rail(gateL, gateY, gateR, gateY, w.slowMoActive ? hot : "#794acf", 2.4);
         ctx.restore();
 
+        ctx.fillStyle = ink;
+        ctx.font = `700 ${Math.max(10, Math.round(scale * 0.44))}px ${FONT_STACK}`;
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "center";
+        ctx.fillText("출발", center, frameTop + 13);
+        ctx.fillText("결승", center, gateY - 10);
+
         // --- LAYER 5: Shockwaves & Marble Color Trails ---
-        for (const sw of shockwavesRef.current) {
+        for (const sw of reduceMotion ? [] : shockwavesRef.current) {
           const t = sw.age / sw.maxAge;
           const r = toPxR(sw.startR + (sw.endR - sw.startR) * (1 - Math.pow(1 - t, 2)));
           ctx.save();
@@ -1122,7 +876,7 @@ export function Clocktower2dBoard({
         // Translucent 10-frame color trail behind active marbles
         const marbleR = toPxR(MARBLE_RADIUS);
         for (const m of w.marbles) {
-          if (m.finished || m.trail.length < 2) continue;
+          if (reduceMotion || m.finished || m.trail.length < 2) continue;
           for (let i = 0; i < m.trail.length; i++) {
             const pt = m.trail[i]!;
             const frac = (i + 1) / m.trail.length;
@@ -1152,20 +906,20 @@ export function Clocktower2dBoard({
           const mx = toPxX(m.x);
           const my = toPxY(m.y);
           const isMe = highlightPlayerId !== null && m.playerId === highlightPlayerId;
-          const r = marbleR * (1 + m.hitFlash * 0.14);
+          const r = marbleR * (1 + (reduceMotion ? 0 : m.hitFlash * 0.14));
 
           // 2.5D Drop shadow
           ctx.beginPath();
-          ctx.arc(mx + 3.5, my + 5.5, r, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(3, 6, 18, 0.56)";
+          ctx.arc(mx + 1.5, my + 2.5, r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(65, 47, 106, 0.24)";
           ctx.fill();
 
           // Highlight ring for "내 구슬"
           if (isMe) {
             ctx.save();
-            ctx.strokeStyle = "#FACC15";
+            ctx.strokeStyle = "#a76b00";
             ctx.shadowColor = "#F59E0B";
-            ctx.shadowBlur = 12;
+            ctx.shadowBlur = 5;
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.arc(mx, my, r + 4, 0, Math.PI * 2);
@@ -1245,11 +999,11 @@ export function Clocktower2dBoard({
             const left = tag.x - tag.w / 2;
             const top = tag.y - tag.h / 2;
             ctx.save();
-            ctx.fillStyle = tag.highlight ? "rgba(250, 204, 21, 0.96)" : "rgba(11, 16, 32, 0.88)";
+            ctx.fillStyle = tag.highlight ? "#fff1c7" : "#fff";
             roundedRect(ctx, left, top, tag.w, tag.h, 11);
             ctx.fill();
             ctx.lineWidth = 1.5;
-            ctx.strokeStyle = tag.highlight ? "#FFFFFF" : tag.color;
+            ctx.strokeStyle = tag.highlight ? "#a76b00" : "#b8a5d7";
             ctx.stroke();
 
             // Color dot
@@ -1259,7 +1013,7 @@ export function Clocktower2dBoard({
             ctx.fill();
 
             ctx.font = `700 12px ${FONT_STACK}`;
-            ctx.fillStyle = tag.highlight ? "#0F172A" : "#F8FAFC";
+            ctx.fillStyle = ink;
             ctx.textAlign = "left";
             ctx.textBaseline = "middle";
             ctx.fillText(tag.text, left + 16, tag.y + 0.5, tag.w - 20);
@@ -1268,7 +1022,7 @@ export function Clocktower2dBoard({
         }
 
         // --- LAYER 7: Sparks, Light Beams & Confetti ---
-        for (const sp of sparksRef.current) {
+        for (const sp of reduceMotion ? [] : sparksRef.current) {
           const t = sp.age / sp.maxAge;
           const sx = toPxX(sp.x);
           const sy = toPxY(sp.y);
@@ -1303,7 +1057,7 @@ export function Clocktower2dBoard({
 
       // 4. Throttled React HUD & Arrival Slot Sync (~10Hz)
       hudTimerRef.current += rawDt;
-      if (hudTimerRef.current >= 0.1 || w.completed) {
+      if (hudTimerRef.current >= 0.1) {
         hudTimerRef.current = 0;
         const active = w.marbles
           .filter((m) => !m.finished)
@@ -1367,7 +1121,7 @@ export function Clocktower2dBoard({
         {completedBanner && (
           <div
             className={`${styles.climaxPopup} ${
-              completedBanner.isPenalty ? styles.climaxPopupPenalty : styles.climaxPopupWin
+              completedBanner.isPenalty ? styles.climaxPopupPenalty : ""
             }`}
             role="status"
             aria-live="polite"

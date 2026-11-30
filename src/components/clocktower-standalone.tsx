@@ -7,6 +7,8 @@ import {
   Download,
   FastForward,
   Flag,
+  Maximize,
+  Minimize,
   Play,
   RefreshCw,
   Share2,
@@ -93,6 +95,8 @@ export function ClocktowerStandalone() {
   const [hud, setHud] = useState<ClocktowerHudSnapshot | null>(null);
   const [shareStatus, setShareStatus] = useState("");
   const [shareBusy, setShareBusy] = useState(false);
+  const [nativeFullscreen, setNativeFullscreen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   const parsedLabels = useMemo(() => parseClocktowerEntriesInput(rawInput), [rawInput]);
   const canStart = parsedLabels.length >= CLOCKTOWER_MIN_ENTRIES;
@@ -111,6 +115,83 @@ export function ClocktowerStandalone() {
   const worldRef = useRef(world);
   worldRef.current = world;
   const stageCardRef = useRef<HTMLElement | null>(null);
+  const fullscreenButtonRef = useRef<HTMLButtonElement | null>(null);
+  const isFullscreen = nativeFullscreen || expanded;
+
+  useEffect(() => {
+    const syncFullscreen = () =>
+      setNativeFullscreen(document.fullscreenElement === stageCardRef.current);
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () => document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, []);
+
+  useEffect(() => {
+    const stage = stageCardRef.current;
+    if (!expanded || !stage) return;
+
+    const inertSiblings: HTMLElement[] = [];
+    for (
+      let element: HTMLElement | null = stage;
+      element?.parentElement;
+      element = element.parentElement
+    ) {
+      if (element === document.body) break;
+      for (const sibling of Array.from(element.parentElement.children)) {
+        if (sibling !== element && sibling instanceof HTMLElement && !sibling.inert) {
+          sibling.inert = true;
+          inertSiblings.push(sibling);
+        }
+      }
+    }
+    fullscreenButtonRef.current?.focus({ preventScroll: true });
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setExpanded(false);
+      }
+      if (event.key === "Tab") {
+        const buttons = Array.from(
+          stage.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
+        );
+        const first = buttons[0];
+        const last = buttons.at(-1);
+        if (first && last && document.activeElement === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      inertSiblings.forEach((element) => {
+        element.inert = false;
+      });
+      fullscreenButtonRef.current?.focus({ preventScroll: true });
+    };
+  }, [expanded, runState]);
+
+  async function toggleFullscreen() {
+    const stage = stageCardRef.current;
+    if (!stage) return;
+    if (expanded) {
+      setExpanded(false);
+      return;
+    }
+    if (document.fullscreenElement === stage) {
+      await document.exitFullscreen();
+      return;
+    }
+    if (document.fullscreenEnabled && typeof stage.requestFullscreen === "function") {
+      try {
+        await stage.requestFullscreen();
+        return;
+      } catch {
+        if (!stage.isConnected) return;
+      }
+    }
+    setExpanded(true);
+  }
 
   useEffect(() => {
     soundManager.setActiveGame("clocktower");
@@ -292,9 +373,7 @@ export function ClocktowerStandalone() {
             </span>
             {CLOCKTOWER_TITLE}
           </h1>
-          <p>
-            이름이나 메뉴를 넣고 구슬 경주를 시작해 보세요.
-          </p>
+          <p>이름이나 메뉴를 넣고 구슬 경주를 시작해 보세요.</p>
         </div>
       </header>
 
@@ -341,86 +420,9 @@ export function ClocktowerStandalone() {
       )}
 
       <div className={styles.mainGrid}>
-        {/* The solo game starts with the entry form. */}
-        <section
-          ref={stageCardRef}
-          className={styles.stageCard}
-          data-juice-stage=""
-          aria-label="시계탑 드롭 1인 경기장"
-        >
-          <div className={styles.canvasBox}>
-            <div className={styles.hudTop}>
-              <div className={styles.hudGroup}>
-                <span className={`${styles.hudBadge} ${styles.hudBadgeGold}`}>
-                  <Trophy size={13} aria-hidden="true" /> {ruleMeta.shortLabel}
-                </span>
-                <span className={styles.hudBadge}>
-                  <Flag size={12} /> {hud?.finishedCount ?? 0}/{runEntries.length} 골인
-                </span>
-                {hud && runState !== "idle" && (
-                  <span className={styles.hudBadge}>{(hud.elapsedMs / 1000).toFixed(1)}초</span>
-                )}
-              </div>
-
-              <div className={styles.hudGroup}>
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  aria-pressed={showLabels}
-                  onClick={() => {
-                    juice.click();
-                    setShowLabels((v) => !v);
-                  }}
-                >
-                  <Tag size={12} /> 이름표
-                </button>
-                <button
-                  type="button"
-                  className={styles.iconBtn}
-                  onClick={() => {
-                    soundManager.unlockAudio();
-                    soundManager.toggleMute();
-                  }}
-                  aria-label={muted ? "효과음 켜기" : "효과음 끄기"}
-                >
-                  {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                </button>
-                {runState === "running" && (
-                  <button type="button" className={styles.iconBtn} onClick={handleSkipToResult}>
-                    <FastForward size={13} /> 결과 바로 보기
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {hud?.slowMoActive && runState === "running" && (
-              <div className={styles.slowMoBanner}>
-                <GameMark name="clock" size={14} /> 결승 구간 · 슬로 모션
-              </div>
-            )}
-
-            {hud?.latestEvent && runState === "running" && (
-              <div className={styles.commentaryBar} aria-live="polite">
-                <span className={styles.commentaryPill}>{hud.latestEvent.text}</span>
-              </div>
-            )}
-
-            <Clocktower2dBoard
-              key={`${seed}-${courseStyle}`}
-              worldRef={worldRef}
-              running={runState === "running"}
-              showLabels={showLabels}
-              highlightPlayerId={null}
-              onHudUpdate={setHud}
-              onComplete={handleComplete}
-            />
-          </div>
-        </section>
-
-        {/* Right: Setup Controls & Live Rankings */}
         <aside className={styles.panelCard}>
           <div className={styles.panelTitle}>
-              <h2>구슬 설정</h2>
+            <h2>구슬 설정</h2>
             <small>
               {parsedLabels.length}/{CLOCKTOWER_MAX_ENTRIES}개
             </small>
@@ -444,16 +446,18 @@ export function ClocktowerStandalone() {
           </div>
 
           <div className={styles.field}>
-            <label htmlFor="clocktower-entries-input">
-              이름 또는 룰렛 항목 (쉼표나 줄바꿈으로 구분)
-            </label>
+            <label htmlFor="clocktower-entries-input">이름 또는 룰렛 항목</label>
             <textarea
               id="clocktower-entries-input"
               className={styles.textarea}
+              aria-describedby="clocktower-entries-hint"
               value={rawInput}
               onChange={(e) => setRawInput(e.target.value)}
               placeholder="예: 민수, 지연, 현우, 서연"
             />
+            <small id="clocktower-entries-hint" className={styles.fieldHint}>
+              쉼표나 줄바꿈으로 구분
+            </small>
           </div>
 
           <div className={styles.entryChips} aria-label="등록된 구슬 미리보기">
@@ -517,8 +521,8 @@ export function ClocktowerStandalone() {
             )}
           </div>
 
-          <div className={styles.field}>
-            <label>시계탑 코스 선택</label>
+          <details className={styles.courseOptions}>
+            <summary>코스 · {CLOCKTOWER_COURSE_META[courseStyle].label}</summary>
             <div className={styles.courseGrid}>
               {CLOCKTOWER_COURSE_STYLES.map((styleId) => {
                 const meta = CLOCKTOWER_COURSE_META[styleId];
@@ -536,7 +540,7 @@ export function ClocktowerStandalone() {
                 );
               })}
             </div>
-          </div>
+          </details>
 
           <button
             type="button"
@@ -607,6 +611,108 @@ export function ClocktowerStandalone() {
             </>
           )}
         </aside>
+
+        <section
+          ref={stageCardRef}
+          className={styles.stageCard}
+          data-juice-stage=""
+          data-expanded={expanded}
+          aria-label="시계탑 드롭 1인 경기장"
+          role={expanded ? "dialog" : undefined}
+          aria-modal={expanded ? true : undefined}
+        >
+          <div className={styles.canvasBox}>
+            <div className={styles.hudTop}>
+              <div className={styles.hudGroup}>
+                <span className={`${styles.hudBadge} ${styles.hudBadgeGold}`}>
+                  <Trophy size={13} aria-hidden="true" /> {ruleMeta.shortLabel}
+                </span>
+                <span className={styles.hudBadge}>
+                  <Flag size={12} /> {hud?.finishedCount ?? 0}/{runEntries.length} 골인
+                </span>
+                {hud && runState !== "idle" && (
+                  <span className={styles.hudBadge}>{(hud.elapsedMs / 1000).toFixed(1)}초</span>
+                )}
+              </div>
+
+              <div className={styles.hudGroup}>
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  aria-pressed={showLabels}
+                  onClick={() => {
+                    juice.click();
+                    setShowLabels((v) => !v);
+                  }}
+                >
+                  <Tag size={12} /> 이름표
+                </button>
+                <button
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={() => {
+                    soundManager.unlockAudio();
+                    soundManager.toggleMute();
+                  }}
+                  aria-label={muted ? "효과음 켜기" : "효과음 끄기"}
+                >
+                  {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                </button>
+                {runState === "running" && (
+                  <button type="button" className={styles.iconBtn} onClick={handleSkipToResult}>
+                    <FastForward size={13} /> 결과 바로 보기
+                  </button>
+                )}
+                {isFullscreen && runState !== "running" && (
+                  <button
+                    type="button"
+                    className={styles.iconBtn}
+                    onClick={() => startDrop()}
+                    disabled={!canStart}
+                  >
+                    <Play size={14} aria-hidden="true" />{" "}
+                    {runState === "idle" ? "시작" : "다시 시작"}
+                  </button>
+                )}
+                <button
+                  ref={fullscreenButtonRef}
+                  type="button"
+                  className={styles.iconBtn}
+                  onClick={() => void toggleFullscreen()}
+                >
+                  {isFullscreen ? (
+                    <Minimize size={14} aria-hidden="true" />
+                  ) : (
+                    <Maximize size={14} aria-hidden="true" />
+                  )}
+                  {isFullscreen ? "전체 화면 닫기" : "전체 화면"}
+                </button>
+              </div>
+            </div>
+
+            {runState === "running" && (
+              <div className={styles.raceTicker} aria-live="polite">
+                {hud?.slowMoActive ? (
+                  <>
+                    <GameMark name="clock" size={14} /> 결승 구간 · 슬로 모션
+                  </>
+                ) : (
+                  (hud?.latestEvent?.text ?? "구슬이 출발하고 있어요")
+                )}
+              </div>
+            )}
+
+            <Clocktower2dBoard
+              key={`${seed}-${courseStyle}`}
+              worldRef={worldRef}
+              running={runState === "running"}
+              showLabels={showLabels}
+              highlightPlayerId={null}
+              onHudUpdate={setHud}
+              onComplete={handleComplete}
+            />
+          </div>
+        </section>
       </div>
     </div>
   );
