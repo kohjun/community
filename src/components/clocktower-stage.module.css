@@ -64,6 +64,9 @@
 }
 
 .heroCopy h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: clamp(1.35rem, 3vw, 1.85rem);
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -187,6 +190,10 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   word-break: keep-all;
+}
+
+.slotTitle svg {
+  margin-inline-end: 4px;
 }
 
 .slotCell[data-tone="gold"] .slotTitle {
@@ -371,6 +378,9 @@
 }
 
 .slowMoBanner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   position: absolute;
   top: 56px;
   left: 50%;

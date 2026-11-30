@@ -50,7 +50,7 @@ export function GameCover({ game, large = false }: { game: CatalogGameId; large?
       </span>
       <span className={styles.tileBack}>
         {game === "clocktower"
-          ? "3D GEAR"
+          ? "GEAR"
           : game === "snap-pang"
             ? "3D CAM"
             : game === "mafia"
@@ -76,7 +76,7 @@ export function GameCover({ game, large = false }: { game: CatalogGameId; large?
       </span>
       <span className={styles.tileFront}>
         {game === "clocktower"
-          ? "드롭 3D"
+          ? "드롭"
           : game === "snap-pang"
             ? "팡! 3D"
             : game === "mafia"

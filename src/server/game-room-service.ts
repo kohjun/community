@@ -1,5 +1,6 @@
 import { snapPangSettingsFrom } from "../domain/snap-pang";
 import { clocktowerSettingsFrom } from "../domain/clocktower-game";
+import { CLOCKTOWER_TITLE } from "../domain/game-catalog";
 import {
   newClocktower,
   startClocktower,
@@ -503,7 +504,10 @@ export function gameRoomService(
             ? mbtiView(room.mbti, playerId, now.getTime())
             : null,
         id: room.id,
-        title: room.title,
+        title:
+          settings.gameType === "clocktower" && room.title === "시계탑 드롭 3D"
+            ? CLOCKTOWER_TITLE
+            : room.title,
         capacity: room.capacity,
         minPlayers: room.minPlayers,
         phase: room.phase,

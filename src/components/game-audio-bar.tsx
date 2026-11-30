@@ -1,10 +1,43 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { Music2, SlidersHorizontal, Smartphone, Sparkles, Volume2, VolumeX } from "lucide-react";
 import { juice } from "@/lib/juiceHelper";
 import { soundManager, useSoundSettings } from "@/lib/soundManager";
 import styles from "./game-audio-bar.module.css";
+
+function VolumeSlider({
+  label,
+  volume,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  volume: number;
+  disabled: boolean;
+  onChange: (volume: number) => void;
+}) {
+  // A previously saved fractional volume must not appear as 100% before it reaches the maximum.
+  const percent = volume === 1 ? 100 : Math.min(99, Math.round(volume * 100));
+  const valueText = `${percent}%`;
+  return (
+    <div className={styles.sliderRow}>
+      <input
+        type="range"
+        aria-label={label}
+        aria-valuetext={valueText}
+        min={0}
+        max={100}
+        step={1}
+        value={percent}
+        style={{ "--volume-fill": valueText } as CSSProperties}
+        disabled={disabled}
+        onChange={(event) => onChange(event.currentTarget.valueAsNumber / 100)}
+      />
+      <output aria-hidden="true">{valueText}</output>
+    </div>
+  );
+}
 
 /**
  * Shared top audio control bar mounted across all `/games/*` routes.
@@ -115,18 +148,12 @@ export function GameAudioBar() {
                 여러 폰의 음악이 겹치지 않게 참가자 기기는 BGM이 기본으로 꺼져 있어요.
               </small>
             )}
-            <div className={styles.sliderRow}>
-              <input
-                type="range"
-                aria-label="BGM 볼륨"
-                min={0}
-                max={100}
-                value={Math.round(settings.bgmVolume * 100)}
-                disabled={settings.muted}
-                onChange={(e) => soundManager.setBgmVolume(Number(e.target.value) / 100)}
-              />
-              <output>{Math.round(settings.bgmVolume * 100)}%</output>
-            </div>
+            <VolumeSlider
+              label="BGM 볼륨"
+              volume={settings.bgmVolume}
+              disabled={settings.muted}
+              onChange={(value) => soundManager.setBgmVolume(value)}
+            />
           </div>
 
           {/* SFX Channel */}
@@ -149,18 +176,12 @@ export function GameAudioBar() {
                 {settings.sfxEnabled && !settings.muted ? "ON" : "OFF"}
               </button>
             </div>
-            <div className={styles.sliderRow}>
-              <input
-                type="range"
-                aria-label="효과음 볼륨"
-                min={0}
-                max={100}
-                value={Math.round(settings.sfxVolume * 100)}
-                disabled={settings.muted}
-                onChange={(e) => soundManager.setSfxVolume(Number(e.target.value) / 100)}
-              />
-              <output>{Math.round(settings.sfxVolume * 100)}%</output>
-            </div>
+            <VolumeSlider
+              label="효과음 볼륨"
+              volume={settings.sfxVolume}
+              disabled={settings.muted}
+              onChange={(value) => soundManager.setSfxVolume(value)}
+            />
           </div>
 
           {/* Haptics toggle */}

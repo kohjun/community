@@ -43,6 +43,17 @@ after(async () => {
   await pg.close();
 });
 
+test("an existing clocktower room displays the new default title", async () => {
+  const host = makePrincipal(hostId);
+  const { id } = await service.create(hostId, {
+    gameType: "clocktower",
+    title: "시계탑 드롭 3D",
+    capacity: 4,
+    minPlayers: 2,
+  });
+  assert.equal((await service.read(id, host)).title, "시계탑 드롭");
+});
+
 test("a player's room refresh commits clocktower results after the deadline without a host device", async () => {
   const host = makePrincipal(hostId);
   const first = makePrincipal();
@@ -63,6 +74,7 @@ test("a player's room refresh commits clocktower results after the deadline with
     await service.player(id, player, { action: "ready", ready: true });
   }
   const lobby = await service.read(id, host);
+  assert.equal(lobby.title, "시계탑 드롭 테스트");
   const running = await service.host(id, host, { action: "start", revision: lobby.revision });
   assert.equal(running.clocktower?.stage, "running");
   nowMs += CLOCKTOWER_RESULT_TIMEOUT_MS - 1;

@@ -17,6 +17,7 @@ export interface GameShareStanding {
   rank: number;
   nickname: string;
   metric: string;
+  metricIcon?: GameGlyph;
   isViewer?: boolean;
 }
 
@@ -39,15 +40,19 @@ export interface GameShareSummary {
   guestReturnPath: string;
 }
 
+export const CLOCKTOWER_SHARE_THEME: GameShareTheme = {
+  bgStart: "#0B1328",
+  bgMid: "#92400E",
+  bgEnd: "#1E1B4B",
+  accent: "#FBBF24",
+  badge: "CLOCKTOWER DROP",
+  icon: "tower",
+};
+
+export const CLOCKTOWER_SHARE_TAG = "톱니바퀴·시소·바가지가 만드는 구슬 경주";
+
 const THEMES: Record<string, GameShareTheme> = {
-  clocktower: {
-    bgStart: "#0B1328",
-    bgMid: "#92400E",
-    bgEnd: "#1E1B4B",
-    accent: "#FBBF24",
-    badge: "3D CLOCKTOWER DROP",
-    icon: "tower",
-  },
+  clocktower: CLOCKTOWER_SHARE_THEME,
   "snap-pang": {
     bgStart: "#0B1120",
     bgMid: "#1D4ED8",
@@ -253,6 +258,7 @@ export function extractGameShareSummary(
         row.picked && ct.settings.winRule !== "ranking"
           ? `당첨 · ${(row.finishMs / 1000).toFixed(2)}초`
           : `${(row.finishMs / 1000).toFixed(2)}초`,
+      ...(row.picked && ct.settings.winRule !== "ranking" ? { metricIcon: "target" as const } : {}),
       isViewer: viewerId !== null && row.playerId === viewerId,
     }));
     return {
@@ -265,7 +271,7 @@ export function extractGameShareSummary(
       podium: standings.slice(0, 5),
       myHighlight: findViewerHighlight(standings, viewerNickname),
       playerCount: ct.entries.length || room.players.length,
-      funTag: "톱니바퀴·시소·바가지 대역전 3D 추첨기",
+      funTag: CLOCKTOWER_SHARE_TAG,
       shareUrl: `${safeOrigin}/games/clocktower`,
       guestReturnPath: "/games/clocktower",
     };

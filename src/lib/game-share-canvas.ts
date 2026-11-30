@@ -267,15 +267,30 @@ export async function renderGameShareCardPng(
     ctx.fillText(`${row.rank}위`, 166, rowY + 45);
     ctx.textAlign = "left";
 
-    const label = row.isViewer ? `${row.nickname} (나)` : row.nickname;
+    const metricX = CARD_WIDTH - 134;
+    const metricFont = `800 32px ${fontStack}`;
+    ctx.font = metricFont;
+    const metricIconX = metricX - ctx.measureText(row.metric).width - 36;
+    const label = (row.isViewer ? `${row.nickname} (나)` : row.nickname).slice(0, 15);
     ctx.fillStyle = "#FFFFFF";
     ctx.font = `700 34px ${fontStack}`;
-    ctx.fillText(label.slice(0, 15), 226, rowY + 45);
+    if (row.metricIcon) ctx.fillText(label, 226, rowY + 45, metricIconX - 238);
+    else ctx.fillText(label, 226, rowY + 45);
 
     ctx.textAlign = "right";
     ctx.fillStyle = index === 0 ? "#FDE047" : "#E2E8F0";
-    ctx.font = `800 32px ${fontStack}`;
-    ctx.fillText(row.metric, CARD_WIDTH - 134, rowY + 45);
+    ctx.font = metricFont;
+    ctx.fillText(row.metric, metricX, rowY + 45);
+    if (row.metricIcon) {
+      ctx.save();
+      ctx.translate(metricIconX, rowY + 33);
+      ctx.strokeStyle = ctx.fillStyle;
+      ctx.lineWidth = 1.65;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke(new Path2D(GAME_GLYPHS[row.metricIcon]));
+      ctx.restore();
+    }
     ctx.textAlign = "left";
   });
 

@@ -1,5 +1,6 @@
 import { AUCTION_GUIDE } from "./auction-game";
 import { creativeTutorial } from "./creative-tutorial";
+import { CLOCKTOWER_TITLE } from "./game-catalog";
 import { TEMPERATURE_MODE_INFO, type TemperatureMode } from "./temperature-game";
 import { TOAST_MODE_INFO, type ToastMode } from "./toast-game";
 import type { WordMode } from "./word-liar";
@@ -482,14 +483,14 @@ const mafiaTutorial: GameTutorialCopy = {
   ],
 };
 const clocktowerTutorial: GameTutorialCopy = {
-  title: "시계탑 드롭 3D",
-  summary: "톱니바퀴·무게 시소·뒤집히는 바가지를 뚫고 내려오는 3D 물리 추첨기예요.",
+  title: CLOCKTOWER_TITLE,
+  summary: "구슬이 톱니바퀴·무게 시소·뒤집히는 바가지를 지나 결승점까지 달려요.",
   goal: "설정한 규칙(1등 당첨, 꼴등 당첨, 상위/하위 N명, 전체 순위)에 따라 최종 순위를 정해요.",
   facts: ["2~30명 · 룰렛 항목 겸용", "3종 코스 · 막판 슬로모션", "비로그인 1폰 즉시 실행 지원"],
   player: [
     {
       title: "내 구슬 색깔을 확인해요",
-      body: "게임이 시작되면 모든 참가자(또는 등록된 룰렛 항목)가 고유 색상의 3D 구슬로 시계탑 꼭대기에 모여요. 내 구슬은 황금 링으로 강조돼요.",
+      body: "게임이 시작되면 참가자나 룰렛 항목을 나타내는 구슬이 시계탑 꼭대기에 모여요. 내 구슬은 황금 링으로 표시돼요.",
       action: "닉네임 저장 → 준비 완료 → 내 구슬 확인",
     },
     {

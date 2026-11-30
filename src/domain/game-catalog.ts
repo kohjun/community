@@ -12,6 +12,7 @@ export type CatalogGameId =
   | "clue";
 export const GAME_GENRES = [
   "전체",
+  "추첨·룰렛",
   "카메라·3D 파티",
   "아이스브레이킹",
   "심리·추리",
@@ -34,19 +35,21 @@ export type CatalogGame = {
   tags: readonly string[];
   highlights: readonly string[];
 };
+export const CLOCKTOWER_TITLE = "시계탑 드롭";
+
 // Public, static discovery metadata. Game rules and secret round data stay on the server.
 export const GAME_CATALOG: readonly CatalogGame[] = [
   {
     id: "clocktower",
-    title: "시계탑 드롭 3D",
-    roomTitle: "시계탑 드롭 3D",
-    genre: "카메라·3D 파티",
+    title: CLOCKTOWER_TITLE,
+    roomTitle: CLOCKTOWER_TITLE,
+    genre: "추첨·룰렛",
     eyebrow: "GEAR. DROP. FLIP.",
-    summary: "톱니바퀴·무게 시소·뒤집히는 바가지! 3D 골드버그 시계탑 물리 추첨기.",
+    summary: "톱니바퀴와 시소를 지나 구슬의 도착 순서로 당첨자를 뽑아요.",
     hook: "벌칙자 뽑기, 점심 메뉴 룰렛, 술값 내기, 순서 정하기까지 막판 대역전!",
     players: "2~30명 · 1폰 즉석 실행 지원",
     format: "1등·꼴등·N명·전체 순위 · 3종 코스",
-    tags: ["3D 물리", "룰렛·벌칙", "비로그인 즉시"],
+    tags: ["구슬 경주", "룰렛·벌칙", "비로그인 즉시"],
     highlights: [
       "톱니바퀴·무게 반응 시소·가득 차면 와르르 뒤집히는 틸트 바가지가 연쇄 역전을 만들어요.",
       "1등 당첨·꼴등 당첨·상위/하위 N명·전체 순위표까지 벌칙·메뉴·내기에 범용으로 써요.",

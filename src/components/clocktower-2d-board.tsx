@@ -7,6 +7,7 @@ import {
   resolveClocktowerOutcome,
   type ClocktowerWinRule,
 } from "@/domain/clocktower-game";
+import type { GameGlyph } from "@/domain/game-glyphs";
 import {
   BOTTOM_SLOWMO_Y,
   FINISH_GATE_Y,
@@ -22,6 +23,7 @@ import {
   type ClocktowerWorld,
 } from "@/lib/clocktower-physics";
 import { clocktowerSfx } from "@/lib/clocktower-sfx";
+import { GameMark } from "./party-game-marks";
 import styles from "./clocktower-stage.module.css";
 
 export interface ClocktowerHudSnapshot {
@@ -68,6 +70,7 @@ interface Spark {
 interface ArrivalSlotDef {
   id: string;
   title: string;
+  icon?: GameGlyph;
   subtitle: string;
   tone: "gold" | "crimson" | "blue" | "slate";
   entries: { id: string; label: string; color: string; rank: number }[];
@@ -115,7 +118,8 @@ function buildArrivalSlots(
     return [
       {
         id: "safe",
-        title: "✅ 생존 구역",
+        title: "생존 구역",
+        icon: "check",
         subtitle: safe.length > 0 ? `${safe.length}개 통과` : "먼저 도착하면 통과",
         tone: "blue",
         entries: safe.slice(0, 3),
@@ -125,7 +129,8 @@ function buildArrivalSlots(
         ? [
             {
               id: "close",
-              title: "⚡ 아슬아슬 세이프",
+              title: "아슬아슬 세이프",
+              icon: "pulse" as const,
               subtitle: closeCall[0] ? `${closeCall[0].label}` : `${totalCount - 1}위 도착`,
               tone: "slate" as const,
               entries: closeCall,
@@ -135,7 +140,8 @@ function buildArrivalSlots(
         : []),
       {
         id: "penalty",
-        title: "💸 꼴등 당첨",
+        title: "꼴등 당첨",
+        icon: "target",
         subtitle: lastEntry[0] ? `${lastEntry[0].label} 당첨!` : "최후 1인 벌칙·내기",
         tone: "crimson",
         entries: lastEntry,
@@ -151,7 +157,8 @@ function buildArrivalSlots(
     return [
       {
         id: "first",
-        title: "👑 1등 당첨",
+        title: "1등 당첨",
+        icon: "trophy",
         subtitle: first[0] ? `${first[0].label} 확정!` : "가장 먼저 도착",
         tone: "gold",
         entries: first,
@@ -159,7 +166,8 @@ function buildArrivalSlots(
       },
       {
         id: "second",
-        title: "🥈 2위",
+        title: "2위",
+        icon: "medal",
         subtitle: second[0] ? second[0].label : "아쉬운 2등",
         tone: "blue",
         entries: second,
@@ -182,7 +190,8 @@ function buildArrivalSlots(
     return [
       {
         id: "top-n",
-        title: `🎯 상위 ${pickCount}명 당첨`,
+        title: `상위 ${pickCount}명 당첨`,
+        icon: "target",
         subtitle:
           picked.length > 0 ? picked.map((p) => p.label).join(", ") : `선착순 ${pickCount}명 선정`,
         tone: "gold",
@@ -207,7 +216,8 @@ function buildArrivalSlots(
     return [
       {
         id: "safe",
-        title: `✅ 생존 (1~${cutoff}위)`,
+        title: `생존 (1~${cutoff}위)`,
+        icon: "check",
         subtitle: safe.length > 0 ? `${safe.length}명 통과` : "먼저 도착하면 면제",
         tone: "blue",
         entries: safe.slice(0, 3),
@@ -215,7 +225,8 @@ function buildArrivalSlots(
       },
       {
         id: "bottom-n",
-        title: `🔥 하위 ${pickCount}명 당첨`,
+        title: `하위 ${pickCount}명 당첨`,
+        icon: "target",
         subtitle:
           picked.length > 0 ? picked.map((p) => p.label).join(", ") : `마지막 ${pickCount}명 벌칙`,
         tone: "crimson",
@@ -229,7 +240,8 @@ function buildArrivalSlots(
   return [
     {
       id: "r1",
-      title: "🥇 1위",
+      title: "1위",
+      icon: "trophy",
       subtitle: ranked[0]?.label ?? "대기 중",
       tone: "gold",
       entries: ranked.slice(0, 1),
@@ -237,7 +249,8 @@ function buildArrivalSlots(
     },
     {
       id: "r2",
-      title: "🥈 2위",
+      title: "2위",
+      icon: "medal",
       subtitle: ranked[1]?.label ?? "대기 중",
       tone: "blue",
       entries: ranked.slice(1, 2),
@@ -245,7 +258,8 @@ function buildArrivalSlots(
     },
     {
       id: "r3",
-      title: "🥉 3위",
+      title: "3위",
+      icon: "medal",
       subtitle: ranked[2]?.label ?? "대기 중",
       tone: "slate",
       entries: ranked.slice(2, 3),
@@ -1348,11 +1362,7 @@ export function Clocktower2dBoard({
     <div className={styles.boardShell}>
       {/* Orthographic 2.5D Retina Canvas Playfield */}
       <div ref={containerRef} className={styles.boardCanvasWrap}>
-        <canvas
-          ref={canvasRef}
-          className={styles.boardCanvas}
-          aria-label="시계탑 드롭 2.5D 핀볼 보드"
-        />
+        <canvas ref={canvasRef} className={styles.boardCanvas} aria-label="시계탑 드롭 핀볼 보드" />
 
         {completedBanner && (
           <div
@@ -1377,7 +1387,10 @@ export function Clocktower2dBoard({
       >
         {arrivalSlots.map((slot) => (
           <div key={slot.id} className={styles.slotCell} data-tone={slot.tone} data-lit={slot.lit}>
-            <div className={styles.slotTitle}>{slot.title}</div>
+            <div className={styles.slotTitle}>
+              {slot.icon && <GameMark name={slot.icon} size={14} />}
+              {slot.title}
+            </div>
             <div className={styles.slotSub}>{slot.subtitle}</div>
             {slot.entries.length > 0 && (
               <div className={styles.slotChips}>

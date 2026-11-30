@@ -35,7 +35,12 @@ import {
   type ClocktowerRankingRow,
   type ClocktowerWinRule,
 } from "@/domain/clocktower-game";
-import type { GameShareSummary } from "@/domain/game-share-card";
+import { CLOCKTOWER_TITLE } from "@/domain/game-catalog";
+import {
+  CLOCKTOWER_SHARE_TAG,
+  CLOCKTOWER_SHARE_THEME,
+  type GameShareSummary,
+} from "@/domain/game-share-card";
 import { renderGameShareCardPng } from "@/lib/game-share-canvas";
 import {
   CLOCKTOWER_RESULT_TIMEOUT_MS,
@@ -48,6 +53,7 @@ import { juice } from "@/lib/juiceHelper";
 import { soundManager, useSoundSettings } from "@/lib/soundManager";
 import { trackEvent } from "@/lib/analytics-client";
 import { Clocktower2dBoard, type ClocktowerHudSnapshot } from "./clocktower-2d-board";
+import { GameMark } from "./party-game-marks";
 import styles from "./clocktower-stage.module.css";
 
 function randomSeed(): number {
@@ -204,16 +210,9 @@ export function ClocktowerStandalone() {
       const origin = typeof window !== "undefined" ? window.location.origin : "https://sliper.kr";
       const summary: GameShareSummary = {
         gameId: "clocktower",
-        gameName: "시계탑 드롭 3D",
+        gameName: CLOCKTOWER_TITLE,
         roomTitle: `${CLOCKTOWER_COURSE_META[courseStyle].label} · ${CLOCKTOWER_WIN_RULE_META[winRule].label}`,
-        theme: {
-          bgStart: "#0B1328",
-          bgMid: "#92400E",
-          bgEnd: "#1E1B4B",
-          accent: "#FBBF24",
-          badge: "3D CLOCKTOWER DROP",
-          icon: "tower",
-        },
+        theme: CLOCKTOWER_SHARE_THEME,
         headline: outcome.headline,
         subline: outcome.subline,
         podium: (winRule === "last" || winRule === "bottom-n" ? [...rankings].reverse() : rankings)
@@ -223,12 +222,13 @@ export function ClocktowerStandalone() {
             nickname: row.label,
             metric:
               row.picked && winRule !== "ranking"
-                ? `🎯 당첨 · ${(row.finishMs / 1000).toFixed(2)}초`
+                ? `당첨 · ${(row.finishMs / 1000).toFixed(2)}초`
                 : `${(row.finishMs / 1000).toFixed(2)}초`,
+            ...(row.picked && winRule !== "ranking" ? { metricIcon: "target" as const } : {}),
           })),
         myHighlight: null,
         playerCount: rankings.length,
-        funTag: "톱니바퀴·시소·바가지 대역전 3D 추첨기",
+        funTag: CLOCKTOWER_SHARE_TAG,
         shareUrl: `${origin}/games/clocktower`,
         guestReturnPath: "/games/clocktower",
       };
@@ -241,8 +241,8 @@ export function ClocktowerStandalone() {
         if (typeof nav.share === "function" && (!nav.canShare || nav.canShare({ files: [file] }))) {
           await nav.share({
             files: [file],
-            title: "시계탑 드롭 3D 결과 — Sliper",
-            text: `${outcome.headline} · 설치 없이 바로 돌리는 3D 추첨기!`,
+            title: `${CLOCKTOWER_TITLE} 결과 — Sliper`,
+            text: `${outcome.headline} · 설치 없이 바로 돌리는 구슬 추첨기!`,
             url: summary.shareUrl,
           });
           setShareStatus("9:16 결과 카드를 공유했어요!");
@@ -283,12 +283,14 @@ export function ClocktowerStandalone() {
       <header className={styles.heroCard}>
         <div className={styles.heroCopy}>
           <span className={styles.eyebrow}>
-            <Sparkles size={13} /> SLIPER 2.5D CLOCKTOWER DROP · 비로그인 즉시 실행
+            <Sparkles size={13} aria-hidden="true" /> 로그인 없이 바로 실행
           </span>
-          <h1>⚙️ 시계탑 드롭 2.5D</h1>
+          <h1>
+            <GameMark name="tower" size={28} /> {CLOCKTOWER_TITLE}
+          </h1>
           <p>
-            톱니바퀴·무게 시소·뒤집히는 바가지가 연쇄 역전을 만드는 2.5D 정면 직교 물리 추첨기!
-            벌칙자 뽑기, 점심 메뉴 룰렛, 술값·커피 내기, 순서 정하기까지 10초 만에 돌려보세요.
+            톱니바퀴와 시소를 통과한 구슬이 결승선에 도착하면 순위가 정해져요. 벌칙자를 뽑거나 점심
+            메뉴와 진행 순서를 정해 보세요.
           </p>
         </div>
         <div className={styles.heroPills}>
@@ -346,7 +348,7 @@ export function ClocktowerStandalone() {
           ref={stageCardRef}
           className={styles.stageCard}
           data-juice-stage=""
-          aria-label="시계탑 드롭 2.5D 무대"
+          aria-label="시계탑 드롭 1인 경기장"
         >
           <div className={styles.canvasBox}>
             <div className={styles.hudTop}>
@@ -394,7 +396,9 @@ export function ClocktowerStandalone() {
             </div>
 
             {hud?.slowMoActive && runState === "running" && (
-              <div className={styles.slowMoBanner}>🎬 SLOW MOTION · 슬롯 진입!</div>
+              <div className={styles.slowMoBanner}>
+                <GameMark name="clock" size={14} /> 결승 구간 · 슬로 모션
+              </div>
             )}
 
             {hud?.latestEvent && runState === "running" && (
