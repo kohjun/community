@@ -3096,40 +3096,6 @@ body {
   font-weight: 800;
   line-height: 13px;
 }
-.sl-header__shortcuts {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-}
-.sl-header__shortcut {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid #dce3ec;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #334155;
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    border-color 0.15s ease,
-    color 0.15s ease,
-    background-color 0.15s ease;
-}
-.sl-header__shortcut svg {
-  color: var(--sl-signature);
-}
-.sl-header__shortcut:hover {
-  border-color: var(--sl-signature);
-  background: #f2f8ff;
-  color: #0868cc;
-}
 
 /* Clean White Home Canvas + 2-Column Catch-style Hero --------------------------------------- */
 .sl-page--home {
@@ -3522,9 +3488,6 @@ body {
 
 /* Tablet & Mobile Responsive Adaptations ---------------------------------------------------- */
 @media (max-width: 1120px) {
-  .sl-header__shortcuts {
-    display: none;
-  }
   .sl-hero__stage {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;

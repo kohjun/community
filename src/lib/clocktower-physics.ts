@@ -18,10 +18,12 @@ export const FINISH_GATE_Y = -1.6;
 export const MARBLE_RADIUS = 0.4;
 export const BOTTOM_SLOWMO_Y = FINISH_GATE_Y + (TOWER_TOP_Y - FINISH_GATE_Y) * 0.15; // ~2.09
 /**
- * A room's race is settled by the server (same deterministic physics) if no result arrives by
- * then, e.g. because the host left. Natural finishes stay well under this (max ~37s simulated).
+ * Deadline for the original 2–30 marble courses. Larger draws need more time in the finish funnel.
  */
 export const CLOCKTOWER_RESULT_TIMEOUT_MS = 45_000;
+export function clocktowerResultTimeoutMs(entryCount: number): number {
+  return entryCount > 30 ? 65_000 : CLOCKTOWER_RESULT_TIMEOUT_MS;
+}
 /** Hopper release gate bar (shared with the 2D renderer). */
 export const HOPPER_GATE_Y = 20.55;
 export const HOPPER_GATE_HALF_SPAN = 1.8;
@@ -319,7 +321,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 8,
             angularSpeed: 1.95 * speedMul,
             angle: 0.2,
-            color: "#F59E0B",
+            color: "#0A84FE",
           },
           {
             id: "gear-r",
@@ -330,7 +332,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 8,
             angularSpeed: -1.95 * speedMul,
             angle: 0.6,
-            color: "#38BDF8",
+            color: "#A7D4FF",
           },
           {
             id: "gear-c",
@@ -341,7 +343,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 9,
             angularSpeed: 2.2 * speedMul,
             angle: 0,
-            color: "#D97706",
+            color: "#2365AA",
           },
         ]
       : [
@@ -354,7 +356,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 8,
             angularSpeed: 1.45 * speedMul,
             angle: 0.1,
-            color: "#F59E0B",
+            color: "#0A84FE",
           },
           {
             id: "gear-r",
@@ -365,7 +367,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 8,
             angularSpeed: -1.45 * speedMul,
             angle: 0.5,
-            color: "#38BDF8",
+            color: "#A7D4FF",
           },
           {
             id: "gear-low-l",
@@ -376,7 +378,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 7,
             angularSpeed: -1.75 * speedMul,
             angle: 0.3,
-            color: "#EAB308",
+            color: "#467FB8",
           },
           {
             id: "gear-low-r",
@@ -387,7 +389,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 7,
             angularSpeed: 1.75 * speedMul,
             angle: 0.9,
-            color: "#60A5FA",
+            color: "#76B8F4",
           },
         ];
 
@@ -873,10 +875,13 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
 
     // Static ramps & finish funnel
     for (const ramp of world.ramps) {
+      const reach = MARBLE_RADIUS + ramp.thickness;
+      if (m.y < Math.min(ramp.y1, ramp.y2) - reach || m.y > Math.max(ramp.y1, ramp.y2) + reach)
+        continue;
       collideSegment(m, ramp.x1, ramp.y1, ramp.x2, ramp.y2, ramp.thickness, ramp.bounce);
     }
 
-    // Metallic brass pinball Pegs (pentatonic chime + scale bounce + spark!)
+    // Metallic pinball Pegs (pentatonic chime + scale bounce + spark!)
     for (const peg of world.pegs) {
       const imp = collideCircle(m, peg.x, peg.y, peg.radius, 0.62, 0.65);
       if (imp > 0.35) {
@@ -914,7 +919,7 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
         }
         const intensity = Math.min(1.15, Math.max(0.65, imp / 6.5));
         pushSfx(world, "bumper", intensity, m.hitCombo);
-        pushImpact(world, "bumper", b.x, b.y, "#FB7185", intensity);
+        pushImpact(world, "bumper", b.x, b.y, "#3B8FE5", intensity);
       }
     }
 
@@ -922,6 +927,9 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
     for (const gear of world.gears) {
       const relX = m.x - gear.x;
       const relY = m.y - gear.y;
+      // The entire rotating gear is inside this disk, including the rounded tooth tips.
+      const reach = gear.hubRadius + gear.toothLength + 0.14 + MARBLE_RADIUS;
+      if (relX * relX + relY * relY > reach * reach) continue;
       const hubSurfVx = -gear.angularSpeed * relY;
       const hubSurfVy = gear.angularSpeed * relX;
       collideCircle(m, gear.x, gear.y, gear.hubRadius, 0.45, 0, hubSurfVx * 0.65, hubSurfVy * 0.65);
@@ -970,7 +978,7 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
           m.vy += Math.min(4.2, svy * 0.65);
           m.hitFlash = 1;
           pushEvent(world, "seesaw", `시소 반동! ${m.label} 공중 점프!`);
-          pushImpact(world, "seesaw", res.contactX, res.contactY, "#34D399", 0.85);
+          pushImpact(world, "seesaw", res.contactX, res.contactY, "#6DB6FF", 0.85);
         }
       }
     }
@@ -1002,6 +1010,12 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
     const br = toWorld(hw, -hh);
     const tl = toWorld(-hw - 0.14, hh);
     const tr = toWorld(hw + 0.14, hh);
+    const walls = [
+      [bl, br],
+      [bl, tl],
+      [br, tr],
+    ] as const;
+    const reach = Math.hypot(hw + 0.14, hh) + MARBLE_RADIUS + 0.12;
 
     const dumpingAngularVel =
       bucket.state === "dumping"
@@ -1013,6 +1027,7 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
     for (const m of activeMarbles) {
       const dx = m.x - bucket.x;
       const dy = m.y - bucket.y;
+      if (dx * dx + dy * dy > reach * reach) continue;
       const localX = dx * cos + dy * sin;
       const localY = -dx * sin + dy * cos;
       if (
@@ -1025,11 +1040,6 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
         m.lastBucketId = bucket.id;
       }
 
-      const walls: [Vec2, Vec2][] = [
-        [bl, br],
-        [bl, tl],
-        [br, tr],
-      ];
       for (const [p1, p2] of walls) {
         const svx = -dumpingAngularVel * (m.y - bucket.y);
         const svy = dumpingAngularVel * (m.x - bucket.x);
@@ -1059,7 +1069,7 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
           `틸트 바가지 만원! ${bucket.containedCount}개 구슬 와르르 대역전!`,
         );
         pushSfx(world, "bucket", 1);
-        pushImpact(world, "bucket", bucket.x, bucket.y, "#F59E0B", 1);
+        pushImpact(world, "bucket", bucket.x, bucket.y, "#0A84FE", 1);
       }
     } else if (bucket.state === "dumping") {
       bucket.stateTimer += dt;
@@ -1218,6 +1228,27 @@ export function getClocktowerLiveOrder(world: ClocktowerWorld): ClocktowerMarble
     .filter((m) => !m.finished)
     .sort((a, b) => a.y - b.y || a.id.localeCompare(b.id));
   return [...world.finishOrder, ...active];
+}
+
+/** Finish with the same fixed steps as live play, leaving the main thread free between batches. */
+export async function fastForwardClocktower(
+  world: ClocktowerWorld,
+  signal: AbortSignal,
+): Promise<void> {
+  const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;
+  while (!world.completed && !signal.aborted) {
+    const deadline = performance.now() + 8;
+    do {
+      stepClocktowerFixed(world);
+    } while (!world.completed && performance.now() < deadline);
+    // Fast-forwarded collisions have already passed when the next frame is painted.
+    world.impacts.length = 0;
+    world.sfxQueue.length = 0;
+    if (!world.completed) {
+      if (scheduler?.yield) await scheduler.yield();
+      else await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+  }
 }
 
 export function runClocktowerToCompletion(

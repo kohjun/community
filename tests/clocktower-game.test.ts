@@ -18,6 +18,7 @@ import {
   CLOCKTOWER_RESULT_TIMEOUT_MS,
   FIXED_DT,
   createClocktowerWorld,
+  fastForwardClocktower,
   runClocktowerToCompletion,
   stepClocktowerFixed,
 } from "../src/lib/clocktower-physics";
@@ -41,12 +42,13 @@ function makeEntries(count: number): ClocktowerEntry[] {
 }
 
 describe("Clocktower Drop domain & deterministic physics", () => {
-  it("parses comma and newline roulette entries and caps at 30", () => {
+  it("parses comma and newline roulette entries and caps at 100", () => {
     const parsed = parseClocktowerEntriesInput("김치찌개, 돈까스\n마라탕, ,  초밥 \n국밥");
     assert.deepEqual(parsed, ["김치찌개", "돈까스", "마라탕", "초밥", "국밥"]);
 
-    const huge = Array.from({ length: 45 }, (_, i) => `항목${i}`).join(", ");
-    assert.equal(parseClocktowerEntriesInput(huge).length, CLOCKTOWER_MAX_ENTRIES);
+    const labels = Array.from({ length: 101 }, (_, i) => `항목${i + 1}`);
+    assert.equal(CLOCKTOWER_MAX_ENTRIES, 100);
+    assert.deepEqual(parseClocktowerEntriesInput(labels.join(", ")), labels.slice(0, 100));
   });
 
   it("produces 100% deterministic identical finish order and timestamps for the same seed", () => {
@@ -191,6 +193,30 @@ describe("Clocktower Drop domain & deterministic physics", () => {
     const finished = runClocktowerToCompletion(world, 60);
     assert.equal(finished.length, 24);
     assert.equal(world.completed, true);
+  });
+
+  it("finishes all 100 entries identically in live and fast-forward play on each course", async () => {
+    const entries = makeEntries(100);
+    for (const courseStyle of CLOCKTOWER_COURSE_STYLES) {
+      const settings = { entries, seed: 4242, courseStyle, winRule: "last" as const, pickCount: 1 };
+      const live = createClocktowerWorld(settings);
+      for (let i = 0; i < 60 / FIXED_DT && !live.completed; i++) {
+        stepClocktowerFixed(live);
+        live.sfxQueue.length = live.impacts.length = live.events.length = 0;
+      }
+      assert.equal(live.completed, true);
+      assert.equal(new Set(live.finishOrder.map((entry) => entry.id)).size, 100);
+      const fast = createClocktowerWorld(settings);
+      const cancelled = new AbortController();
+      cancelled.abort();
+      await fastForwardClocktower(fast, cancelled.signal);
+      assert.equal(fast.elapsedMs, 0);
+      await fastForwardClocktower(fast, new AbortController().signal);
+      assert.deepEqual(
+        fast.finishOrder.map((m) => [m.id, m.finishMs]),
+        live.finishOrder.map((m) => [m.id, m.finishMs]),
+      );
+    }
   });
 
   it("resolves all 5 win rules accurately", () => {

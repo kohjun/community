@@ -15,6 +15,8 @@ import {
 } from "./game-session";
 import { gameRoomService } from "./game-room-service";
 import { publishRoomWake } from "./room-realtime";
+// Room settings may include 100 labels of up to 24 UTF-16 code units each, plus the form fields.
+export const GAME_HOST_BODY_BYTES = 16 * 1024;
 export function gameService() {
   return gameRoomService(getDatabase(), {
     wake: publishRoomWake,

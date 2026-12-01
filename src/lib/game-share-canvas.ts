@@ -239,7 +239,9 @@ export async function renderGameShareCardPng(
   ctx.fillText("TODAY'S SCOREBOARD", 118, boardTop + 56);
 
   ctx.textAlign = "right";
-  ctx.fillText(`${summary.playerCount}명 참여`, CARD_WIDTH - 118, boardTop + 56);
+  const clocktower = summary.gameId === "clocktower";
+  const countLabel = clocktower ? "개 항목" : "명 참여";
+  ctx.fillText(`${summary.playerCount}${countLabel}`, CARD_WIDTH - 118, boardTop + 56);
   ctx.textAlign = "left";
 
   rows.forEach((row, index) => {
@@ -248,16 +250,16 @@ export async function renderGameShareCardPng(
     ctx.fillStyle = row.isViewer
       ? "rgba(56, 189, 248, 0.24)"
       : index === 0
-        ? "rgba(251, 191, 36, 0.2)"
+        ? (clocktower ? "#0A84FE40" : "rgba(251, 191, 36, 0.2)")
         : "rgba(255, 255, 255, 0.08)";
     ctx.fill();
     if (row.isViewer || index === 0) {
-      ctx.strokeStyle = row.isViewer ? theme.accent : "rgba(251, 191, 36, 0.6)";
+      ctx.strokeStyle = row.isViewer || clocktower ? theme.accent : "rgba(251, 191, 36, 0.6)";
       ctx.lineWidth = 2;
       ctx.stroke();
     }
 
-    const badge = rankColors(row.rank);
+    const badge = clocktower ? { bg: "#B9DCFF", fg: "#092D52" } : rankColors(row.rank);
     roundedRectPath(ctx, 130, rowY + 18, 72, 52, 16);
     ctx.fillStyle = badge.bg;
     ctx.fill();
@@ -278,7 +280,7 @@ export async function renderGameShareCardPng(
     else ctx.fillText(label, 226, rowY + 45);
 
     ctx.textAlign = "right";
-    ctx.fillStyle = index === 0 ? "#FDE047" : "#E2E8F0";
+    ctx.fillStyle = index === 0 ? (clocktower ? theme.accent : "#FDE047") : "#E2E8F0";
     ctx.font = metricFont;
     ctx.fillText(row.metric, metricX, rowY + 45);
     if (row.metricIcon) {

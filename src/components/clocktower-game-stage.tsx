@@ -10,9 +10,9 @@ import {
 } from "@/domain/clocktower-game";
 import type { GameRoomView } from "@/domain/game-room";
 import {
-  CLOCKTOWER_RESULT_TIMEOUT_MS,
+  clocktowerResultTimeoutMs,
   createClocktowerWorld,
-  runClocktowerToCompletion,
+  fastForwardClocktower,
   type ClocktowerMarbleSim,
 } from "@/lib/clocktower-physics";
 import { clocktowerSfx } from "@/lib/clocktower-sfx";
@@ -42,6 +42,8 @@ export function ClocktowerGameStage({
   const muted = audioSettings.muted || !audioSettings.sfxEnabled;
   const [hud, setHud] = useState<ClocktowerHudSnapshot | null>(null);
   const submittedPhaseRef = useRef<string | null>(null);
+  const skipRef = useRef<AbortController | null>(null);
+  useEffect(() => () => skipRef.current?.abort(), [game.phaseId, game.stage]);
   const stageRef = useRef<HTMLDivElement>(null);
   const refresh = useRef(onRefresh);
   refresh.current = onRefresh;
@@ -112,14 +114,16 @@ export function ClocktowerGameStage({
       stageRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [game.stage]);
 
-  // The server settles a race on its own after CLOCKTOWER_RESULT_TIMEOUT_MS (e.g. the host left);
-  // refresh right after that so every phone picks up the official result.
+  // Refresh after the server's settlement deadline so every phone gets the result if the host left.
   useEffect(() => {
     if (game.stage !== "running" || game.startedAt === null) return;
-    const delay = Math.max(0, game.startedAt + CLOCKTOWER_RESULT_TIMEOUT_MS - game.serverNow);
+    const delay = Math.max(
+      0,
+      game.startedAt + clocktowerResultTimeoutMs(game.entries.length) - game.serverNow,
+    );
     const timer = window.setTimeout(() => refresh.current(), delay + 250);
     return () => window.clearTimeout(timer);
-  }, [game.serverNow, game.startedAt, game.stage]);
+  }, [game.serverNow, game.startedAt, game.stage, game.entries.length]);
 
   const submitFinalOrder = useCallback(
     (ordered: ClocktowerMarbleSim[]) => {
@@ -146,11 +150,21 @@ export function ClocktowerGameStage({
     [room.isHost, room.revision, game.stage, game.phaseId, onAction],
   );
 
-  const handleSkipToResult = useCallback(() => {
+  const handleSkipToResult = useCallback(async () => {
     if (!room.isHost || game.stage !== "running" || busy) return;
-    const ordered = runClocktowerToCompletion(worldRef.current);
-    submitFinalOrder(ordered);
-  }, [room.isHost, game.stage, busy, submitFinalOrder]);
+    if (world.completed) {
+      await submitFinalOrder(world.finishOrder);
+      return;
+    }
+    if (skipRef.current) return;
+    const controller = new AbortController();
+    skipRef.current = controller;
+    try {
+      await fastForwardClocktower(world, controller.signal);
+    } finally {
+      skipRef.current = null;
+    }
+  }, [room.isHost, game.stage, busy, world, submitFinalOrder]);
 
   const ruleMeta = CLOCKTOWER_WIN_RULE_META[game.settings.winRule];
   const courseMeta = CLOCKTOWER_COURSE_META[game.settings.courseStyle];
@@ -192,7 +206,7 @@ export function ClocktowerGameStage({
           <div className={styles.canvasBox}>
             <div className={styles.hudTop}>
               <div className={styles.hudGroup}>
-                <span className={`${styles.hudBadge} ${styles.hudBadgeGold}`}>
+                <span className={`${styles.hudBadge} ${styles.hudBadgeAccent}`}>
                   <Trophy size={13} aria-hidden="true" /> {ruleMeta.shortLabel}
                 </span>
                 <span className={styles.hudBadge}>

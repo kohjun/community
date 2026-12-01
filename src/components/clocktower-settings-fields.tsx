@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  CLOCKTOWER_MAX_ENTRIES,
   CLOCKTOWER_COURSE_META,
   CLOCKTOWER_COURSE_STYLES,
   CLOCKTOWER_PRESETS,
@@ -149,7 +150,9 @@ export function ClocktowerSettingsFields({
                 aria-label="시계탑 룰렛 항목"
                 disabled={disabled}
                 rows={3}
-                maxLength={1200}
+                ref={(element) => {
+                  element?.setCustomValidity(value.customEntries.length < 2 ? "추첨할 항목을 2개 이상 입력해주세요." : "");
+                }}
                 value={draft?.parsed === currentEntries ? draft.raw : currentEntries}
                 onChange={(event) => {
                   const raw = event.target.value;
@@ -160,7 +163,7 @@ export function ClocktowerSettingsFields({
                 placeholder="예시 · 김치찌개, 돈까스, 마라탕, 초밥"
               />
               <span className={styles.hint}>
-                쉼표나 줄바꿈으로 2~30개를 입력하세요. 현재 {value.customEntries.length}개
+                쉼표나 줄바꿈으로 구분하세요. 앞에서 최대 {CLOCKTOWER_MAX_ENTRIES}개까지 추첨해요. 현재 {value.customEntries.length}개
               </span>
             </label>
           </>

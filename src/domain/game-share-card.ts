@@ -41,10 +41,10 @@ export interface GameShareSummary {
 }
 
 export const CLOCKTOWER_SHARE_THEME: GameShareTheme = {
-  bgStart: "#0B1328",
-  bgMid: "#92400E",
-  bgEnd: "#1E1B4B",
-  accent: "#FBBF24",
+  bgStart: "#071B33",
+  bgMid: "#084D92",
+  bgEnd: "#092D52",
+  accent: "#A7D4FF",
   badge: "CLOCKTOWER DROP",
   icon: "tower",
 };

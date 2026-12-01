@@ -47,7 +47,7 @@ class ClocktowerAudio {
         sound: "bucket_dump",
         soundOptions: { intensity: Math.max(0.75, signal.intensity), gameId: "clocktower" },
         shake: { intensity: 6.5, durationMs: 210 },
-        flash: { color: "#F59E0B", opacity: 0.16, durationMs: 160 },
+        flash: { color: "#A7D4FF", opacity: 0.16, durationMs: 160 },
         vibrate: 24,
       });
       return;

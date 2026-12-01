@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BookOpen, MapPin, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { AUDIENCE_SWITCH_ENABLED, type SiteNavigationOverride } from "@/domain/navigation";
 import { NotificationBell } from "./notification-bell";
 import { SiteNavigation } from "./site-navigation";
@@ -63,16 +63,6 @@ export function SiteHeader({
         </div>
         <div className="sl-header__nav-row">
           <SiteNavigation {...(activeSection ? { activeSection } : {})} />
-          <div className="sl-header__shortcuts" aria-label="빠른 바로가기">
-            <Link href="/map" className="sl-header__shortcut" prefetch={false}>
-              <MapPin size={14} aria-hidden="true" />
-              이벤트 맵
-            </Link>
-            <Link href="/archive" className="sl-header__shortcut" prefetch={false}>
-              <BookOpen size={14} aria-hidden="true" />
-              아카이브
-            </Link>
-          </div>
         </div>
       </div>
     </header>

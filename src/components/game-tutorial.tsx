@@ -152,6 +152,84 @@ function flowExample(game: TutorialGame, variant?: string): FlowExample | null {
   return null;
 }
 
+const MAFIA_NOMINATION_EXAMPLES = [
+  {
+    label: "단독 최다",
+    tally: "가람 2표 · 나래 1표 · 다온 1표 · 기권 1표",
+    outcome: "가람님이 최후 변론을 해요.",
+    explanation:
+      "가람님의 2표가 다른 후보와 기권보다 많아요. 지목된 사람은 최대 15초 동안 변론할 수 있어요.",
+    defense: true,
+  },
+  {
+    label: "후보 간 동률",
+    tally: "가람 2표 · 나래 2표 · 기권 1표",
+    outcome: "아무도 지목되지 않아요.",
+    explanation: "가람님과 나래님이 공동 최다 득표예요. 오늘은 처형 없이 다음 밤으로 넘어가요.",
+    defense: false,
+  },
+  {
+    label: "기권과 동률",
+    tally: "가람 2표 · 나래 1표 · 기권 2표",
+    outcome: "아무도 지목되지 않아요.",
+    explanation: "가람님이 받은 표와 기권이 각각 2표예요. 지목하려면 기권보다 많은 표가 필요해요.",
+    defense: false,
+  },
+] as const;
+
+function MafiaVotePractice() {
+  const [nomination, setNomination] = useState<(typeof MAFIA_NOMINATION_EXAMPLES)[number]>(
+    MAFIA_NOMINATION_EXAMPLES[0],
+  );
+  const [guilty, setGuilty] = useState<boolean | null>(null);
+  return (
+    <>
+      <p>생존자 5명이 지목 투표를 마쳤어요. 표가 어떻게 나뉘는지 골라 보세요.</p>
+      <div className={styles.choices} role="group" aria-label="지목 투표 연습">
+        {MAFIA_NOMINATION_EXAMPLES.map((example) => (
+          <button
+            key={example.label}
+            type="button"
+            aria-pressed={nomination === example}
+            onClick={() => {
+              setNomination(example);
+              setGuilty(null);
+            }}
+          >
+            {example.label}
+          </button>
+        ))}
+      </div>
+      <div className={styles.feedback} role="status">
+        <strong>{nomination.tally}</strong>
+        <p>
+          {nomination.outcome} {nomination.explanation}
+        </p>
+      </div>
+      {nomination.defense && (
+        <>
+          <p>
+            변론이 끝났어요. 가람님을 제외한 생존자 4명이 투표해요. 다른 세 명의 표는 찬성 2표, 반대
+            1표예요. 마지막 한 표를 던져 보세요.
+          </p>
+          <div className={styles.choices} role="group" aria-label="최종 찬반 투표 연습">
+            <button type="button" aria-pressed={guilty === true} onClick={() => setGuilty(true)}>
+              처형 찬성
+            </button>
+            <button type="button" aria-pressed={guilty === false} onClick={() => setGuilty(false)}>
+              처형 반대
+            </button>
+          </div>
+          <p role="status">
+            {guilty === true && "찬성 3표, 반대 1표로 가람님이 처형돼요."}
+            {guilty === false && "찬성 2표, 반대 2표로 동률이에요. 가람님은 살아남아요."}
+          </p>
+        </>
+      )}
+    </>
+  );
+}
+
 function PracticeExample({ game, variant }: { game: TutorialGame; variant?: string | undefined }) {
   const [showCounts, setShowCounts] = useState(false),
     [votes, setVotes] = useState(3),
@@ -203,10 +281,12 @@ function PracticeExample({ game, variant }: { game: TutorialGame; variant?: stri
   return (
     <details className={styles.practice}>
       <summary>
-        <Play size={14} /> 예시로 이해하기 <small>실제 게임과 무관한 연습</small>
+        <Play size={14} aria-hidden="true" /> 예시로 이해하기 <small>실제 게임과 무관한 연습</small>
       </summary>
       <div>
-        {game === "mbti-intro" ? (
+        {game === "mafia" ? (
+          <MafiaVotePractice />
+        ) : game === "mbti-intro" ? (
           <>
             <p>다른 세 사람의 MBTI를 추리해 제출했다고 가정해볼게요.</p>
             <div className={styles.sampleGuesses}>

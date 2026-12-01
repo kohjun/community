@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const CLOCKTOWER_MIN_ENTRIES = 2;
-export const CLOCKTOWER_MAX_ENTRIES = 30;
+export const CLOCKTOWER_MAX_ENTRIES = 100;
 export const CLOCKTOWER_MIN_PLAYERS = 2;
 export const CLOCKTOWER_MAX_PLAYERS = 30;
 
@@ -124,22 +124,8 @@ export const CLOCKTOWER_PRESETS: readonly ClocktowerPreset[] = [
 ];
 
 export const CLOCKTOWER_MARBLE_PALETTE = [
-  "#38BDF8", // sky
-  "#FB7185", // rose
-  "#FBBF24", // amber
-  "#34D399", // emerald
-  "#A78BFA", // violet
-  "#FB923C", // orange
-  "#2DD4BF", // teal
-  "#F472B6", // pink
-  "#60A5FA", // blue
-  "#A3E635", // lime
-  "#E879F9", // fuchsia
-  "#F87171", // red
-  "#22D3EE", // cyan
-  "#FACC15", // yellow
-  "#818CF8", // indigo
-  "#4ADE80", // green
+  "#0A84FE", "#A7D4FF", "#19589A", "#52A8FF",
+  "#CAE5FF", "#346FAE", "#79BDFF", "#076ACD",
 ] as const;
 
 export function clocktowerColorForIndex(index: number): string {

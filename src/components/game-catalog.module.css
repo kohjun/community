@@ -205,9 +205,16 @@
   flex-shrink: 0;
 }
 .cover[data-game="clocktower"] {
-  --accent: #92400e;
-  --base: linear-gradient(135deg, #fef3c7 0%, #dbeafe 100%);
-  --tile: #d97706;
+  --accent: #114875;
+  --base: linear-gradient(135deg, #0a1c32 0%, #173e66 65%, #1163a9 100%);
+  --tile: #0a84fe;
+}
+.cover[data-game="clocktower"] .coverBadge {
+  color: #e6f4ff;
+  opacity: 1;
+}
+.cover[data-game="clocktower"] .coverDot {
+  border-color: #9cd2ff;
 }
 .cover[data-game="snap-pang"] {
   --accent: #095eac;

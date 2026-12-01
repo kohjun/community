@@ -539,7 +539,7 @@ export const juice = {
       sound: "bumper_pop",
       soundOptions: { intensity },
       shake: { target: target ?? null, intensity: 7 * Math.min(1.3, intensity), durationMs: 180 },
-      flash: { target: target ?? null, color: "#FB7185", opacity: 0.2, durationMs: 150 },
+      flash: { target: target ?? null, color: "#79BDFF", opacity: 0.2, durationMs: 150 },
       vibrate: HAPTICS.medium,
     });
   },
@@ -563,10 +563,10 @@ export const juice = {
       sound: "slot_win",
       soundOptions: { intensity: 1.0 },
       shake: { target: target ?? null, intensity: 5, durationMs: 220 },
-      flash: { target: target ?? null, color: "#FBBF24", opacity: 0.28, durationMs: 260 },
+      flash: { target: target ?? null, color: "#A7D4FF", opacity: 0.28, durationMs: 260 },
       vibrate: [25, 45, 65],
     });
-    triggerParticles({ layer: target ?? null, kind: "confetti", count: 36 });
+    triggerParticles({ layer: target ?? null, kind: "confetti", count: 36, colors: ["#0A84FE", "#79BDFF", "#CAE5FF", "#FFFFFF"] });
     return result;
   },
   penalty(target?: HTMLElement | null) {
@@ -574,10 +574,10 @@ export const juice = {
       sound: "slot_penalty",
       soundOptions: { intensity: 1.05 },
       shake: { target: target ?? null, intensity: 11, durationMs: 320 },
-      flash: { target: target ?? null, color: "#E11D48", opacity: 0.32, durationMs: 280 },
+      flash: { target: target ?? null, color: "#0A84FE", opacity: 0.32, durationMs: 280 },
       vibrate: [60, 45, 110],
     });
-    triggerVignette({ layer: target ?? null, tone: "danger", pulses: 2, durationMs: 520 });
+    triggerVignette({ layer: target ?? null, tone: "cold", pulses: 2, durationMs: 520 });
     return result;
   },
 

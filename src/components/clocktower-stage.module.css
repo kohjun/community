@@ -1,12 +1,12 @@
 :is(.wrap, .standaloneScreen) {
-  --clock-ink: #2f2545;
-  --clock-muted: #5d5272;
-  --clock-accent: #6540c2;
-  --clock-accent-hover: #5431a9;
-  --clock-tint: #f2ebff;
-  --clock-paper: #faf7ff;
-  --clock-line: #e4dcf3;
-  --clock-control-line: #9687ad;
+  --clock-ink: #112d4d;
+  --clock-muted: #486580;
+  --clock-accent: #075eb4;
+  --clock-accent-hover: #064886;
+  --clock-tint: #e6f2ff;
+  --clock-paper: #f5faff;
+  --clock-line: #d1e4f8;
+  --clock-control-line: #7290af;
   color: var(--clock-ink);
 }
 
@@ -91,11 +91,11 @@
   width: 48px;
   height: 48px;
   flex: none;
-  border: 1px solid #b69af0;
+  border: 1px solid #8bbef0;
   border-radius: 16px;
   background: var(--clock-tint);
   color: var(--clock-accent);
-  box-shadow: 0 0 14px rgb(161 108 246 / 21%);
+  box-shadow: 0 0 14px rgb(10 132 254 / 17%);
 }
 
 .heroCopy p {
@@ -202,13 +202,13 @@
 }
 
 .slotCell[data-lit="true"] {
-  border-color: #9b75dc;
+  border-color: #559de5;
   background: var(--clock-tint);
 }
 
-.slotCell[data-tone="crimson"][data-lit="true"] {
-  border-color: #ac5bac;
-  background: #f9e9f8;
+.slotCell[data-tone="penalty"][data-lit="true"] {
+  border-color: #377fbc;
+  background: #e0efff;
 }
 
 .slotTitle {
@@ -278,12 +278,12 @@
   text-align: center;
   background: #fff;
   color: var(--clock-ink);
-  border: 1px solid #b18ce9;
-  box-shadow: 0 8px 24px rgb(89 59 144 / 17%);
+  border: 1px solid #71adeb;
+  box-shadow: 0 8px 24px rgb(17 64 109 / 15%);
 }
 
 .climaxPopupPenalty {
-  border-color: #ae79ad;
+  border-color: #629bce;
 }
 
 .climaxBadge {
@@ -335,7 +335,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.hudBadgeGold {
+.hudBadgeAccent {
   background: var(--clock-tint);
   color: var(--clock-accent);
 }
@@ -373,7 +373,7 @@
   padding: 5px 10px;
   border-radius: 999px;
   color: var(--clock-ink);
-  border: 1px solid #bd9fe5;
+  border: 1px solid #99c1eb;
   background: #fff;
   font-size: 12px;
   font-weight: 700;
@@ -386,7 +386,7 @@
   transform: translateX(-50%);
   z-index: 6;
   pointer-events: none;
-  background: #faebfa;
+  background: #edf6ff;
   white-space: nowrap;
 }
 
@@ -682,7 +682,7 @@
 
 .standingRowPicked {
   background: var(--clock-tint);
-  border-color: #b69af0;
+  border-color: #8bbef0;
 }
 
 .standingRowMe {
@@ -774,7 +774,7 @@
   padding: 8px 14px;
   border-radius: 999px;
   background: #fff;
-  border: 1px solid #b69af0;
+  border: 1px solid #8bbef0;
   color: var(--clock-ink);
   font-size: 15px;
   font-weight: 850;
@@ -789,7 +789,7 @@
 
 .errorNote {
   font-size: 12.5px;
-  color: #be123c;
+  color: #174d7f;
   font-weight: 700;
   margin: 0;
 }
