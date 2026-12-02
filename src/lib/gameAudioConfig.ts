@@ -54,7 +54,7 @@ export type SoundEventKey =
   | "chat_ding"
   | "door_chime";
 
-/** Every synthesized SFX key, in display order (used by tests and the audio bar preview). */
+/** Every game SFX key, in display order (used by tests and the audio bar preview). */
 export const SOUND_EVENT_KEYS: readonly SoundEventKey[] = [
   "ui_click",
   "sli_bounce",
@@ -155,24 +155,15 @@ const wordLiarAudio: GameAudioEntry = {
 
 /**
  * Centralized audio mapping per Sliper web game.
- * Every BGM plays a light procedural Web Audio loop until a real file exists under
- * `public/audio/bgm/<key>.*`; SFX always synthesize instantly unless a file override exists.
+ * The bundled ElevenLabs tracks and effects are resolved from public/audio.
+ * Each mood also defines a fallback for unavailable audio.
  */
 export const GAME_AUDIO_CONFIG: Record<string, GameAudioEntry> = {
   default: {
     sfx: {},
   },
   clocktower: {
-    // The live "Clockwork Chase" soundtrack shipped with the 3D release keeps playing on the 2.5D
-    // board (same public URL). The procedural `clockwork` loop is only a fallback if it fails.
-    bgm: {
-      key: "clocktower",
-      mood: "clockwork",
-      src: "/games/clocktower/clockwork-chase.mp3",
-      volume: 0.42,
-      fadeInMs: 900,
-      fadeOutMs: 600,
-    },
+    bgm: { key: "clocktower", mood: "clockwork", volume: 0.42, fadeInMs: 900, fadeOutMs: 600 },
     sfx: {},
   },
   "snap-pang": {

@@ -367,9 +367,9 @@ export function GameRoomCreate() {
           </button>
         </div>
         <div className={catalog.gameGrid}>
-          {games.map((game) => (
+          {games.map((game, index) => (
             <article key={game.id} className={`${catalog.gameItem} ${catalog.gameCard}`}>
-              <GameCover game={game.id} />
+              <GameCover game={game.id} eager={!showSetup && index === 0} />
               <div className={catalog.cardBody}>
                 <span className={catalog.genre}>{game.genre}</span>
                 <h3>

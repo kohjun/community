@@ -145,6 +145,7 @@ export class ProceduralBgmVoice implements BgmVoice {
 export class FileBgmVoice implements BgmVoice {
   readonly kind = "file" as const;
   private readonly source: AudioBufferSourceNode;
+  private readonly presence: BiquadFilterNode;
   private readonly out: GainNode;
   private stopped = false;
 
@@ -158,9 +159,13 @@ export class FileBgmVoice implements BgmVoice {
     this.source = ctx.createBufferSource();
     this.source.buffer = buffer;
     this.source.loop = true;
+    this.presence = ctx.createBiquadFilter();
+    this.presence.type = "highshelf";
+    this.presence.frequency.setValueAtTime(2200, ctx.currentTime);
     this.out = ctx.createGain();
     this.out.gain.setValueAtTime(0.0001, ctx.currentTime);
-    this.source.connect(this.out);
+    this.source.connect(this.presence);
+    this.presence.connect(this.out);
     this.out.connect(dest);
   }
 
@@ -170,8 +175,10 @@ export class FileBgmVoice implements BgmVoice {
     this.source.start(now);
   }
 
-  setIntensity(): void {
-    // Files carry their own dynamics.
+  setIntensity(level: number): void {
+    // Lift upper percussion during time pressure without changing the loop's tempo or fade.
+    const intensity = Math.max(0, Math.min(1, Number.isFinite(level) ? level : 0));
+    this.presence.gain.setTargetAtTime(2.5 * intensity, this.ctx.currentTime, 0.2);
   }
 
   stop(fadeOutSec: number): void {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
+import { setImmediate as settleAudio } from "node:timers/promises";
 import {
   GAME_AUDIO_CONFIG,
   SoundManager,
@@ -72,19 +73,20 @@ class MockBiquadFilterNode extends MockNode {
   type: BiquadFilterType = "bandpass";
   frequency = new MockAudioParam();
   Q = new MockAudioParam();
+  gain = new MockAudioParam();
 }
 
 class MockBufferSourceNode extends MockNode {
   buffer: unknown = null;
   loop = false;
   playbackRate = new MockAudioParam();
-  started = false;
-  stopped = false;
-  start() {
-    this.started = true;
+  startedAt: number | null = null;
+  stoppedAt: number | null = null;
+  start(time: number) {
+    this.startedAt = time;
   }
-  stop() {
-    this.stopped = true;
+  stop(time: number) {
+    this.stoppedAt = time;
   }
 }
 
@@ -286,10 +288,10 @@ describe("SoundManager & Juice Helper", () => {
   it("falls back to a procedural BGM loop when no file exists and releases it cleanly", async () => {
     installBrowserMocks();
     soundManager.unlockAudio();
-    const played = await soundManager.playBgm("snap-pang");
+    const played = await soundManager.playBgm("clocktower");
     assert.equal(played, true);
     assert.deepEqual(soundManager.getBgmState(), {
-      trackKey: "snap-pang",
+      trackKey: "clocktower",
       kind: "procedural",
       claims: 1,
     });
@@ -372,17 +374,12 @@ describe("SoundManager & Juice Helper", () => {
 
   it("resolves dropped-in audio files from the build-time manifest", () => {
     setGameAudioFilesForTesting([
-      "bgm/drawing.mp3",
+      "bgm/clocktower.mp3",
       "sfx/explosion.mp3",
       "sfx/toast/glass_clink.ogg",
     ]);
     try {
-      assert.equal(resolveBgmFile(GAME_AUDIO_CONFIG.drawing!.bgm!), "/audio/bgm/drawing.mp3");
-      // Clocktower keeps the live production soundtrack via an explicit path.
-      assert.equal(
-        resolveBgmFile(GAME_AUDIO_CONFIG.clocktower!.bgm!),
-        "/games/clocktower/clockwork-chase.mp3",
-      );
+      assert.equal(resolveBgmFile(GAME_AUDIO_CONFIG.clocktower!.bgm!), "/audio/bgm/clocktower.mp3");
       assert.equal(resolveBgmFile(GAME_AUDIO_CONFIG.toast!.bgm!), null);
       assert.equal(resolveSfxFile("explosion", "snap-pang"), "/audio/sfx/explosion.mp3");
       assert.equal(resolveSfxFile("glass_clink", "toast"), "/audio/sfx/toast/glass_clink.ogg");
@@ -390,6 +387,124 @@ describe("SoundManager & Juice Helper", () => {
     } finally {
       setGameAudioFilesForTesting(null);
     }
+  });
+
+  it("plays the recorded first hit, coalesces loading hits and transposes successive combos", async (t) => {
+    installBrowserMocks();
+    soundManager.unlockAudio();
+    const now = performance.now();
+    t.mock.method(performance, "now", () => now);
+    const sources = t.mock.method(MockAudioContext.prototype, "createBufferSource");
+    const oscillators = t.mock.method(MockAudioContext.prototype, "createOscillator");
+    const fetch = t.mock.method(globalThis, "fetch", async () => new Response(new Uint8Array(8)));
+    setGameAudioFilesForTesting(["sfx/peg_hit.mp3", "sfx/countdown_beep.mp3"]);
+    t.after(() => setGameAudioFilesForTesting(null));
+
+    const playHit = () => soundManager.play("peg_hit", { throttleMs: 0 });
+    playHit();
+    playHit();
+    assert.equal(oscillators.mock.callCount(), 0);
+    await settleAudio();
+    assert.equal(fetch.mock.callCount(), 1);
+    assert.equal(sources.mock.callCount(), 1);
+    const hitRate = sources.mock.calls[0]!.result!.playbackRate.value;
+    assert.equal(hitRate, computePegHitFrequency(1) / computePegHitFrequency(0));
+    playHit();
+    assert.ok(sources.mock.calls[1]!.result!.playbackRate.value > hitRate);
+    assert.equal(fetch.mock.callCount(), 1);
+    assert.equal(oscillators.mock.callCount(), 0);
+
+    soundManager.play("countdown_beep", { remainingSeconds: 1, throttleMs: 0 });
+    await settleAudio();
+    const finalBeeps = sources.mock.calls.slice(2).map((call) => call.result!);
+    const urgent = computeBeepProfile(1);
+    assert.equal(finalBeeps.length, urgent.count);
+    finalBeeps.forEach((source, index) => {
+      assert.equal(source.startedAt, index * urgent.spacing);
+      assert.equal(source.stoppedAt, index * urgent.spacing + urgent.duration);
+      assert.ok(source.playbackRate.value > 1);
+    });
+  });
+
+  it("discards a still-loading cue when muted or superseded by a later action", async (t) => {
+    installBrowserMocks();
+    soundManager.unlockAudio();
+    const firstAt = performance.now();
+    let now = firstAt;
+    t.mock.method(performance, "now", () => now);
+    const sources = t.mock.method(MockAudioContext.prototype, "createBufferSource");
+    const pending = new Map<string, (response: Response) => void>();
+    t.mock.method(
+      globalThis,
+      "fetch",
+      (url: RequestInfo | URL) =>
+        new Promise<Response>((resolve) => pending.set(String(url), resolve)),
+    );
+    setGameAudioFilesForTesting(["sfx/card_flip.ogg", "sfx/vote_lock.ogg"]);
+    t.after(() => setGameAudioFilesForTesting(null));
+
+    soundManager.play("card_flip");
+    now += 100;
+    soundManager.play("vote_lock");
+    pending.get("/audio/sfx/vote_lock.ogg")!(new Response(new Uint8Array(8)));
+    await settleAudio();
+    pending.get("/audio/sfx/card_flip.ogg")!(new Response(new Uint8Array(8)));
+    await settleAudio();
+    assert.equal(sources.mock.callCount(), 1);
+
+    setGameAudioFilesForTesting(["sfx/glass_clink.ogg"]);
+    soundManager.play("glass_clink");
+    soundManager.updateSettings({ muted: true });
+    soundManager.updateSettings({ muted: false });
+    pending.get("/audio/sfx/glass_clink.ogg")!(new Response(new Uint8Array(8)));
+    await settleAudio();
+    assert.equal(sources.mock.callCount(), 1);
+  });
+
+  it("recovers recorded playback after a transient file failure", async (t) => {
+    installBrowserMocks();
+    soundManager.unlockAudio();
+    const oscillators = t.mock.method(MockAudioContext.prototype, "createOscillator");
+    const sources = t.mock.method(MockAudioContext.prototype, "createBufferSource");
+    let now = performance.now();
+    t.mock.method(performance, "now", () => now);
+    const fetch = t.mock.method(globalThis, "fetch", async () => new Response(new Uint8Array(8)));
+    fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 503 }));
+    setGameAudioFilesForTesting(["sfx/slot_win.ogg"]);
+    t.after(() => setGameAudioFilesForTesting(null));
+    soundManager.play("slot_win");
+    await settleAudio();
+    assert.ok(oscillators.mock.callCount() > 0);
+    const fallbackSources = sources.mock.callCount();
+    now += 6000;
+    soundManager.play("slot_win");
+    await settleAudio();
+    assert.equal(fetch.mock.callCount(), 2);
+    assert.equal(sources.mock.callCount(), fallbackSources + 1);
+  });
+
+  it("loops decoded music, responds to track intensity and releases the file voice", async (t) => {
+    installBrowserMocks();
+    soundManager.unlockAudio();
+    const sources = t.mock.method(MockAudioContext.prototype, "createBufferSource");
+    const filters = t.mock.method(MockAudioContext.prototype, "createBiquadFilter");
+    t.mock.method(globalThis, "fetch", async () => new Response(new Uint8Array(8)));
+    setGameAudioFilesForTesting(["bgm/auction.mp3"]);
+    t.after(() => setGameAudioFilesForTesting(null));
+    const claim = soundManager.requestBgm("auction", { intensity: 0 });
+    await settleAudio();
+    assert.equal(soundManager.getBgmState().kind, "file");
+    const source = sources.mock.calls[0]!.result!;
+    const presence = filters.mock.calls[0]!.result!;
+    assert.equal(source.loop, true);
+    assert.equal(presence.gain.value, 0);
+    soundManager.updateBgm(claim, { intensity: 1 });
+    assert.ok(presence.gain.value > 0);
+    assert.equal(sources.mock.callCount(), 1);
+    soundManager.releaseBgm(claim, { fadeOutMs: 0 });
+    await settleAudio();
+    assert.notEqual(source.stoppedAt, null);
+    assert.equal(soundManager.getBgmState().trackKey, null);
   });
 
   it("triggers sound + haptics safely via Juice Helper and respects mute/haptics toggles", () => {

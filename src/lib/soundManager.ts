@@ -8,12 +8,15 @@ import {
   computeClankFrequency,
   computeCountdownFrequency,
   computePegHitFrequency,
+  samplePlaybackRate,
+  SFX_COMBOS,
   SFX_THROTTLE_MS,
   synthesizeSfx,
 } from "./audio/sfxPresets";
 import { SynthKit } from "./audio/synthKit";
 import {
   GAME_AUDIO_CONFIG,
+  SOUND_EVENT_KEYS,
   resolveBgmFile,
   resolveBgmTrack,
   resolveSfxFile,
@@ -75,7 +78,7 @@ export interface PlayBgmOptions {
   fadeOutMs?: number;
   /** Named track variant from `GAME_AUDIO_CONFIG[gameId].variants`. */
   variant?: string | null;
-  /** 0..1 tension layer level for procedural loops. */
+  /** Track intensity in [0, 1]. */
   intensity?: number;
   scope?: BgmScope;
 }
@@ -90,6 +93,8 @@ interface BgmClaim {
 
 const STORAGE_KEY = "sliper.audio.settings.v1";
 const DEFAULT_THROTTLE_MS = 40;
+const MAX_LATE_CUE_MS = 400;
+const AUDIO_RETRY_MS = 5000;
 
 export const DEFAULT_SOUND_SETTINGS: Readonly<SoundSettings> = {
   muted: false,
@@ -163,8 +168,13 @@ export class SoundManager {
   private combos = new Map<string, { step: number; at: number }>();
 
   private activeGameId = "default";
-  private bufferCache = new Map<string, AudioBuffer | null>();
+  private sfxBuffers = new Map<string, AudioBuffer>();
+  private bgmBuffers = new Map<string, AudioBuffer>();
   private pendingLoads = new Map<string, Promise<AudioBuffer | null>>();
+  private failedLoads = new Map<string, number>();
+  private pendingSfx = new Map<string, (buffer: AudioBuffer | null) => void>();
+  private lastStartedSfxAt = -Infinity;
+  private preloadId = 0;
 
   private claims: BgmClaim[] = [];
   private selectedBgmKey: string | null = null;
@@ -228,7 +238,10 @@ export class SoundManager {
   private refresh(): void {
     const next = this.computeSnapshot();
     if (sameSettings(next, this.snapshot)) return;
+    const sfxWasOn = this.canPlaySfx();
     this.snapshot = next;
+    if (!this.canPlaySfx()) this.pendingSfx.clear();
+    else if (!sfxWasOn) void this.preloadSfx();
     this.applyGains();
     this.syncBgm();
     this.emitChange();
@@ -309,7 +322,11 @@ export class SoundManager {
   }
 
   setActiveGame(gameId: string): void {
-    this.activeGameId = gameId || "default";
+    const next = gameId || "default";
+    if (next === this.activeGameId) return;
+    this.activeGameId = next;
+    this.pendingSfx.clear();
+    void this.preloadSfx();
   }
 
   // ───────────────────────── Unlock & lifecycle ─────────────────────────
@@ -369,6 +386,7 @@ export class SoundManager {
       this.suspendTimer = null;
     }
     if (hidden) {
+      this.pendingSfx.clear();
       this.syncBgm(90);
       // Suspend the whole graph shortly after the fade so no tail leaks while backgrounded.
       this.suspendTimer = setTimeout(() => {
@@ -380,6 +398,7 @@ export class SoundManager {
     }
     if (this.ctx?.state === "suspended") void this.ctx.resume().catch(() => {});
     this.syncBgm();
+    void this.preloadSfx();
   }
 
   /** Whether the browser will let us start audio (avoids autoplay warnings before a gesture). */
@@ -412,6 +431,7 @@ export class SoundManager {
         src.start(0);
         this.unlocked = true;
         this.syncBgm();
+        void this.preloadSfx();
       }
       return true;
     } catch {
@@ -508,6 +528,8 @@ export class SoundManager {
   resetComboState(): void {
     this.combos.clear();
     this.lastPlayedAt.clear();
+    this.pendingSfx.clear();
+    this.lastStartedSfxAt = -Infinity;
   }
 
   private comboStep(key: string, resetMs: number, maxStep: number, atMs: number): number {
@@ -517,36 +539,50 @@ export class SoundManager {
     return step;
   }
 
-  /**
-   * Loads & decodes an audio file. Missing files or decode errors are cached as `null`
-   * without logging console errors.
-   */
-  private async loadAudioBuffer(src: string): Promise<AudioBuffer | null> {
-    if (this.bufferCache.has(src)) {
-      return this.bufferCache.get(src) ?? null;
+  private canPlaySfx(): boolean {
+    const s = this.snapshot;
+    return !s.muted && s.sfxEnabled && s.sfxVolume > 0 && !this.pageHidden;
+  }
+
+  /** Warm short samples one at a time so the active track and foreground cues take priority. */
+  private async preloadSfx(): Promise<void> {
+    if (!this.unlocked) return;
+    const id = ++this.preloadId;
+    for (const key of SOUND_EVENT_KEYS) {
+      if (id !== this.preloadId || !this.canPlaySfx()) return;
+      const src = resolveSfxFile(key, this.activeGameId);
+      if (src && !this.sfxBuffers.has(src)) await this.loadAudioBuffer(src, this.sfxBuffers);
     }
+  }
+
+  private async loadAudioBuffer(
+    src: string,
+    cache: Map<string, AudioBuffer>,
+  ): Promise<AudioBuffer | null> {
+    const cached = cache.get(src);
+    if (cached) return cached;
+    if ((this.failedLoads.get(src) ?? 0) > nowMs()) return null;
     const inflight = this.pendingLoads.get(src);
     if (inflight) return inflight;
 
     const ctx = this.ensureGraph();
-    if (!ctx || typeof fetch !== "function") {
-      this.bufferCache.set(src, null);
-      return null;
-    }
+    if (!ctx || typeof fetch !== "function") return null;
 
     const promise = (async () => {
       try {
-        const response = await fetch(src, { cache: "force-cache" });
-        if (!response.ok) {
-          this.bufferCache.set(src, null);
-          return null;
+        const response = await fetch(src);
+        if (!response.ok) throw new Error("Audio file unavailable");
+        const decoded = await ctx.decodeAudioData(await response.arrayBuffer());
+        // Long stereo loops take several MB decoded. Keep the current pair for phase changes.
+        if (cache === this.bgmBuffers && cache.size >= 2) {
+          const oldest = cache.keys().next();
+          if (!oldest.done) cache.delete(oldest.value);
         }
-        const arrayBuf = await response.arrayBuffer();
-        const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
-        this.bufferCache.set(src, decoded);
+        cache.set(src, decoded);
+        this.failedLoads.delete(src);
         return decoded;
       } catch {
-        this.bufferCache.set(src, null);
+        this.failedLoads.set(src, nowMs() + AUDIO_RETRY_MS);
         return null;
       } finally {
         this.pendingLoads.delete(src);
@@ -560,47 +596,56 @@ export class SoundManager {
   /** Plays a sound event (custom file when present, otherwise instant Web Audio synthesis). */
   play(key: SoundEventKey, options?: PlaySoundOptions): boolean {
     this.hydrateFromStorage();
-    const s = this.snapshot;
-    if (s.muted || !s.sfxEnabled || s.sfxVolume <= 0 || this.pageHidden) return false;
-    if (!this.hasUserActivation()) return false;
+    if (!this.canPlaySfx() || !this.hasUserActivation()) return false;
 
     const atMs = nowMs();
     const throttleWindow = options?.throttleMs ?? SFX_THROTTLE_MS[key] ?? DEFAULT_THROTTLE_MS;
     if (this.shouldThrottle(key, atMs, throttleWindow)) return false;
 
     const ctx = this.ensureGraph();
-    if (!ctx || !this.sfxGain || !this.kit) return false;
+    const dest = this.sfxGain;
+    const kit = this.kit;
+    if (!ctx || !dest || !kit) return false;
 
     const intensity = clamp(options?.intensity ?? 0.85, 0.1, 1.5);
     const customSrc = resolveSfxFile(key, options?.gameId ?? this.activeGameId);
+    const combo = SFX_COMBOS[key];
+    const pitchStep =
+      options?.pitchStep ?? (combo ? this.comboStep(key, combo.resetMs, combo.maxStep, atMs) : 0);
+    const voiceOptions = { ...options, pitchStep };
 
-    if (customSrc) {
-      const cached = this.bufferCache.get(customSrc);
-      if (cached) {
-        this.playBufferOnSfxBus(ctx, cached, intensity, options?.pitchStep);
+    const start = (buffer: AudioBuffer | null): boolean => {
+      try {
+        if (buffer) this.playBufferOnSfxBus(ctx, buffer, intensity, key, voiceOptions);
+        else synthesizeSfx(key, { kit, dest, intensity, options: voiceOptions });
+        this.lastStartedSfxAt = Math.max(this.lastStartedSfxAt, atMs);
         return true;
+      } catch {
+        return false;
       }
-      if (!this.bufferCache.has(customSrc)) {
-        // Prefetch for next time while synthesizing now for zero latency.
-        void this.loadAudioBuffer(customSrc);
-      }
-    }
+    };
+    if (!customSrc) return start(null);
+    const cached = this.sfxBuffers.get(customSrc);
+    if (cached) return start(cached);
 
-    try {
-      synthesizeSfx(key, {
-        kit: this.kit,
-        dest: this.sfxGain,
-        intensity,
-        options: {
-          ...(options?.pitchStep !== undefined ? { pitchStep: options.pitchStep } : {}),
-          ...(options?.remainingSeconds !== undefined
-            ? { remainingSeconds: options.remainingSeconds }
-            : {}),
-        },
-        comboStep: (comboKey, resetMs, maxStep) => this.comboStep(comboKey, resetMs, maxStep, atMs),
+    // Keep just the newest trigger for a loading sample. Drop old cues once their moment passes
+    // or a later action is already audible; simultaneous cues may layer within the same frame.
+    const alreadyWaiting = this.pendingSfx.has(customSrc);
+    const path = window.location?.pathname;
+    this.pendingSfx.set(customSrc, (buffer) => {
+      if (
+        path === window.location?.pathname &&
+        nowMs() - atMs <= MAX_LATE_CUE_MS &&
+        atMs + 20 >= this.lastStartedSfxAt
+      )
+        start(buffer);
+    });
+    if (!alreadyWaiting) {
+      void this.loadAudioBuffer(customSrc, this.sfxBuffers).then((buffer) => {
+        const pending = this.pendingSfx.get(customSrc);
+        this.pendingSfx.delete(customSrc);
+        pending?.(buffer);
       });
-    } catch {
-      return false;
     }
     return true;
   }
@@ -609,22 +654,30 @@ export class SoundManager {
     ctx: AudioContext,
     buffer: AudioBuffer,
     intensity: number,
-    pitchStep?: number,
+    key: SoundEventKey,
+    options: PlaySoundOptions,
   ): void {
     if (!this.sfxGain) return;
-    const src = ctx.createBufferSource();
-    const gain = ctx.createGain();
-    src.buffer = buffer;
-    if (typeof pitchStep === "number" && pitchStep !== 0) {
-      src.playbackRate.setValueAtTime(
-        clamp(Math.pow(2, pitchStep / 12), 0.65, 2.0),
-        ctx.currentTime,
-      );
+    const now = ctx.currentTime;
+    const rate = samplePlaybackRate(key, options);
+    const beep = key === "countdown_beep" ? computeBeepProfile(options.remainingSeconds) : null;
+    for (let i = 0; i < (beep?.count ?? 1); i++) {
+      const start = now + i * (beep?.spacing ?? 0);
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      src.buffer = buffer;
+      src.playbackRate.setValueAtTime(rate, start);
+      gain.gain.setValueAtTime(intensity, start);
+      src.connect(gain);
+      gain.connect(this.sfxGain);
+      src.start(start);
+      if (beep) {
+        const end = start + beep.duration;
+        gain.gain.setValueAtTime(intensity, end - 0.008);
+        gain.gain.linearRampToValueAtTime(0, end);
+        src.stop(end);
+      }
     }
-    gain.gain.setValueAtTime(clamp(intensity, 0.1, 1.3), ctx.currentTime);
-    src.connect(gain);
-    gain.connect(this.sfxGain);
-    src.start(ctx.currentTime);
   }
 
   // ───────────────────────── BGM ─────────────────────────
@@ -746,6 +799,12 @@ export class SoundManager {
     return track ? { claim, track } : null;
   }
 
+  private topTrack() {
+    const latest: Partial<Record<BgmScope, BgmClaim>> = {};
+    for (const claim of this.claims) latest[claim.scope] = claim;
+    return this.trackFor(latest.stage) ?? this.trackFor(latest.context);
+  }
+
   private stopVoice(fadeOutMs: number): void {
     this.voiceLoad++;
     this.voiceTrackKey = null;
@@ -756,9 +815,7 @@ export class SoundManager {
 
   /** Reconciles the playing voice with the top claim + settings + page visibility. */
   private syncBgm(fadeOutMs?: number): void {
-    const latest: Partial<Record<BgmScope, BgmClaim>> = {};
-    for (const claim of this.claims) latest[claim.scope] = claim;
-    const top = this.trackFor(latest.stage) ?? this.trackFor(latest.context);
+    const top = this.topTrack();
     const selected = top?.track.key ?? null;
     if (this.selectedBgmKey !== selected) {
       this.selectedBgmKey = selected;
@@ -784,7 +841,7 @@ export class SoundManager {
     const load = this.voiceLoad;
 
     const startVoice = (voice: BgmVoice) => {
-      voice.setIntensity(claim.intensity);
+      voice.setIntensity(this.topTrack()?.claim.intensity ?? claim.intensity);
       this.voice = voice;
       voice.start(fadeInSec);
     };
@@ -796,7 +853,7 @@ export class SoundManager {
       startVoice(procedural());
       return;
     }
-    void this.loadAudioBuffer(fileSrc).then((buffer) => {
+    void this.loadAudioBuffer(fileSrc, this.bgmBuffers).then((buffer) => {
       if (load !== this.voiceLoad || this.voiceTrackKey !== track.key || !this.duckGain) return;
       startVoice(
         buffer ? new FileBgmVoice(ctx, this.duckGain, buffer, track.key, volume) : procedural(),

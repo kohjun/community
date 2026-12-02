@@ -21,8 +21,6 @@ export interface SfxRenderContext {
   dest: AudioNode;
   intensity: number;
   options?: SfxVoiceOptions;
-  /** Returns an auto-climbing combo step for chained hits of the same key. */
-  comboStep: (key: SoundEventKey, resetMs: number, maxStep: number) => number;
 }
 
 /** C-major pentatonic frequencies across 3 octaves (C5..A7) for pleasant rising combo chains. */
@@ -30,6 +28,13 @@ export const PENTATONIC_HZ = [
   523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0, 2093.0, 2349.32,
   2637.02, 3135.96, 3520.0,
 ] as const;
+
+/** Combo windows apply equally to recorded hits and the offline synthesizer. */
+export const SFX_COMBOS: Partial<Record<SoundEventKey, { resetMs: number; maxStep: number }>> = {
+  peg_hit: { resetMs: 480, maxStep: PENTATONIC_HZ.length - 1 },
+  metal_clank: { resetMs: 620, maxStep: 12 },
+  combo_sparkle: { resetMs: 900, maxStep: PENTATONIC_HZ.length - 4 },
+};
 
 /** Per-key default throttle windows (ms) so rapid taps / collisions never pile up and clip. */
 export const SFX_THROTTLE_MS: Partial<Record<SoundEventKey, number>> = {
@@ -110,6 +115,28 @@ export function computeBeepProfile(remainingSeconds?: number): {
 /** Metal clank base frequency climbing in whole tones per combo step. */
 export function computeClankFrequency(step: number): number {
   return 520 * Math.pow(2, (clamp(Math.floor(step), 0, 12) * 2) / 12);
+}
+
+/** Transpose a recording of the base note to the pitch requested by gameplay. */
+export function samplePlaybackRate(key: SoundEventKey, options?: SfxVoiceOptions): number {
+  const step = options?.pitchStep ?? 0;
+  switch (key) {
+    case "peg_hit":
+    case "combo_sparkle":
+      return computePegHitFrequency(step) / computePegHitFrequency(0);
+    case "metal_clank":
+      return computeClankFrequency(step) / computeClankFrequency(0);
+    case "countdown_tick":
+      return computeCountdownFrequency(options) / computeCountdownFrequency();
+    case "countdown_beep":
+      return computeBeepProfile(options?.remainingSeconds).freq / computeBeepProfile().freq;
+    case "roulette_tick":
+      return 1 + clamp(step, -6, 12) * 0.045;
+    case "gear_tick":
+      return 1 + (step % 4) * 0.07;
+    default:
+      return Math.pow(2, clamp(step, -6, 14) / 12);
+  }
 }
 
 export function synthesizeSfx(key: SoundEventKey, c: SfxRenderContext): void {
@@ -269,11 +296,7 @@ export function synthesizeSfx(key: SoundEventKey, c: SfxRenderContext): void {
       return;
     }
     case "peg_hit": {
-      const step =
-        typeof options?.pitchStep === "number"
-          ? options.pitchStep
-          : c.comboStep("peg_hit", 480, PENTATONIC_HZ.length - 1);
-      const base = computePegHitFrequency(step);
+      const base = computePegHitFrequency(options?.pitchStep ?? 0);
       kit.tone(dest, {
         start: t,
         freq: base,
@@ -293,11 +316,7 @@ export function synthesizeSfx(key: SoundEventKey, c: SfxRenderContext): void {
       return;
     }
     case "metal_clank": {
-      const step =
-        typeof options?.pitchStep === "number"
-          ? options.pitchStep
-          : c.comboStep("metal_clank", 620, 12);
-      const base = computeClankFrequency(step);
+      const base = computeClankFrequency(options?.pitchStep ?? 0);
       kit.tone(dest, {
         start: t,
         freq: base,
@@ -352,7 +371,7 @@ export function synthesizeSfx(key: SoundEventKey, c: SfxRenderContext): void {
       return;
     }
     case "roulette_tick": {
-      const mod = 1 + clamp(options?.pitchStep ?? 0, -6, 12) * 0.045;
+      const mod = samplePlaybackRate(key, options);
       kit.noiseBurst(dest, { start: t, duration: 0.02, freq: 2600 * mod, q: 7, peak: 0.12 * k });
       kit.tone(dest, {
         start: t,
@@ -389,7 +408,7 @@ export function synthesizeSfx(key: SoundEventKey, c: SfxRenderContext): void {
       return;
     }
     case "gear_tick": {
-      const mod = 1 + ((options?.pitchStep ?? 0) % 4) * 0.07;
+      const mod = samplePlaybackRate(key, options);
       kit.noiseBurst(dest, { start: t, duration: 0.028, freq: 2100 * mod, q: 5.5, peak: 0.14 * k });
       kit.tone(dest, {
         start: t,
@@ -767,8 +786,7 @@ export function synthesizeSfx(key: SoundEventKey, c: SfxRenderContext): void {
       return;
     }
     case "glass_clink": {
-      const step = clamp(options?.pitchStep ?? 0, -6, 14);
-      const base = 2350 * Math.pow(2, step / 12);
+      const base = 2350 * samplePlaybackRate(key, options);
       kit.tone(dest, {
         start: t,
         freq: base,
@@ -863,10 +881,7 @@ export function synthesizeSfx(key: SoundEventKey, c: SfxRenderContext): void {
       return;
     }
     case "combo_sparkle": {
-      const base =
-        typeof options?.pitchStep === "number"
-          ? clamp(Math.floor(options.pitchStep), 0, PENTATONIC_HZ.length - 4)
-          : c.comboStep("combo_sparkle", 900, PENTATONIC_HZ.length - 4);
+      const base = clamp(Math.floor(options?.pitchStep ?? 0), 0, PENTATONIC_HZ.length - 4);
       [0, 2, 1, 3].forEach((offset, idx) => {
         kit.tone(dest, {
           start: t + idx * 0.045,
