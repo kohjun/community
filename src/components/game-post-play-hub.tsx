@@ -1,8 +1,6 @@
 "use client";
-
-import { GameMark } from "./party-game-marks";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BellRing,
@@ -11,18 +9,20 @@ import {
   Copy,
   Download,
   Gamepad2,
-  QrCode,
   RefreshCw,
   Share2,
   Shuffle,
-  Sparkles,
   Zap,
 } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
-import { extractGameShareSummary, isGameResultReady } from "@/domain/game-share-card";
+import {
+  extractGameShareSummary,
+  isGameResultReady,
+  type GameShareSummary,
+} from "@/domain/game-share-card";
 import { trackEvent } from "@/lib/analytics-client";
-import { renderGameShareCardPng } from "@/lib/game-share-canvas";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
+import { renderGameShareCardPng, type RenderedShareCard } from "@/lib/game-share-canvas";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { useSession } from "./session-provider";
 import styles from "./game-post-play-hub.module.css";
 
@@ -37,76 +37,66 @@ function triggerDownload(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-/**
- * Post-game viral loop + guest-to-member conversion bridge shown automatically once any
- * Sliper web game reaches its result scoreboard.
- */
-export function GamePostPlayHub({
-  room,
-  onSwitchGame,
-  onReplaySameGame,
-  busy = false,
-}: {
+type GamePostPlayHubProps = {
   room: GameRoomView;
   onSwitchGame?: () => void;
   onReplaySameGame?: () => void;
   busy?: boolean;
-}) {
+};
+
+export function GamePostPlayHub(props: GamePostPlayHubProps) {
+  if (!isGameResultReady(props.room)) return null;
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://sliper.kr";
+  const summary = extractGameShareSummary(props.room, origin);
+  // Revisions include heartbeats. Only a change to the actual card should reset its PNG and dialog.
+  return <ResultHub key={JSON.stringify(summary)} {...props} summary={summary} />;
+}
+
+function ResultHub({
+  room,
+  onSwitchGame,
+  onReplaySameGame,
+  busy = false,
+  summary,
+}: GamePostPlayHubProps & { summary: GameShareSummary }) {
   const { session, ready } = useSession();
-  const [busyAction, setBusyAction] = useState<"share" | "download" | "preview" | null>(null);
+  const [sharing, setSharing] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
+  const [rendered, setRendered] = useState<RenderedShareCard | null>(null);
+  const [renderFailed, setRenderFailed] = useState(false);
+  const started = useRef(false);
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "https://sliper.kr";
-  const resultReady = isGameResultReady(room);
-  const summary = useMemo(
-    () => (resultReady ? extractGameShareSummary(room, origin) : null),
-    [resultReady, room, origin],
-  );
+  const renderCard = useCallback(() => {
+    started.current = true;
+    setRenderFailed(false);
+    void renderGameShareCardPng(summary).then(setRendered, () => setRenderFailed(true));
+  }, [summary]);
 
-  if (!resultReady || !summary) return null;
+  useEffect(() => {
+    if (!started.current) renderCard();
+  }, [renderCard]);
 
-  async function ensureRendered() {
-    if (previewUrl && previewBlob) {
-      return {
-        blob: previewBlob,
-        dataUrl: previewUrl,
-        filename: `sliper-${summary!.gameId}-result.png`,
-      };
-    }
-    const rendered = await renderGameShareCardPng(summary!);
-    setPreviewUrl(rendered.dataUrl);
-    setPreviewBlob(rendered.blob);
-    return rendered;
-  }
-
-  async function handleDownload() {
-    if (busyAction) return;
-    setBusyAction("download");
+  function handleDownload() {
+    if (!rendered || sharing) return;
     setError("");
     setStatus("");
     try {
-      const rendered = await ensureRendered();
       triggerDownload(rendered.blob, rendered.filename);
       setStatus("인스타 스토리용 9:16 결과 카드를 저장했어요!");
-      trackEvent("web_game_result_shared", { gameType: summary!.gameId, method: "download" });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "결과 카드를 만들지 못했어요.");
-    } finally {
-      setBusyAction(null);
+      trackEvent("web_game_result_shared", { gameType: summary.gameId, method: "download" });
+    } catch {
+      setError("결과 카드를 저장하지 못했어요. 다시 시도해주세요.");
     }
   }
 
   async function handleShare() {
-    if (busyAction) return;
-    setBusyAction("share");
+    if (!rendered || sharing) return;
+    setSharing(true);
     setError("");
     setStatus("");
     try {
-      const rendered = await ensureRendered();
       const file = new File([rendered.blob], rendered.filename, { type: "image/png" });
       const nav = navigator as Navigator & {
         canShare?: (data: { files?: File[] }) => boolean;
@@ -114,16 +104,16 @@ export function GamePostPlayHub({
       if (typeof nav.share === "function" && (!nav.canShare || nav.canShare({ files: [file] }))) {
         await nav.share({
           files: [file],
-          title: `${summary!.gameName} 결과 — Sliper`,
-          text: `${summary!.headline} · QR 찍고 설치 없이 바로 한 판!`,
-          url: summary!.shareUrl,
+          title: `${summary.gameName} 결과 — Sliper`,
+          text: `${summary.headline} · QR 찍고 설치 없이 바로 한 판!`,
+          url: summary.shareUrl,
         });
         setStatus("결과 카드를 공유했어요!");
-        trackEvent("web_game_result_shared", { gameType: summary!.gameId, method: "web-share" });
+        trackEvent("web_game_result_shared", { gameType: summary.gameId, method: "web-share" });
       } else {
         triggerDownload(rendered.blob, rendered.filename);
         setStatus("9:16 결과 카드를 저장했어요. 인스타 스토리나 단톡방에 바로 올려보세요!");
-        trackEvent("web_game_result_shared", { gameType: summary!.gameId, method: "download" });
+        trackEvent("web_game_result_shared", { gameType: summary.gameId, method: "download" });
       }
     } catch (cause) {
       if (cause instanceof Error && cause.name === "AbortError") {
@@ -132,30 +122,17 @@ export function GamePostPlayHub({
         setError("공유 시트를 열지 못했어요. ‘9:16 이미지 저장’ 버튼을 이용해주세요.");
       }
     } finally {
-      setBusyAction(null);
-    }
-  }
-
-  async function handlePreview() {
-    if (busyAction) return;
-    setBusyAction("preview");
-    setError("");
-    try {
-      await ensureRendered();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "미리보기를 만들지 못했어요.");
-    } finally {
-      setBusyAction(null);
+      setSharing(false);
     }
   }
 
   async function handleCopyLink() {
     setError("");
     try {
-      await navigator.clipboard.writeText(summary!.shareUrl);
+      await navigator.clipboard.writeText(summary.shareUrl);
       setCopied(true);
       setStatus("게임 초대 링크를 복사했어요! 단톡방이나 스토리에 붙여넣어 보세요.");
-      trackEvent("web_game_result_shared", { gameType: summary!.gameId, method: "copy-link" });
+      trackEvent("web_game_result_shared", { gameType: summary.gameId, method: "copy-link" });
       setTimeout(() => setCopied(false), 2500);
     } catch {
       setError("링크를 자동으로 복사하지 못했어요.");
@@ -172,37 +149,29 @@ export function GamePostPlayHub({
 
   return (
     <section className={styles.hub} aria-label="게임 결과 공유와 다음 즐길 거리">
-      {/* 1. Automatic 9:16 Instagram Story Viral Share Card */}
       <div className={styles.shareCard}>
         <div className={styles.shareCopy}>
-          <span className={styles.eyebrow}>
-            <Sparkles size={13} aria-hidden="true" />
-            9:16 인스타 스토리 · 단톡방 결과 카드
-          </span>
-          <h3>방금 한 판 결과를 카드로 바로 공유해보세요</h3>
-          <p>
-            오늘의 순위와 <strong>{summary.gameName}</strong> QR 코드가 자동으로 담긴 9:16 세로
-            포스터를 1초 만에 만들어드려요. 스토리나 모임 단톡방에 올리면 친구들이 QR로 바로 따라 할
-            수 있어요.
-          </p>
+          <h3>{summary.gameName} 결과 카드</h3>
+          <p>{summary.headline}</p>
+          <p>1080 × 1920 PNG · QR 코드는 게임 소개로 연결됩니다.</p>
           <div className={styles.shareActions}>
             <button
               type="button"
               className={styles.primaryBtn}
-              disabled={busyAction !== null}
+              disabled={!rendered || sharing}
               onClick={() => void handleShare()}
             >
               <Share2 size={15} aria-hidden="true" />
-              {busyAction === "share" ? "카드 만드는 중…" : "스토리·친구에게 공유"}
+              {sharing ? "공유 중…" : "스토리·친구에게 공유"}
             </button>
             <button
               type="button"
               className={styles.secondaryBtn}
-              disabled={busyAction !== null}
-              onClick={() => void handleDownload()}
+              disabled={!rendered || sharing}
+              onClick={handleDownload}
             >
               <Download size={15} aria-hidden="true" />
-              {busyAction === "download" ? "저장 중…" : "9:16 이미지 저장"}
+              9:16 이미지 저장
             </button>
             <button
               type="button"
@@ -229,40 +198,74 @@ export function GamePostPlayHub({
           )}
         </div>
 
-        <button
-          type="button"
-          className={styles.miniPosterBtn}
-          style={{
-            background: `linear-gradient(155deg, ${summary.theme.bgStart} 0%, ${summary.theme.bgMid} 52%, ${summary.theme.bgEnd} 100%)`,
-          }}
-          onClick={() => void handlePreview()}
-          aria-label="9:16 공유 결과 카드 크게 미리보기"
-        >
-          <div className={styles.miniTop}>
-            <span>sliper.</span>
-            <span>9:16</span>
+        {rendered ? (
+          <Dialog
+            onOpenChange={(open) => {
+              if (open) {
+                setStatus("");
+                setError("");
+              }
+            }}
+          >
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className={styles.miniPosterBtn}
+                aria-label="9:16 공유 결과 카드 크게 미리보기"
+              >
+                <img src={rendered.dataUrl} width={1080} height={1920} alt="" />
+                <span>크게 미리보기</span>
+              </button>
+            </DialogTrigger>
+            <DialogContent className={styles.previewDialog}>
+              <DialogTitle>결과 카드 미리보기</DialogTitle>
+              <DialogDescription>9:16 세로 이미지 · 1080×1920 PNG</DialogDescription>
+
+              <img
+                src={rendered.dataUrl}
+                width={1080}
+                height={1920}
+                alt={`${summary.gameName} 결과 공유 카드`}
+                className={styles.previewImage}
+              />
+              <div className={styles.shareActions}>
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  disabled={sharing}
+                  onClick={() => void handleShare()}
+                >
+                  <Share2 size={15} aria-hidden="true" />
+                  공유하기
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondaryBtn}
+                  disabled={sharing}
+                  onClick={handleDownload}
+                >
+                  <Download size={15} aria-hidden="true" />
+                  이미지 저장
+                </button>
+              </div>
+              {status && <p role="status">{status}</p>}
+              {error && <p role="alert">{error}</p>}
+            </DialogContent>
+          </Dialog>
+        ) : (
+          <div className={styles.previewPlaceholder}>
+            {renderFailed ? (
+              <>
+                <span role="alert">결과 카드를 만들지 못했어요.</span>
+                <button type="button" onClick={renderCard}>
+                  다시 시도
+                </button>
+              </>
+            ) : (
+              <span role="status">결과 카드 만드는 중…</span>
+            )}
           </div>
-          <div className={styles.miniCenter}>
-            <span className={styles.miniEmoji} aria-hidden="true">
-              <GameMark name={summary.theme.icon} size={34} />
-            </span>
-            <strong className={styles.miniHeadline}>{summary.headline}</strong>
-            <div className={styles.miniRows}>
-              {summary.podium.slice(0, 3).map((row) => (
-                <div className={styles.miniRow} key={`${row.rank}-${row.nickname}`}>
-                  <span>
-                    {row.rank}위 {row.nickname.slice(0, 6)}
-                  </span>
-                  <span>{row.metric}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className={styles.miniFooter}>
-            <QrCode size={12} aria-hidden="true" />
-            미리보기 · 저장
-          </div>
-        </button>
+        )}
       </div>
 
       {/* 2. Guest-to-Member Conversion Bridge */}
@@ -371,42 +374,6 @@ export function GamePostPlayHub({
           </div>
         )
       )}
-
-      <Dialog open={previewUrl !== null} onOpenChange={(next) => !next && setPreviewUrl(null)}>
-        <DialogContent className={styles.previewDialog}>
-          <DialogTitle>9:16 결과 공유 카드 미리보기</DialogTitle>
-          <DialogDescription>
-            인스타 스토리·카카오톡 단톡방에 올리기 좋은 세로 비율(1080×1920) 이미지예요.
-          </DialogDescription>
-          {previewUrl && (
-            <img
-              src={previewUrl}
-              alt={`${summary.gameName} 결과 공유 카드`}
-              className={styles.previewImage}
-            />
-          )}
-          <div className={styles.shareActions}>
-            <button
-              type="button"
-              className={styles.primaryBtn}
-              disabled={busyAction !== null}
-              onClick={() => void handleShare()}
-            >
-              <Share2 size={15} aria-hidden="true" />
-              공유하기
-            </button>
-            <button
-              type="button"
-              className={styles.secondaryBtn}
-              disabled={busyAction !== null}
-              onClick={() => void handleDownload()}
-            >
-              <Download size={15} aria-hidden="true" />
-              이미지 저장
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </section>
   );
 }

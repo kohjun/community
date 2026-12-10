@@ -37,11 +37,7 @@ import {
   type ClocktowerWinRule,
 } from "@/domain/clocktower-game";
 import { CLOCKTOWER_TITLE } from "@/domain/game-catalog";
-import {
-  CLOCKTOWER_SHARE_TAG,
-  CLOCKTOWER_SHARE_THEME,
-  type GameShareSummary,
-} from "@/domain/game-share-card";
+import { clocktowerShareSummary } from "@/domain/game-share-card";
 import {
   clocktowerResultTimeoutMs,
   createClocktowerWorld,
@@ -671,30 +667,7 @@ function ClocktowerResult({
     setShareStatus("");
     try {
       const origin = typeof window !== "undefined" ? window.location.origin : "https://sliper.kr";
-      const summary: GameShareSummary = {
-        gameId: "clocktower",
-        gameName: CLOCKTOWER_TITLE,
-        roomTitle: `${CLOCKTOWER_COURSE_META[courseStyle].label} · ${CLOCKTOWER_WIN_RULE_META[winRule].label}`,
-        theme: CLOCKTOWER_SHARE_THEME,
-        headline: outcome.headline,
-        subline: outcome.subline,
-        podium: (winRule === "last" || winRule === "bottom-n" ? [...rankings].reverse() : rankings)
-          .slice(0, 5)
-          .map((row) => ({
-            rank: row.rank,
-            nickname: row.label,
-            metric:
-              row.picked && winRule !== "ranking"
-                ? `당첨 · ${(row.finishMs / 1000).toFixed(2)}초`
-                : `${(row.finishMs / 1000).toFixed(2)}초`,
-            ...(row.picked && winRule !== "ranking" ? { metricIcon: "target" as const } : {}),
-          })),
-        myHighlight: null,
-        playerCount: rankings.length,
-        funTag: CLOCKTOWER_SHARE_TAG,
-        shareUrl: `${origin}/games/clocktower`,
-        guestReturnPath: "/games/clocktower",
-      };
+      const summary = clocktowerShareSummary(rankings, { courseStyle, winRule }, origin);
       const { renderGameShareCardPng } = await import("@/lib/game-share-canvas");
       const rendered = await renderGameShareCardPng(summary);
       if (mode === "share") {

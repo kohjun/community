@@ -331,8 +331,9 @@ describe("Clocktower Drop domain & deterministic physics", () => {
     const share = extractGameShareSummary(fakeRoom, "https://sliper.kr");
     assert.equal(share.gameId, "clocktower");
     assert.equal(share.gameName, "시계탑 드롭");
-    assert.equal(share.theme.badge, "CLOCKTOWER DROP");
-    assert.equal(share.podium[0]?.metricIcon, "target");
+    assert.equal(share.record.kind, "clocktower");
+    assert.deepEqual(share.record.picked, [true, false]);
+    assert.equal(share.record.finish, "12.50초");
     assert.ok(share.headline.includes("민수"));
     assert.equal(share.shareUrl, "https://sliper.kr/games/clocktower");
   });
