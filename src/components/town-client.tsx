@@ -27,6 +27,9 @@ import styles from "./town.module.css";
 import { useTownMotion } from "./town-motion";
 import { TownScene } from "./town-r3f";
 import { TownVoice } from "./town-voice";
+import { juice } from "../lib/juiceHelper";
+import { soundManager } from "../lib/soundManager";
+import { useEdge } from "../lib/useGameAudio";
 type Panel = "chat" | "games" | "board" | "people" | null;
 export function TownClient() {
   const { session, ready } = useSession(),
@@ -324,6 +327,19 @@ export function TownClient() {
   useEffect(() => {
     chatEnd.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [view?.messages.length, panel]);
+  // Town is a voice-chat space: no BGM, only light SFX — and none while the mic session is live
+  // (speaker output would leak into everyone's microphones).
+  const [voiceLive, setVoiceLive] = useState(false);
+  useEdge(view ? view.messages.length : null, (next, prev) => {
+    if (voiceLive || next === null || prev === null || next <= prev) return;
+    const last = view?.messages.at(-1);
+    if (last && last.author !== view?.me)
+      soundManager.play("morph_pop", { intensity: 0.35, gameId: "town" });
+  });
+  useEdge(view ? view.players.length : null, (next, prev) => {
+    if (!voiceLive && next !== null && prev !== null && next > prev)
+      soundManager.play("sli_bounce", { intensity: 0.4, gameId: "town" });
+  });
   const me = view?.players.find((p) => p.id === view.me),
     nearest = me
       ? [...TOWN_SEATS].sort(
@@ -566,7 +582,14 @@ export function TownClient() {
               ))}
             </div>
             <div className={styles.gestures}>
-              <button type="button" onClick={() => send({ type: "wave" })} disabled={!connected}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!voiceLive) juice.sli({ gameId: "town" });
+                  send({ type: "wave" });
+                }}
+                disabled={!connected}
+              >
                 <Hand size={20} />
                 <span>인사</span>
               </button>
@@ -589,6 +612,7 @@ export function TownClient() {
             me={me?.id ?? null}
             targets={voiceTargets}
             read={sceneView}
+            onLiveChange={setVoiceLive}
           />
           <nav className={styles.dock} aria-label="타운 메뉴">
             {(

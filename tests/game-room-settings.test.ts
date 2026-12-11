@@ -69,6 +69,25 @@ const save = (v: GameRoomView, patch: Partial<GameRoomSettings>) =>
     settingsVersion: v.settingsVersion,
     settings: { ...v.settings!, ...patch },
   });
+test("a clocktower room saves 100 custom entries and preserves every ranking after reconnect", async () => {
+  await setup("clocktower");
+  const entries = Array.from({ length: 100 }, (_, i) => `${"가".repeat(21)}${String(i + 1).padStart(3, "0")}`);
+  const configured = await save(await read(), {
+    clocktowerInputMode: "custom", clocktowerCustomEntries: entries, clocktowerWinRule: "last",
+  });
+  assert.equal(configured.capacity, 3);
+  const started = await service.host(roomId, host, { action: "start", revision: configured.revision });
+  const run = started.clocktower!;
+  assert.deepEqual(run.entries.map((e) => e.label), entries);
+  const ids = run.entries.map((e) => e.id);
+  await service.host(roomId, host, {
+    action: "clocktower-complete", revision: started.revision, phaseId: run.phaseId,
+    orderedIds: ids, finishTimesMs: ids.map((_, i) => 1000 + i),
+  });
+  const result = await service.connect(roomId, host);
+  assert.equal(result.clocktower!.rankings.length, 100);
+  assert.deepEqual(result.clocktower!.pickedEntries.map((entry) => entry.label), [entries[99]]);
+});
 test("every game supports its creation options in the lobby while all existing participants stay ready", async () => {
   for (const game of ["toast", "auction", "word-liar", "mbti-intro", "mbti", "lobby"] as const) {
     await setup(game);

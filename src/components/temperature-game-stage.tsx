@@ -4,12 +4,16 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import { ArrowDown, ArrowUp, Clock3, GripVertical, Send, SkipForward } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import { TEMPERATURE_MODE_INFO, type TemperatureView } from "@/domain/temperature-game";
+import { isTopScorer, juice } from "@/lib/juiceHelper";
+import { soundManager } from "@/lib/soundManager";
+import { useCountdownCue, useEdge, useGameAudio, useTimedCues } from "@/lib/useGameAudio";
 import { CreativeScores, CreativeWinners } from "./creative-game-common";
+import { GameStageIcon, type GameIconName } from "./game-ui-icons";
 import cg from "./creative-games.module.css";
 import styles from "./temperature-game-stage.module.css";
 
 type Send = (action: Record<string, unknown>, host?: boolean) => void;
-type Task = { emoji: string; title: string; detail: string; tone: "act" | "wait" | "watch" };
+type Task = { icon: GameIconName; title: string; detail: string; tone: "act" | "wait" | "watch" };
 
 /** Cool blue at 0 → purple → warm red at 100, so a number reads as a temperature at a glance. */
 const heat = (value: number) => `hsl(${Math.round(220 + value * 1.4)} 78% 52%)`;
@@ -125,6 +129,7 @@ function OrderCards({
   const situations = new Map(game.situations.map((item) => [item.id, item.text]));
   const names = new Map(game.roster.map((person) => [person.id, person.nickname]));
   const locked = disabled || !!game.myOrder;
+  useEdge(draft.join(","), () => juice.tick({ pitchStep: 2, gameId: "temperature" }));
   function move(id: string, to: number) {
     if (locked) return;
     const from = draft.indexOf(id);
@@ -156,7 +161,7 @@ function OrderCards({
       }}
     >
       <p className={styles.axis} data-end="low">
-        ⬆ 낮은 숫자 (0에 가까움)
+        <ArrowUp size={13} aria-hidden="true" /> 낮은 숫자 (0에 가까움)
       </p>
       <ol className={styles.orderCards} aria-label="숫자가 낮은 순서부터 배치">
         {order.map((id, index) => (
@@ -215,7 +220,7 @@ function OrderCards({
         ))}
       </ol>
       <p className={styles.axis} data-end="high">
-        ⬇ 높은 숫자 (100에 가까움)
+        <ArrowDown size={13} aria-hidden="true" /> 높은 숫자 (100에 가까움)
       </p>
       <p className="sr-only" role="status">
         {announcement}
@@ -263,7 +268,7 @@ function Review({
           <ol className={styles.rows}>
             {guesses.map((entry) => (
               <li key={entry.id} data-self={entry.id === me} data-win={entry.points > 0}>
-                <b>{entry.points ? "🥇" : "·"}</b>
+                <b>{entry.points ? <GameStageIcon name="award" size={16} /> : "·"}</b>
                 <span>
                   <strong>
                     {name(entry.id)}
@@ -285,7 +290,7 @@ function Review({
   return (
     <section className={styles.review} aria-label="이번 결과">
       <p className={styles.axis} data-end="low">
-        ⬆ 실제로 낮은 숫자
+        <ArrowUp size={13} aria-hidden="true" /> 실제로 낮은 숫자
       </p>
       <ol className={styles.truth}>
         {result.situations.map((situation) => (
@@ -308,7 +313,7 @@ function Review({
         <ol className={styles.rows}>
           {orders.map((entry) => (
             <li key={entry.id} data-self={entry.id === me} data-win={entry.points > 0}>
-              <b>{entry.points ? "🥇" : "·"}</b>
+              <b>{entry.points ? <GameStageIcon name="award" size={16} /> : "·"}</b>
               <span>
                 <strong>
                   {name(entry.id)}
@@ -415,14 +420,14 @@ export function TemperatureGameStage({
       case "clue":
         return isClue
           ? {
-              emoji: "🗣️",
+              icon: "message",
               title: "비밀 숫자에 맞는 상황을 말해주세요",
               detail:
                 "숫자는 말하지 말고 상황으로만 설명해요. 다 말하면 진행자가 숫자 고르기를 열어요.",
               tone: "act",
             }
           : {
-              emoji: "👂",
+              icon: "headphones",
               title: `${name(game.clueId)}님의 설명을 들어요`,
               detail: "설명이 끝나면 몇 도인지 고르는 화면이 열려요.",
               tone: "watch",
@@ -430,20 +435,20 @@ export function TemperatureGameStage({
       case "guess":
         if (isClue || !playing)
           return {
-            emoji: "⏳",
+            icon: "hourglass",
             title: "다들 숫자를 고르는 중이에요",
             detail: `${game.submitted}/${game.expected}명이 제출했어요.`,
             tone: "wait",
           };
         return game.myGuess !== null
           ? {
-              emoji: "✅",
+              icon: "check",
               title: "제출했어요",
               detail: `내 답 ${game.myGuess}도 · 모두 내면 정답이 공개돼요.`,
               tone: "wait",
             }
           : {
-              emoji: "🌡️",
+              icon: "thermometer",
               title: "몇 도일까요?",
               detail: `${name(game.clueId)}님의 설명이 0~100 중 어디쯤인지 골라요.`,
               tone: "act",
@@ -451,20 +456,20 @@ export function TemperatureGameStage({
       case "situations":
         if (!playing)
           return {
-            emoji: "✍️",
+            icon: "draw",
             title: "모두 상황을 쓰는 중이에요",
             detail: `${game.submitted}/${game.expected}명이 제출했어요.`,
             tone: "watch",
           };
         return game.mySituation
           ? {
-              emoji: "✅",
+              icon: "check",
               title: "제출했어요",
               detail: `다른 사람을 기다려요 (${game.submitted}/${game.expected}명).`,
               tone: "wait",
             }
           : {
-              emoji: "✍️",
+              icon: "draw",
               title: "상황 하나와 숫자를 정해요",
               detail: "주제에 맞는 상황을 짧게 쓰고, 몇 도인지 몰래 골라요.",
               tone: "act",
@@ -472,27 +477,27 @@ export function TemperatureGameStage({
       case "ordering":
         if (!game.mySituation)
           return {
-            emoji: "🔢",
+            icon: "ordered",
             title: "줄 세우는 중이에요",
             detail: "이번 라운드는 상황을 낸 사람만 줄을 세워요.",
             tone: "watch",
           };
         return game.myOrder
           ? {
-              emoji: "✅",
+              icon: "check",
               title: "제출했어요",
               detail: `다른 사람을 기다려요 (${game.submitted}/${game.expected}명).`,
               tone: "wait",
             }
           : {
-              emoji: "🔢",
+              icon: "ordered",
               title: "낮은 숫자부터 줄 세워요",
               detail: "맨 위가 가장 낮은 숫자예요. 카드를 끌거나 ↑↓로 옮긴 뒤 제출해요.",
               tone: "act",
             };
       case "review":
         return {
-          emoji: "🎯",
+          icon: "target",
           title: reviewSummary.title,
           detail: `${reviewSummary.detail}${
             room.isHost
@@ -505,14 +510,14 @@ export function TemperatureGameStage({
         };
       case "aborted":
         return {
-          emoji: "⏹️",
+          icon: "stop",
           title: "게임이 중단됐어요",
           detail: "완료된 차례의 점수만 남아요.",
           tone: "watch",
         };
       default:
         return {
-          emoji: "🏁",
+          icon: "flag",
           title: "게임 끝!",
           detail: "최종 순위를 확인해요.",
           tone: "watch",
@@ -527,7 +532,7 @@ export function TemperatureGameStage({
     if (announced.current === phase) return;
     announced.current = phase;
     if (finished) return;
-    setToast({ id: phase, text: `${task.emoji} ${task.title}` });
+    setToast({ id: phase, text: task.title });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
   useEffect(() => {
@@ -543,6 +548,79 @@ export function TemperatureGameStage({
   const canWrite = game.stage === "situations" && playing && !game.mySituation;
   const validText = text.trim().length >= 2;
 
+  // ── Sound & juice: hot / cold psychology. Warm (orange) edge on a hit, cool (blue) on a miss.
+  // The stage remounts every turn (keyed), so edges never replay and BGM continues seamlessly.
+  const taskRef = useRef<HTMLDivElement | null>(null);
+  const secretRef = useRef<HTMLDivElement | null>(null);
+  const cues = useTimedCues();
+  useGameAudio("temperature", {
+    active: !finished,
+    duck: game.stage === "clue" ? 0.5 : 0,
+  });
+  const ordering = game.stage === "ordering" && !!game.mySituation && !game.myOrder;
+  useCountdownCue(game.endsAt !== null ? seconds : null, {
+    active: game.endsAt !== null && !finished && (canGuess || canWrite || ordering),
+    from: 5,
+    gameId: "temperature",
+  });
+  useEdge(
+    phase,
+    () => {
+      if (game.stage === "guess" || game.stage === "ordering") {
+        juice.flip({ pop: taskRef.current, gameId: "temperature" });
+        return;
+      }
+      if (game.stage === "review" && result) {
+        const mine =
+          result.mode === "basic"
+            ? result.guesses.find((entry) => entry.id === me)
+            : result.orders.find((entry) => entry.id === me);
+        const skipped = result.mode === "basic" && result.skipped;
+        if (skipped) {
+          juice.flip({ pop: taskRef.current, gameId: "temperature" });
+          return;
+        }
+        juice.drumroll({ gameId: "temperature" });
+        cues([
+          [
+            1050,
+            () => {
+              if (!mine) juice.reveal({ pop: taskRef.current, gameId: "temperature" });
+              else if (mine.points > 0)
+                juice.correct({ tone: "warm", pop: taskRef.current, gameId: "temperature" });
+              else juice.wrong({ tone: "cold", gameId: "temperature" });
+            },
+          ],
+        ]);
+        return;
+      }
+      if (game.stage === "result")
+        juice.finish(isTopScorer(game.roster, me), { gameId: "temperature" });
+    },
+    () => {
+      // New turn: the clue-giver flips their secret card; everyone else gets a soft bounce.
+      if (game.stage === "clue" && isClue)
+        juice.flip({ pop: secretRef.current, gameId: "temperature" });
+      else if (!finished)
+        soundManager.play("sli_bounce", { intensity: 0.55, gameId: "temperature" });
+    },
+  );
+  // Slider: a thermometer tick every 5 degrees, pitch rising with the number.
+  useEdge(number, (next, prev) => {
+    if (Math.floor(next / 5) !== Math.floor(prev / 5))
+      juice.tick({ pitchStep: Math.round((next / 100) * 14) - 3, gameId: "temperature" });
+  });
+  useEdge(
+    `${game.myGuess !== null}|${game.mySituation ? 1 : 0}|${game.myOrder ? 1 : 0}`,
+    (next, prev) => {
+      if (
+        next.split("|").filter((v) => v === "true" || v === "1").length >
+        prev.split("|").filter((v) => v === "true" || v === "1").length
+      )
+        juice.lock({ pop: taskRef.current, gameId: "temperature" });
+    },
+  );
+
   return (
     <section className={cg.stage} aria-label="마음의 온도">
       {toast && (
@@ -552,11 +630,12 @@ export function TemperatureGameStage({
       )}
       <header className={cg.dgTop}>
         <span className={cg.dgMode}>
-          {mode.emoji} {mode.title}
+          <GameStageIcon name={basic ? "thermometer" : "ordered"} size={14} />
+          {mode.title}
         </span>
         {!finished && (
           <span className={cg.dgRound}>
-            라운드 {game.round}/{game.settings.rounds}
+            R{game.round}/{game.settings.rounds}
           </span>
         )}
         {["guess", "situations", "ordering"].includes(game.stage) && (
@@ -564,7 +643,7 @@ export function TemperatureGameStage({
             className={cg.dgRound}
             aria-label={`${game.expected}명 중 ${game.submitted}명 제출`}
           >
-            ✋ {game.submitted}/{game.expected}명
+            <GameStageIcon name="check" size={12} /> {game.submitted}/{game.expected}명
           </span>
         )}
         {game.endsAt !== null ? (
@@ -590,16 +669,21 @@ export function TemperatureGameStage({
               data-state={index < step ? "done" : index === step ? "now" : "next"}
               aria-current={index === step ? "step" : undefined}
             >
-              <span>{index < step ? "✓" : index + 1}</span>
+              <span>{index < step ? <GameStageIcon name="check" size={13} /> : index + 1}</span>
               <small>{s.title}</small>
             </li>
           ))}
         </ol>
       )}
 
-      <div className={cg.dgTask} data-tone={task.tone}>
-        <span className={cg.dgTaskEmoji} aria-hidden="true">
-          {task.emoji}
+      <div
+        ref={taskRef}
+        className={cg.dgTask}
+        data-tone={task.tone}
+        data-compact-mobile={canGuess || canWrite || ordering ? "true" : undefined}
+      >
+        <span className={cg.dgTaskIcon} aria-hidden="true">
+          <GameStageIcon name={task.icon} size={22} />
         </span>
         <div>
           <small>
@@ -629,8 +713,10 @@ export function TemperatureGameStage({
       )}
 
       {game.mySecret !== null && game.stage === "clue" && (
-        <div className={styles.secret} style={heatStyle(game.mySecret)}>
-          <span>🔒 나만 보는 비밀 숫자</span>
+        <div ref={secretRef} className={styles.secret} style={heatStyle(game.mySecret)}>
+          <span>
+            <GameStageIcon name="lock" size={14} /> 나만 보는 비밀 숫자
+          </span>
           <strong>{game.mySecret}</strong>
           <p>
             0 = ‘{game.topic?.low}’, 100 = ‘{game.topic?.high}’. 이 숫자만큼의 상황을 예로 들어

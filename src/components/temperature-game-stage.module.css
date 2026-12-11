@@ -115,6 +115,9 @@
 }
 
 .secret > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 13px;
   font-weight: 750;
 }
@@ -229,7 +232,10 @@
 }
 
 .steppers button {
+  display: grid;
+  place-items: center;
   min-height: 40px;
+  padding: 0;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   background: #f8fafc;
@@ -237,6 +243,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 750;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -328,6 +335,9 @@
 }
 
 .axis {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: #64748b;
   font-size: 12.5px;
   font-weight: 750;
@@ -495,8 +505,10 @@
 }
 
 .rows li > b {
-  text-align: center;
-  font-size: 18px;
+  display: grid;
+  place-items: center;
+  color: #0a67d2;
+  font-size: 16px;
 }
 
 .rows li > span {
@@ -533,6 +545,89 @@
 .hostDock {
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
+}
+
+@media (max-width: 720px) {
+  .topic {
+    gap: 5px;
+    padding: 11px 13px;
+    border-radius: 14px;
+  }
+
+  .topic > small {
+    font-size: 11px;
+  }
+
+  .topic h3 {
+    font-size: 16.5px;
+    line-height: 1.3;
+  }
+
+  .secret {
+    padding: 13px 14px;
+    border-radius: 16px;
+  }
+
+  .secret strong {
+    font-size: 48px;
+  }
+
+  .answerForm {
+    gap: 10px;
+  }
+
+  .picker {
+    gap: 7px;
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .pickerValue {
+    font-size: 44px;
+  }
+
+  .pickerValue small {
+    font-size: 15px;
+  }
+
+  .range {
+    height: 40px;
+  }
+
+  .steppers button {
+    min-height: 42px;
+  }
+
+  .label {
+    font-size: 13px;
+  }
+
+  .label textarea {
+    min-height: 62px;
+    padding: 10px 11px;
+  }
+
+  .orderCard {
+    gap: 8px;
+    padding: 8px 8px 8px 10px;
+    border-radius: 12px;
+  }
+
+  .orderCard p {
+    font-size: 13px;
+    line-height: 1.38;
+  }
+
+  .moveTools {
+    gap: 3px;
+  }
+
+  .moveTools button,
+  .grip {
+    width: 34px;
+    height: 36px;
+    border-radius: 9px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

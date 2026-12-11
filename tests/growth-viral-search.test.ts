@@ -85,6 +85,7 @@ test("extractGameShareSummary supports snap-pang, auction and word-liar without 
   assert.equal(snapSummary.podium[0]?.rank, 1);
   assert.equal(snapSummary.myHighlight?.nickname, "민수");
   assert.equal(snapSummary.myHighlight?.rank, 2);
+  assert.deepEqual(snapSummary.record, { kind: "snap-pang", rounds: 5, peaks: [] });
 
   const auctionRoom = baseRoom({
     gameType: "auction",
@@ -127,6 +128,9 @@ test("extractGameShareSummary supports snap-pang, auction and word-liar without 
   const auctionSummary = extractGameShareSummary(auctionRoom, "https://sliper.kr");
   assert.equal(auctionSummary.headline.includes("민수"), true);
   assert.equal(auctionSummary.myHighlight?.rank, 1);
+  assert.deepEqual(auctionSummary.record, { kind: "auction", sold: 0, unsold: 0 });
+  assert.equal(auctionSummary.podium[0]?.profit, "+1,400G");
+  assert.equal(auctionSummary.podium[0]?.metric, "2,400G");
   assert.equal(auctionSummary.shareUrl, "https://sliper.kr/games?game=auction");
 
   const liarRoom = baseRoom({
@@ -158,6 +162,12 @@ test("extractGameShareSummary supports snap-pang, auction and word-liar without 
   });
   const liarSummary = extractGameShareSummary(liarRoom, "https://sliper.kr");
   assert.equal(liarSummary.headline.includes("시민 승리"), true);
+  assert.deepEqual(liarSummary.record, {
+    kind: "liar",
+    common: "김치찌개",
+    guess: "부대찌개",
+    liar: "지은",
+  });
   assert.equal(liarSummary.shareUrl, "https://sliper.kr/games?game=word-liar");
 });
 

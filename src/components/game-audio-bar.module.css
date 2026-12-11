@@ -1,0 +1,248 @@
+.barWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 1160px;
+  margin: 0 auto 10px;
+  padding: 0 4px;
+  z-index: 30;
+}
+
+.barInline {
+  margin: 0;
+  padding: 0;
+  flex: none;
+}
+
+.pillInline {
+  gap: 2px;
+  padding: 2px;
+  box-shadow: none;
+  background: #f8fafc;
+}
+
+.barInline .muteBtn,
+.barInline .mixerBtn {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
+}
+
+.barInline .popover {
+  right: 0;
+  top: calc(100% + 6px);
+}
+
+.pillGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #dbe4f0;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(8px);
+}
+
+.muteBtn,
+.mixerBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.muteBtn:hover,
+.mixerBtn:hover {
+  background: #f1f5f9;
+}
+
+.muteBtn[data-muted="true"] {
+  background: #fff1f2;
+  color: #be123c;
+  border-color: #fecdd3;
+}
+
+.muteBtn[data-muted="false"] {
+  background: #eff6ff;
+  color: #0369a1;
+  border-color: #bfdbfe;
+}
+
+.mixerBtn[aria-expanded="true"] {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 4px;
+  width: min(320px, calc(100vw - 24px));
+  background: #ffffff;
+  border: 1px solid #dbe4f0;
+  border-radius: 18px;
+  padding: 15px;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.16);
+  display: grid;
+  gap: 13px;
+  z-index: 40;
+}
+
+.popHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.popHead strong {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.popHead span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.channel {
+  display: grid;
+  gap: 7px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.channelTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.channelLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 750;
+  color: #0f172a;
+}
+
+.channelHint {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+.toggleChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 26px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.toggleChip[aria-pressed="true"] {
+  background: #0a84fe;
+  border-color: #0a84fe;
+  color: #ffffff;
+}
+
+.sliderRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sliderRow input[type="range"] {
+  flex: 1;
+  accent-color: #0a84fe;
+  cursor: pointer;
+}
+
+.sliderRow output {
+  width: 36px;
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 750;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.testBox {
+  display: grid;
+  gap: 7px;
+  padding-top: 2px;
+}
+
+.testBox small {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.testGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.testBtn {
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid #dbe4f0;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.testBtn:hover {
+  border-color: #0a84fe;
+  color: #0a84fe;
+  background: #eff6ff;
+}
+
+.testBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #64748b;
+}

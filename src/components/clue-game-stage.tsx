@@ -1,11 +1,15 @@
 "use client";
 import { useEffect, useState, useMemo, useRef, useId } from "react";
-import { MapPin as MapPinIcon, Send } from "lucide-react";
+import { MapPin as MapPinIcon, Maximize2, Minimize2, Send } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import { CLUE_MODES } from "@/domain/creative-games";
 import type { MapPoint, MapPin } from "@/lib/naver-maps";
+import { isTopScorer, juice } from "@/lib/juiceHelper";
+import { soundManager } from "@/lib/soundManager";
+import { useEdge, useGameAudio, useMediaDuck, useTimedCues } from "@/lib/useGameAudio";
 import { NaverEventMap } from "./naver-event-map";
 import { NaverStreetView } from "./naver-street-view";
+import { GameStageIcon, type GameIconName } from "./game-ui-icons";
 import {
   CreativeClock,
   CreativeControls,
@@ -15,7 +19,13 @@ import {
 } from "./creative-game-common";
 import styles from "./creative-games.module.css";
 
-type Task = { emoji: string; title: string; detail: string; tone: "act" | "wait" | "watch" };
+type Task = { icon: GameIconName; title: string; detail: string; tone: "act" | "wait" | "watch" };
+const CLUE_MODE_ICONS: Record<string, GameIconName> = {
+  photo: "mapPin",
+  zoom: "search",
+  quiz: "compass",
+  member: "camera",
+};
 const distanceText = (m: number) =>
   m >= 100_000 ? `${Math.round(m / 1000)}km` : m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${m}m`;
 /** Zoom-out mode: how wide the street view is in each third of the time limit. */
@@ -48,13 +58,17 @@ export function ClueGameStage({
     [offset, setOffset] = useState(game.serverNow - Date.now()),
     [selectedResult, setSelectedResult] = useState("correct"),
     [historyIndex, setHistoryIndex] = useState(0),
-    [toast, setToast] = useState<{ id: string; text: string } | null>(null);
+    [toast, setToast] = useState<{ id: string; text: string } | null>(null),
+    [mediaExpanded, setMediaExpanded] = useState(false),
+    [mapExpanded, setMapExpanded] = useState(false);
   useEffect(() => {
     setPoint(null);
     setChoice(null);
     setAuthor("");
     setSubmissionError("");
     setSelectedResult("correct");
+    setMediaExpanded(false);
+    setMapExpanded(false);
   }, [game.phaseId]);
   useEffect(() => {
     setOffset(game.serverNow - Date.now());
@@ -205,21 +219,21 @@ export function ClueGameStage({
 
   const task: Task = finished
     ? {
-        emoji: "🏁",
+        icon: "flag",
         title: "게임 끝!",
         detail: "최종 점수와 문제별 정답을 확인해요.",
         tone: "watch",
       }
     : game.paused
       ? {
-          emoji: "⏸️",
+          icon: "pause",
           title: "잠깐 쉬는 중",
           detail: "진행자가 다시 시작하면 이어서 해요.",
           tone: "wait",
         }
       : result
         ? {
-            emoji: "🎯",
+            icon: "target",
             title: `정답은 ‘${result.question.label}’`,
             detail: member
               ? `${who(result.question.authorId)}의 사진이었어요. ${winnerLine}`
@@ -228,34 +242,34 @@ export function ClueGameStage({
           }
         : !game.canAnswer
           ? {
-              emoji: "🙈",
+              icon: "eyeOff",
               title: "내가 낸 문제예요",
               detail: "이번엔 쉬어요. 다른 사람들이 맞히는 모습을 지켜봐요.",
               tone: "watch",
             }
           : submitted
             ? {
-                emoji: "✅",
+                icon: "check",
                 title: "제출했어요",
                 detail: "모두 내면 정답과 다른 사람의 답이 공개돼요.",
                 tone: "wait",
               }
             : quiz
               ? {
-                  emoji: "🧭",
+                  icon: "compass",
                   title: "여기는 어디일까요?",
                   detail: "거리뷰를 끌어서 둘러보고, 아래 보기에서 하나를 골라요.",
                   tone: "act",
                 }
               : member
                 ? {
-                    emoji: "📸",
+                    icon: "camera",
                     title: "누가 어디서 찍었을까요?",
                     detail: "지도에 찍은 곳을 꽂고, 아래에서 사진 주인도 골라요.",
                     tone: "act",
                   }
                 : {
-                    emoji: "📍",
+                    icon: "mapPin",
                     title: "이 거리는 어디일까요?",
                     detail:
                       game.settings.mode === "zoom"
@@ -273,7 +287,7 @@ export function ClueGameStage({
     }
     if (announced.current === game.phaseId) return;
     announced.current = game.phaseId;
-    setToast({ id: game.phaseId, text: `${task.emoji} ${task.title}` });
+    setToast({ id: game.phaseId, text: task.title });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.phaseId]);
   useEffect(() => {
@@ -282,11 +296,55 @@ export function ClueGameStage({
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // ── Sound & juice: explorer quiz. No shakes — the street view / map are drag surfaces.
+  const stageRef = useRef<HTMLElement | null>(null);
+  const taskRef = useRef<HTMLDivElement | null>(null);
+  const cues = useTimedCues();
+  useGameAudio("clue", { active: !finished && game.stage !== "lobby" });
+  // Quiz clips (audio / video) silence the BGM while they play.
+  useMediaDuck(stageRef);
+  useEdge(`${game.phaseId}:${game.stage}`, () => {
+    if (game.stage === "guess") {
+      juice.flip({ pop: taskRef.current, gameId: "clue" });
+      return;
+    }
+    if (game.stage === "review" && game.result) {
+      const mine = game.result.answers.find((a) => a.playerId === self);
+      juice.drumroll({ gameId: "clue" });
+      cues([
+        [
+          1050,
+          () => {
+            if (!mine) juice.flip({ pop: taskRef.current, gameId: "clue" });
+            else if ((mine.points ?? 0) > 0)
+              juice.correct({ origin: taskRef.current, pop: taskRef.current, gameId: "clue" });
+            else juice.wrong({ gameId: "clue" });
+          },
+        ],
+      ]);
+      return;
+    }
+    if (game.stage === "result") juice.finish(isTopScorer(game.roster, self), { gameId: "clue" });
+  });
+  useEdge(zoomStage, (next, prev) => {
+    if (next > prev) soundManager.play("wind_lift", { gameId: "clue" });
+  });
+  useEdge(point ? `${point.latitude},${point.longitude}` : null, (next) => {
+    if (next) juice.tick({ pitchStep: 4, gameId: "clue" });
+  });
+  useEdge(choice, (next) => {
+    if (next !== null) juice.tap({ gameId: "clue" });
+  });
+  useEdge(`${game.phaseId}:${submitted}`, (next, prev) => {
+    if (next.split(":")[0] === prev.split(":")[0] && submitted)
+      juice.lock({ intensity: 0.6, pop: taskRef.current, gameId: "clue" });
+  });
+
   const showMap = !quiz && (game.stage === "guess" || !!result);
   const canSubmit = game.stage === "guess" && game.canAnswer && !submitted;
 
   return (
-    <section className={styles.stage} aria-label="단서각 게임">
+    <section ref={stageRef} className={styles.stage} aria-label="단서각 게임">
       {toast && (
         <div key={toast.id} className={styles.dgToast} role="status">
           {toast.text}
@@ -294,7 +352,8 @@ export function ClueGameStage({
       )}
       <header className={styles.dgTop}>
         <span className={styles.dgMode}>
-          {mode.emoji} {mode.title}
+          <GameStageIcon name={CLUE_MODE_ICONS[game.settings.mode] ?? "mapPin"} size={14} />
+          {mode.title}
         </span>
         {!finished && (
           <span className={styles.dgRound}>
@@ -306,7 +365,7 @@ export function ClueGameStage({
             className={styles.dgRound}
             aria-label={`${game.expected}명 중 ${game.submitted}명 제출`}
           >
-            ✋ {game.submitted}/{game.expected}명
+            <GameStageIcon name="check" size={12} /> {game.submitted}/{game.expected}명
           </span>
         )}
         <CreativeClock
@@ -314,12 +373,20 @@ export function ClueGameStage({
           serverNow={game.serverNow}
           paused={game.paused}
           onExpired={onRefresh}
+          countdownCue={
+            game.stage === "guess" && game.canAnswer && !submitted ? { gameId: "clue" } : null
+          }
         />
       </header>
 
-      <div className={styles.dgTask} data-tone={task.tone}>
-        <span className={styles.dgTaskEmoji} aria-hidden="true">
-          {task.emoji}
+      <div
+        ref={taskRef}
+        className={styles.dgTask}
+        data-tone={task.tone}
+        data-compact-mobile={canSubmit ? "true" : undefined}
+      >
+        <span className={styles.dgTaskIcon} aria-hidden="true">
+          <GameStageIcon name={task.icon} size={22} />
         </span>
         <div>
           <small>
@@ -351,7 +418,12 @@ export function ClueGameStage({
       )}
 
       {q && (q.media === "street" ? !!q.street : !!src) && (
-        <div className={styles.clueMedia} data-compact={!!result}>
+        <div
+          className={styles.clueMedia}
+          data-compact={!!result}
+          data-quiz={quiz ? "true" : undefined}
+          data-expanded={mediaExpanded ? "true" : undefined}
+        >
           {q.media === "street" && q.street ? (
             <NaverStreetView
               key={q.id}
@@ -394,9 +466,30 @@ export function ClueGameStage({
                 <b>{zoomStage < 2 ? "곧 더 넓게 보여요" : "전체 화면이에요"}</b>
               </span>
             ) : q.media === "street" && game.stage === "guess" ? (
-              <span>👆 끌어서 둘러볼 수 있어요</span>
+              <span>끌어서 둘러볼 수 있어요</span>
             ) : (
               <span />
+            )}
+            {(q.media === "street" || q.media === "photo") && !result && (
+              <button
+                type="button"
+                className={styles.clueExpandBtn}
+                aria-pressed={mediaExpanded}
+                onClick={() => {
+                  setMediaExpanded((v) => !v);
+                  if (!mediaExpanded) setMapExpanded(false);
+                }}
+              >
+                {mediaExpanded ? (
+                  <>
+                    <Minimize2 size={12} aria-hidden="true" /> 축소
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 size={12} aria-hidden="true" /> 크게 보기
+                  </>
+                )}
+              </button>
             )}
             {q.credit && <small>{q.credit}</small>}
           </div>
@@ -448,7 +541,12 @@ export function ClueGameStage({
               <li key={i} data-correct={i === result.question.correctChoice}>
                 <strong>
                   {String.fromCharCode(65 + i)}. {v}
-                  {i === result.question.correctChoice && " ✅"}
+                  {i === result.question.correctChoice && (
+                    <>
+                      {" "}
+                      <GameStageIcon name="check" size={14} />
+                    </>
+                  )}
                 </strong>
                 <small>{pickers.length ? pickers.join(", ") : "아무도 안 골랐어요"}</small>
               </li>
@@ -458,17 +556,40 @@ export function ClueGameStage({
       )}
 
       {showMap && (
-        <div className={styles.clueMapBlock}>
-          <p className={styles.dgCanvasLabel}>
-            <MapPinIcon size={16} aria-hidden="true" />
-            {result
-              ? "정답(파랑)과 각자 꽂은 핀"
-              : selected
-                ? submitted
-                  ? "내가 제출한 위치"
-                  : "핀을 꽂았어요 · 다시 누르면 옮겨져요"
-                : "지도를 눌러 핀을 꽂아요"}
-          </p>
+        <div className={styles.clueMapBlock} data-expanded={mapExpanded ? "true" : undefined}>
+          <div className={styles.clueMapHead}>
+            <p className={styles.dgCanvasLabel}>
+              <MapPinIcon size={15} aria-hidden="true" />
+              {result
+                ? "정답(파랑)과 각자 꽂은 핀"
+                : selected
+                  ? submitted
+                    ? "내가 제출한 위치"
+                    : "핀을 꽂았어요 · 다시 누르면 옮겨져요"
+                  : "지도를 눌러 핀을 꽂아요"}
+            </p>
+            {!result && (
+              <button
+                type="button"
+                className={styles.clueExpandBtn}
+                aria-pressed={mapExpanded}
+                onClick={() => {
+                  setMapExpanded((v) => !v);
+                  if (!mapExpanded) setMediaExpanded(false);
+                }}
+              >
+                {mapExpanded ? (
+                  <>
+                    <Minimize2 size={12} aria-hidden="true" /> 축소
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 size={12} aria-hidden="true" /> 지도 크게
+                  </>
+                )}
+              </button>
+            )}
+          </div>
           <div id="clue-answer-map" className={styles.map}>
             <NaverEventMap
               clientId={process.env.NEXT_PUBLIC_NAVER_MAP_KEY_ID ?? null}
@@ -556,7 +677,13 @@ export function ClueGameStage({
         <ol className={styles.clueRanking} aria-label="이번 문제 결과">
           {ranked.map(({ player, answer }, index) => (
             <li key={player.id} data-self={player.id === self}>
-              <b>{answer?.points ? (index === 0 ? "🥇" : "✅") : "·"}</b>
+              <b>
+                {answer?.points ? (
+                  <GameStageIcon name={index === 0 ? "award" : "check"} size={16} />
+                ) : (
+                  "·"
+                )}
+              </b>
               <div>
                 <strong>
                   {player.nickname}

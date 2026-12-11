@@ -20,6 +20,7 @@
   height: 48px;
   border-radius: 15px;
   background: #ffedd5;
+  color: #c2410c;
   font-size: 26px;
 }
 
@@ -81,6 +82,9 @@
 }
 
 .sectionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: #334155;
   font-size: 13.5px;
   font-weight: 800;
@@ -196,6 +200,9 @@
 }
 
 .preview > div span {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
   padding: 10px;
   border-radius: 12px;
   background: #ffffff;
@@ -334,7 +341,10 @@
 }
 
 .prediction button {
+  display: grid;
+  place-items: center;
   min-height: 44px;
+  padding: 0 4px;
   border: 1.5px solid #e2e8f0;
   border-radius: 12px;
   background: #ffffff;
@@ -342,6 +352,7 @@
   font: inherit;
   font-size: 15px;
   font-weight: 750;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -633,16 +644,125 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 700px) {
+.choiceIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.choices button:first-child .choiceIcon {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.finalIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 12%);
+  color: #fbbf24;
+}
+
+@media (max-width: 720px) {
   .prepare {
     gap: 12px;
-    padding: 16px 14px;
+    padding: 14px;
   }
 
   .logo {
     width: 40px;
     height: 40px;
-    font-size: 22px;
+  }
+
+  .target {
+    padding: 9px 12px;
+    border-radius: 13px;
+    gap: 9px;
+  }
+
+  .target strong {
+    font-size: 19px;
+  }
+
+  .questionForm {
+    gap: 10px;
+  }
+
+  .suggestions {
+    gap: 6px;
+  }
+
+  .suggestions button {
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    line-height: 1.35;
+  }
+
+  .questionField textarea {
+    min-height: 60px;
+    padding: 10px 11px;
+  }
+
+  .questionCard {
+    gap: 7px;
+    padding: 13px 14px;
+    border-radius: 16px;
+  }
+
+  .questionCard h2 {
+    font-size: 18px;
+    line-height: 1.35;
+  }
+
+  .choices {
+    gap: 8px;
+  }
+
+  .choices button {
+    min-height: 82px;
+    padding: 10px 8px;
+    border-radius: 15px;
+    gap: 3px;
+  }
+
+  .choiceIcon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+
+  .choices strong {
+    font-size: 16px;
+  }
+
+  .choices small {
+    font-size: 11.5px;
+  }
+
+  .prediction {
+    gap: 6px;
+  }
+
+  .prediction > div {
+    grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+    gap: 5px;
+  }
+
+  .prediction button {
+    min-height: 40px;
+    border-radius: 10px;
+    font-size: 13.5px;
+  }
+
+  .dockHint {
+    font-size: 11px;
   }
 }
 

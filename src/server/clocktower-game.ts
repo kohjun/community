@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
   CLOCKTOWER_MAX_ENTRIES,
+  CLOCKTOWER_MAX_PLAYERS,
   CLOCKTOWER_MIN_ENTRIES,
   CLOCKTOWER_PRESETS,
   clocktowerColorForIndex,
@@ -47,7 +48,7 @@ export function startClocktower(
         playerId: null,
       }));
   } else if (roster.length >= CLOCKTOWER_MIN_ENTRIES) {
-    entries = roster.slice(0, CLOCKTOWER_MAX_ENTRIES).map((player, idx) => ({
+    entries = roster.slice(0, CLOCKTOWER_MAX_PLAYERS).map((player, idx) => ({
       id: player.id,
       label: player.nickname,
       color: clocktowerColorForIndex(idx),
@@ -109,6 +110,13 @@ export function abortClocktower(state: ClocktowerState, nowMs: number): void {
 }
 
 export function clocktowerView(state: ClocktowerState, nowMs: number): ClocktowerView {
+  // Older rooms stored the display palette alongside each entry and result.
+  let { entries, rankings } = state;
+  if (entries.some((entry, i) => entry.color !== clocktowerColorForIndex(i))) {
+    entries = entries.map((entry, i) => ({ ...entry, color: clocktowerColorForIndex(i) }));
+    const colors = new Map(entries.map((entry) => [entry.id, entry.color]));
+    rankings = rankings.map((row) => ({ ...row, color: colors.get(row.entryId) ?? row.color }));
+  }
   return {
     settings: {
       ...state.settings,
@@ -118,10 +126,10 @@ export function clocktowerView(state: ClocktowerState, nowMs: number): Clocktowe
     runId: state.runId,
     phaseId: state.phaseId,
     seed: state.seed,
-    entries: state.entries,
+    entries,
     startedAt: state.startedAt,
     serverNow: nowMs,
-    rankings: state.rankings,
-    pickedEntries: state.rankings.filter((r) => r.picked),
+    rankings,
+    pickedEntries: rankings.filter((r) => r.picked),
   };
 }

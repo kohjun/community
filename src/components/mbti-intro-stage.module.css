@@ -292,46 +292,126 @@
   color: #087bea;
   letter-spacing: 0.06em;
 }
+.stickyDock,
+.hostDock {
+  display: grid;
+}
+
+.hostDock {
+  margin-top: 8px;
+}
+
 @media (max-width: 720px) {
   .stage {
-    margin: 16px 0;
-    border-radius: 18px;
+    margin: 0;
+    border-radius: 16px;
   }
   .header {
-    padding: 17px;
+    padding: 10px 12px;
   }
   .body {
-    padding: 22px 17px;
+    padding: 12px;
+  }
+  .steps {
+    font-size: 10.5px;
+    gap: 5px;
   }
   .body h2 {
-    font-size: 22px;
+    font-size: 18px;
+    margin: 10px 0 8px;
   }
   .body blockquote {
+    font-size: 15.5px;
+    line-height: 1.5;
+    padding: 12px 14px;
+    margin: 0 0 10px;
+    border-radius: 13px;
+  }
+  .turn {
+    padding: 11px 12px;
+    gap: 8px;
+    border-radius: 13px;
+  }
+  .turn strong {
+    font-size: 15.5px;
+  }
+  .clock {
     font-size: 18px;
-    padding: 18px;
+  }
+  .turn button {
+    width: 100%;
+    min-height: 44px;
+  }
+  .order {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 9px 0;
+    gap: 6px;
+  }
+  .order::-webkit-scrollbar {
+    display: none;
+  }
+  .order li {
+    flex: none;
+    padding: 5px 9px;
+    white-space: nowrap;
+  }
+  .summary {
+    padding: 6px 0 8px;
+  }
+  .history {
+    margin-top: 10px;
+    padding-top: 10px;
   }
   .guessGrid,
   .answerGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px;
+    gap: 7px;
+    margin: 8px 0 10px;
   }
   .guessGrid label {
-    padding: 12px;
+    gap: 5px;
+    padding: 9px 10px;
+    margin-bottom: 0;
+    border-radius: 11px;
   }
-  .turn {
-    padding: 14px;
+  .select {
+    min-height: 40px;
+    padding: 7px 9px;
+    font-size: 15px;
   }
-  .turn button {
-    width: 100%;
+  .hint {
+    margin-bottom: 8px;
+    font-size: 12px;
+    line-height: 1.45;
   }
+  .stickyDock {
+    position: sticky;
+    bottom: calc(var(--mobile-nav-height, 0px) + var(--mobile-safe-bottom, 0px) + 6px);
+    z-index: 6;
+    padding: 6px;
+    margin: 6px -6px -4px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: rgb(255 255 255 / 96%);
+    box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
+    backdrop-filter: blur(8px);
+  }
+  .stickyDock button,
+  .hostDock button,
   .body form > button {
     width: 100%;
+    min-height: 46px;
+  }
+  .feedback {
+    padding: 13px;
+    margin-top: 12px;
+  }
+  .next {
+    padding-top: 12px;
   }
   .answerGrid > div {
-    padding: 15px;
-  }
-  .steps {
-    font-size: 10px;
-    gap: 6px;
+    padding: 13px;
   }
 }

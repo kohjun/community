@@ -309,9 +309,9 @@ export function GameRoomCreate() {
           </button>
         </div>
         <div className={catalog.gameGrid}>
-          {games.map((game) => (
+          {games.map((game, index) => (
             <article key={game.id} className={`${catalog.gameItem} ${catalog.gameCard}`}>
-              <GameCover game={game.id} />
+              <GameCover game={game.id} eager={!showSetup && index === 0} />
               <div className={catalog.cardBody}>
                 <span className={catalog.genre}>{game.genre}</span>
                 <h3>
@@ -418,8 +418,8 @@ export function GameRoomCreate() {
                     className={styles.primary}
                     style={{ marginBottom: 14, display: "inline-flex", width: "100%" }}
                   >
-                    ⚡ 로그인 없이 1폰으로 바로 돌리기
-                    <ArrowRight size={16} />
+                    로그인 없이 1폰으로 바로 돌리기
+                    <ArrowRight size={16} aria-hidden="true" />
                   </Link>
                 )}
                 <button
@@ -752,7 +752,9 @@ export function GameRoomCreate() {
                           ? "게임 머니는 현금으로 교환할 수 없어요. 판매자는 음수 잔액으로 진행할 수 있고, 유찰이면 매입금을 환급해요."
                           : gameType === "word-liar"
                             ? "제시어를 직접 말하지 말고 특징이나 경험으로 설명해보세요. 실제 개인 MBTI는 입력하지 않아요."
-                            : "호스트가 규칙을 직접 안내하는 대기실이에요. 자동 문제·점수·승패 집계는 제공하지 않아요."}
+                            : gameType === "mafia"
+                              ? "게임이 비밀 역할을 나눠 주고 밤 행동과 낮 투표를 집계해요. 지목된 사람이 변론을 마치면 나머지 생존자가 처형 여부를 투표하고, 승리 조건을 충족하면 게임이 끝나요."
+                              : "호스트가 규칙을 직접 안내하는 대기실이에요. 자동 문제·점수·승패 집계는 제공하지 않아요."}
           </p>
         </section>
       )}

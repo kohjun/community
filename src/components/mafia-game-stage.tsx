@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
+  ChevronDown,
   Clock3,
   Eye,
   EyeOff,
@@ -19,6 +20,17 @@ import {
 } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import { MAFIA_ROLE_META, type MafiaView } from "@/domain/mafia-game";
+import {
+  juice,
+  triggerParticles,
+  triggerScreenFlash,
+  triggerVibrate,
+  HAPTICS,
+} from "@/lib/juiceHelper";
+import { soundManager } from "@/lib/soundManager";
+import { useCountdownCue, useEdge, useGameAudio } from "@/lib/useGameAudio";
+import { JuiceAmbient, type JuiceAmbientTone } from "./juice-layer";
+import { GameStageIcon, MafiaRoleIcon } from "./game-ui-icons";
 import styles from "./mafia-game-stage.module.css";
 
 export function MafiaGameStage({
@@ -37,6 +49,7 @@ export function MafiaGameStage({
   const meId = room.viewer.id;
   const [seconds, setSeconds] = useState(0);
   const [roleHidden, setRoleHidden] = useState(false);
+  const [roleExpanded, setRoleExpanded] = useState(false);
   const refresh = useRef(onRefresh);
   const refreshedAt = useRef<number | null>(null);
   refresh.current = onRefresh;
@@ -89,28 +102,152 @@ export function MafiaGameStage({
     aborted: "게임 중단",
   };
 
+  // ── Sound & juice: spotlight / tension. Role secrecy rule — every cue is driven by PUBLIC state
+  // (stage, deaths, verdict) or is identical for every role (own taps). Police results stay silent.
+  const bannerRef = useRef<HTMLElement | null>(null);
+  const roleCardRef = useRef<HTMLDivElement | null>(null);
+  const victoryRef = useRef<HTMLDivElement | null>(null);
+  const isNightish =
+    game.stage === "role-reveal" || game.stage === "night" || game.stage === "dawn";
+  const pressure = game.stage === "vote" || game.stage === "defense" || game.stage === "final-vote";
+  const ticking = !isFinished && !game.paused && game.endsAt !== null;
+  useGameAudio("mafia", {
+    active: !isFinished && game.stage !== "lobby",
+    variant: isNightish ? "night" : "day",
+    intensity: pressure ? 0.75 : game.stage === "night" ? 0.5 : 0.2,
+    // Talking phases: keep the music well under the discussion.
+    duck: game.stage === "day" || game.stage === "defense" ? 0.55 : 0,
+  });
+  const ambientTone: JuiceAmbientTone | null = isFinished
+    ? null
+    : game.stage === "night"
+      ? "night"
+      : game.stage === "role-reveal" || game.stage === "defense" || game.stage === "final-vote"
+        ? "spotlight"
+        : game.stage === "vote" && ticking && seconds <= 5
+          ? "danger"
+          : null;
+
+  useCountdownCue(ticking && pressure ? seconds : null, {
+    active: ticking && pressure,
+    from: 5,
+    onCue: (s) => juice.heartbeat(s <= 2 ? 0.9 : 0.6, { gameId: "mafia" }),
+  });
+
+  // Own actions: one identical "vote lock" for every role (night pick, ack, skip, votes).
+  useEdge(
+    `${game.phaseId}|${game.myAcked}|${game.myNightTarget ?? ""}|${game.mySkippedToVote}|${String(game.myDayVote)}|${String(game.myFinalVote)}`,
+    (next, prev) => {
+      if (next.split("|")[0] === prev.split("|")[0]) juice.lock({ gameId: "mafia" });
+    },
+  );
+
+  const deadKey = game.players
+    .filter((p) => !p.alive)
+    .map((p) => p.id)
+    .sort()
+    .join(",");
+  const deadRef = useRef(deadKey);
+  useEdge(
+    `${game.phaseId}:${game.stage}`,
+    () => {
+      const prevDead = new Set(deadRef.current ? deadRef.current.split(",") : []);
+      deadRef.current = deadKey;
+      const newlyDead = game.players.filter((p) => !p.alive && !prevDead.has(p.id));
+      const banner = bannerRef.current;
+      switch (game.stage) {
+        case "night":
+          juice.suspense({ tone: "night", gameId: "mafia" });
+          return;
+        case "dawn":
+          if (newlyDead.some((p) => p.eliminatedBy === "mafia")) {
+            juice.reveal({ tone: "danger", shake: banner, pop: banner, gameId: "mafia" });
+          } else if (game.timeline.at(-1)?.tone === "saved") {
+            juice.correct({ tone: "cold", pop: banner, intensity: 0.6, gameId: "mafia" });
+          } else {
+            juice.flip({ pop: banner, gameId: "mafia" });
+          }
+          return;
+        case "day":
+          juice.flip({ pop: banner, gameId: "mafia" });
+          return;
+        case "vote":
+          juice.suspense({ tone: "spotlight", gameId: "mafia" });
+          return;
+        case "defense":
+          juice.drumroll({ gameId: "mafia" });
+          triggerVibrate(HAPTICS.soft);
+          return;
+        case "final-vote":
+          juice.suspense({ tone: "danger", gameId: "mafia" });
+          return;
+        case "verdict":
+          if (newlyDead.some((p) => p.eliminatedBy === "vote")) {
+            soundManager.play("vote_lock", { intensity: 1.25, gameId: "mafia" });
+            soundManager.play("explosion", { intensity: 0.45, gameId: "mafia" });
+            triggerScreenFlash({ color: "#E11D48", opacity: 0.3, durationMs: 300 });
+            triggerVibrate(HAPTICS.heavy);
+            if (banner)
+              juice.reveal({ shake: banner, pop: banner, intensity: 0.5, gameId: "mafia" });
+          } else {
+            soundManager.play("wind_lift", { gameId: "mafia" });
+            juice.flip({ pop: banner, gameId: "mafia" });
+          }
+          return;
+        case "result": {
+          const victory = victoryRef.current;
+          if (game.winner === "jester") {
+            juice.morph({ pop: victory, gameId: "mafia" });
+            triggerParticles({ kind: "confetti", colors: ["#A78BFA", "#F472B6", "#FDE68A"] });
+            return;
+          }
+          const role = game.myRole;
+          const won = !role
+            ? game.winner === "citizens"
+            : game.winner === "mafia"
+              ? role === "mafia"
+              : role !== "mafia" && role !== "jester";
+          if (won) juice.celebrate({ pop: victory, gameId: "mafia" });
+          else juice.doom({ pop: victory, gameId: "mafia" });
+          return;
+        }
+      }
+    },
+    () => {
+      deadRef.current = deadKey;
+      // Same card-flip for every role (nobody can tell roles apart by sound).
+      if (game.stage === "role-reveal") juice.flip({ pop: roleCardRef.current, gameId: "mafia" });
+    },
+  );
+
   const fellowMafiaNames = game.fellowMafiaIds
     .filter((id) => id !== meId)
     .map((id) => game.players.find((p) => p.id === id)?.nickname ?? "동료");
+  const showFullRole = !roleHidden && (game.stage === "role-reveal" || roleExpanded);
 
   return (
     <section
       className={`${styles.stage} ${isNightTheme ? styles.nightTheme : styles.dayTheme}`}
       aria-label="자동 사회자 마피아 게임 화면"
     >
+      <JuiceAmbient tone={ambientTone} />
       {/* Top Narrator & Countdown Banner */}
-      <header className={styles.banner}>
+      <header ref={bannerRef} className={styles.banner}>
         <div className={styles.bannerTop}>
           <span className={styles.phaseBadge}>
-            {isNightTheme ? <Moon size={14} /> : <Sun size={14} />}
+            {isNightTheme ? (
+              <Moon size={13} aria-hidden="true" />
+            ) : (
+              <Sun size={13} aria-hidden="true" />
+            )}
             {stageLabel[game.stage]}
           </span>
           <span className={styles.aliveBadge}>
-            생존 {game.aliveCount} / {game.players.length}명
+            생존 {game.aliveCount}/{game.players.length}
           </span>
           {!isFinished && (game.endsAt !== null || game.paused) && (
             <span className={styles.timerBadge} data-urgent={!game.paused && seconds <= 5}>
-              <Clock3 size={14} />
+              <Clock3 size={13} aria-hidden="true" />
               {game.paused ? "일시정지" : `${seconds}초`}
             </span>
           )}
@@ -126,7 +263,11 @@ export function MafiaGameStage({
               disabled={busy}
               onClick={() => hostControl(game.paused ? "resume" : "pause")}
             >
-              {game.paused ? <Play size={14} /> : <Pause size={14} />}
+              {game.paused ? (
+                <Play size={14} aria-hidden="true" />
+              ) : (
+                <Pause size={14} aria-hidden="true" />
+              )}
               {game.paused ? "타이머 재개" : "일시정지"}
             </button>
             <button
@@ -135,38 +276,110 @@ export function MafiaGameStage({
               disabled={busy}
               onClick={() => hostControl("next")}
             >
-              <FastForward size={14} />
+              <FastForward size={14} aria-hidden="true" />
               다음 단계로
             </button>
           </div>
         )}
       </header>
 
-      {/* Private Secret Role Card (Tap-to-hide for offline privacy) */}
+      {/* Private Secret Role Card (Compact pill bar during active phases; expands on tap) */}
       {myRoleMeta && (
-        <div className={styles.roleCard} data-tone={roleHidden ? "hidden" : myRoleMeta.tone}>
-          <div className={styles.roleTop}>
-            <span className={styles.roleLabel}>
-              내 비밀 역할 {!game.myAlive && "· 탈락 (관전 중)"}
-            </span>
-            <button
-              type="button"
-              className={styles.privacyBtn}
-              onClick={() => setRoleHidden((v) => !v)}
-            >
-              {roleHidden ? <Eye size={14} /> : <EyeOff size={14} />}
-              {roleHidden ? "역할 보기" : "화면 가리기"}
-            </button>
-          </div>
+        <div
+          ref={roleCardRef}
+          className={styles.roleCard}
+          data-tone={roleHidden ? "hidden" : myRoleMeta.tone}
+          data-compact={!showFullRole ? "true" : undefined}
+        >
           {roleHidden ? (
-            <p className={styles.roleHiddenHint}>
-              옆 사람이 보지 못하게 역할이 가려져 있어요. 다시 보려면 ‘역할 보기’를 누르세요.
-            </p>
+            <div className={styles.roleCompactRow}>
+              <span className={styles.roleCompactInfo}>
+                <GameStageIcon name="lock" size={15} />
+                <strong>내 비밀 역할 가려짐</strong>
+              </span>
+              <button
+                type="button"
+                className={styles.privacyBtn}
+                onClick={() => setRoleHidden(false)}
+              >
+                <Eye size={14} aria-hidden="true" />
+                역할 보기
+              </button>
+            </div>
+          ) : !showFullRole ? (
+            <>
+              <div className={styles.roleCompactRow}>
+                <span className={styles.roleCompactInfo}>
+                  <span className={styles.roleIconSmall} aria-hidden="true">
+                    <MafiaRoleIcon role={game.myRole} size={16} />
+                  </span>
+                  <strong>
+                    {myRoleMeta.name}
+                    {!game.myAlive && " (탈락)"}
+                  </strong>
+                  {game.myRole === "mafia" && fellowMafiaNames.length > 0 && (
+                    <small className={styles.roleInlineNote}>
+                      동료 {fellowMafiaNames.join(", ")}
+                    </small>
+                  )}
+                </span>
+                <div className={styles.roleActions}>
+                  <button
+                    type="button"
+                    className={styles.privacyBtn}
+                    onClick={() => setRoleExpanded(true)}
+                  >
+                    자세히
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.privacyBtn}
+                    onClick={() => setRoleHidden(true)}
+                  >
+                    <EyeOff size={14} aria-hidden="true" />
+                    화면 가리기
+                  </button>
+                </div>
+              </div>
+              {game.myRole === "police" && game.policeLogs.length > 0 && (
+                <div className={styles.policeCompact}>
+                  {game.policeLogs.map((log) => (
+                    <span key={`${log.day}-${log.targetId}`} data-mafia={log.isMafia}>
+                      {log.targetNickname}: {log.isMafia ? "마피아!" : "시민 팀"}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
           ) : (
             <>
+              <div className={styles.roleTop}>
+                <span className={styles.roleLabel}>
+                  내 비밀 역할 {!game.myAlive && "· 탈락 (관전 중)"}
+                </span>
+                <div className={styles.roleActions}>
+                  {game.stage !== "role-reveal" && (
+                    <button
+                      type="button"
+                      className={styles.privacyBtn}
+                      onClick={() => setRoleExpanded(false)}
+                    >
+                      접기
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.privacyBtn}
+                    onClick={() => setRoleHidden(true)}
+                  >
+                    <EyeOff size={14} aria-hidden="true" />
+                    화면 가리기
+                  </button>
+                </div>
+              </div>
               <div className={styles.roleIdentity}>
-                <span className={styles.roleEmoji} aria-hidden="true">
-                  {myRoleMeta.emoji}
+                <span className={styles.roleIconBox} aria-hidden="true">
+                  <MafiaRoleIcon role={game.myRole} size={24} />
                 </span>
                 <div>
                   <strong>{myRoleMeta.name}</strong>
@@ -176,12 +389,15 @@ export function MafiaGameStage({
               <p className={styles.roleMission}>{myRoleMeta.mission}</p>
               {game.myRole === "mafia" && fellowMafiaNames.length > 0 && (
                 <p className={styles.teamNote}>
-                  🕶️ 동료 마피아: <strong>{fellowMafiaNames.join(", ")}</strong>
+                  <GameStageIcon name="users" size={14} /> 동료 마피아:{" "}
+                  <strong>{fellowMafiaNames.join(", ")}</strong>
                 </p>
               )}
               {game.myRole === "police" && game.policeLogs.length > 0 && (
                 <div className={styles.policeLogs}>
-                  <strong>🕵️ 내 조사 기록</strong>
+                  <strong>
+                    <GameStageIcon name="search" size={14} /> 내 조사 기록
+                  </strong>
                   <ul>
                     {game.policeLogs.map((log) => (
                       <li key={`${log.day}-${log.targetId}`} data-mafia={log.isMafia}>
@@ -205,15 +421,17 @@ export function MafiaGameStage({
             역할 확인 완료: <strong>{game.ackedCount}</strong> / {game.expectedAckCount}명
           </p>
           {myRoleMeta && game.myAlive && (
-            <button
-              type="button"
-              className={styles.primaryAction}
-              disabled={busy || game.myAcked}
-              onClick={() => playerAct({ action: "mafia-ack" })}
-            >
-              <Check size={17} />
-              {game.myAcked ? "확인 완료 · 다른 사람 기다리는 중" : "내 역할 확인 완료"}
-            </button>
+            <div className={styles.stickyDock}>
+              <button
+                type="button"
+                className={styles.primaryAction}
+                disabled={busy || game.myAcked}
+                onClick={() => playerAct({ action: "mafia-ack" })}
+              >
+                <Check size={17} aria-hidden="true" />
+                {game.myAcked ? "확인 완료 · 다른 사람 기다리는 중" : "내 역할 확인 완료"}
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -279,15 +497,17 @@ export function MafiaGameStage({
           ) : (
             <>
               <p className={styles.prompt}>{myRoleMeta.nightPrompt}</p>
-              <button
-                type="button"
-                className={styles.primaryAction}
-                disabled={busy || game.myAcked}
-                onClick={() => playerAct({ action: "mafia-ack" })}
-              >
-                <Shield size={17} />
-                {game.myAcked ? "밤 확인 완료 · 아침을 기다려요" : "밤 확인 완료 (주변 살피기)"}
-              </button>
+              <div className={styles.stickyDock}>
+                <button
+                  type="button"
+                  className={styles.primaryAction}
+                  disabled={busy || game.myAcked}
+                  onClick={() => playerAct({ action: "mafia-ack" })}
+                >
+                  <Shield size={17} aria-hidden="true" />
+                  {game.myAcked ? "밤 확인 완료 · 아침을 기다려요" : "밤 확인 완료 (주변 살피기)"}
+                </button>
+              </div>
             </>
           )}
         </div>
@@ -300,17 +520,19 @@ export function MafiaGameStage({
             투표로 넘어가요.
           </p>
           {myRoleMeta && game.myAlive && (
-            <button
-              type="button"
-              className={styles.primaryAction}
-              disabled={busy || game.mySkippedToVote}
-              onClick={() => playerAct({ action: "mafia-skip-day" })}
-            >
-              <Vote size={17} />
-              {game.mySkippedToVote
-                ? `투표 동의 완료 (${game.skipVoteCount}/${game.skipVoteNeeded}명)`
-                : `바로 투표하기 (${game.skipVoteCount}/${game.skipVoteNeeded}명)`}
-            </button>
+            <div className={styles.stickyDock}>
+              <button
+                type="button"
+                className={styles.primaryAction}
+                disabled={busy || game.mySkippedToVote}
+                onClick={() => playerAct({ action: "mafia-skip-day" })}
+              >
+                <Vote size={17} aria-hidden="true" />
+                {game.mySkippedToVote
+                  ? `투표 동의 완료 (${game.skipVoteCount}/${game.skipVoteNeeded}명)`
+                  : `바로 투표하기 (${game.skipVoteCount}/${game.skipVoteNeeded}명)`}
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -341,14 +563,16 @@ export function MafiaGameStage({
                     );
                   })}
               </div>
-              <button
-                type="button"
-                className={`${styles.abstainBtn} ${game.myDayVote === null ? styles.targetSelected : ""}`}
-                disabled={busy}
-                onClick={() => playerAct({ action: "mafia-vote", targetId: null })}
-              >
-                {game.myDayVote === null ? "기권 선택됨" : "이번 낮 기권하기"}
-              </button>
+              <div className={styles.stickyDock}>
+                <button
+                  type="button"
+                  className={`${styles.abstainBtn} ${game.myDayVote === null ? styles.targetSelected : ""}`}
+                  disabled={busy}
+                  onClick={() => playerAct({ action: "mafia-vote", targetId: null })}
+                >
+                  {game.myDayVote === null ? "기권 선택됨" : "이번 낮 기권하기"}
+                </button>
+              </div>
             </>
           ) : (
             <p className={styles.waitNote}>생존자들이 용의자를 투표하고 있어요.</p>
@@ -359,7 +583,9 @@ export function MafiaGameStage({
       {game.stage === "defense" && accused && (
         <div className={styles.actionBox}>
           <div className={styles.accusedBanner}>
-            <strong>🎤 피고인: {accused.nickname}</strong>
+            <strong>
+              <GameStageIcon name="mic" size={16} /> 피고인: {accused.nickname}
+            </strong>
             <span>지목 {game.accusedVotes}표</span>
           </div>
           <p className={styles.prompt}>
@@ -368,14 +594,16 @@ export function MafiaGameStage({
               : `${accused.nickname}님의 최후 변론을 듣고 곧 최종 처형 찬반 투표를 진행해요.`}
           </p>
           {accused.id === meId && (
-            <button
-              type="button"
-              className={styles.primaryAction}
-              disabled={busy}
-              onClick={() => playerAct({ action: "mafia-defense-done" })}
-            >
-              변론 마치고 바로 찬반 투표
-            </button>
+            <div className={styles.stickyDock}>
+              <button
+                type="button"
+                className={styles.primaryAction}
+                disabled={busy}
+                onClick={() => playerAct({ action: "mafia-defense-done" })}
+              >
+                변론 마치고 바로 찬반 투표
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -383,31 +611,35 @@ export function MafiaGameStage({
       {game.stage === "final-vote" && accused && (
         <div className={styles.actionBox}>
           <div className={styles.accusedBanner}>
-            <strong>⚖️ {accused.nickname}님을 처형할까요?</strong>
+            <strong>
+              <GameStageIcon name="scale" size={16} /> {accused.nickname}님을 처형할까요?
+            </strong>
             <span>
               {game.finalVoteCount} / {game.finalExpectedCount}명 투표
             </span>
           </div>
           {myRoleMeta && game.myAlive && accused.id !== meId ? (
-            <div className={styles.finalVoteRow}>
-              <button
-                type="button"
-                className={`${styles.guiltyBtn} ${game.myFinalVote === true ? styles.votedActive : ""}`}
-                disabled={busy}
-                onClick={() => playerAct({ action: "mafia-final-vote", guilty: true })}
-              >
-                <ThumbsDown size={18} />
-                처형 찬성
-              </button>
-              <button
-                type="button"
-                className={`${styles.spareBtn} ${game.myFinalVote === false ? styles.votedActive : ""}`}
-                disabled={busy}
-                onClick={() => playerAct({ action: "mafia-final-vote", guilty: false })}
-              >
-                <ThumbsUp size={18} />
-                살리기 반대
-              </button>
+            <div className={styles.stickyDock}>
+              <div className={styles.finalVoteRow}>
+                <button
+                  type="button"
+                  className={`${styles.guiltyBtn} ${game.myFinalVote === true ? styles.votedActive : ""}`}
+                  disabled={busy}
+                  onClick={() => playerAct({ action: "mafia-final-vote", guilty: true })}
+                >
+                  <ThumbsDown size={18} aria-hidden="true" />
+                  처형 찬성
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.spareBtn} ${game.myFinalVote === false ? styles.votedActive : ""}`}
+                  disabled={busy}
+                  onClick={() => playerAct({ action: "mafia-final-vote", guilty: false })}
+                >
+                  <ThumbsUp size={18} aria-hidden="true" />
+                  살리기 반대
+                </button>
+              </div>
             </div>
           ) : (
             <p className={styles.waitNote}>
@@ -422,7 +654,11 @@ export function MafiaGameStage({
       {/* Result Banner + Full Cast Role Reveal + Timeline */}
       {isFinished && (
         <div className={styles.resultBox}>
-          <div className={styles.victoryCard} data-winner={game.winner ?? "aborted"}>
+          <div
+            ref={victoryRef}
+            className={styles.victoryCard}
+            data-winner={game.winner ?? "aborted"}
+          >
             <Trophy size={26} aria-hidden="true" />
             <div>
               <h3>{game.announcement}</h3>
@@ -437,7 +673,9 @@ export function MafiaGameStage({
                 const meta = p.role ? MAFIA_ROLE_META[p.role] : null;
                 return (
                   <li key={p.id} className={styles.castItem} data-alive={p.alive}>
-                    <span className={styles.castEmoji}>{meta?.emoji ?? "🎭"}</span>
+                    <span className={styles.castIcon} aria-hidden="true">
+                      <MafiaRoleIcon role={p.role} size={18} />
+                    </span>
                     <div>
                       <strong>
                         {p.nickname}
@@ -472,10 +710,15 @@ export function MafiaGameStage({
         </div>
       )}
 
-      {/* Live Roster Status Strip */}
+      {/* Live Roster Status Strip (collapsible so active controls stay above the fold on mobile) */}
       {!isFinished && (
-        <div className={styles.rosterStrip}>
-          <h4>참가자 생존 현황</h4>
+        <details className={styles.rosterStrip}>
+          <summary className={styles.rosterSummary}>
+            <span>
+              참가자 생존 현황 ({game.aliveCount}/{game.players.length}명)
+            </span>
+            <ChevronDown size={15} aria-hidden="true" />
+          </summary>
           <ul className={styles.rosterList}>
             {game.players.map((p) => {
               const meta = p.role ? MAFIA_ROLE_META[p.role] : null;
@@ -489,17 +732,17 @@ export function MafiaGameStage({
                   <small>
                     {p.alive
                       ? meta && p.id !== meId
-                        ? `${meta.emoji} ${meta.name}`
+                        ? meta.name
                         : "생존"
                       : meta
-                        ? `${meta.emoji} ${meta.name} · 탈락`
+                        ? `${meta.name} · 탈락`
                         : "탈락"}
                   </small>
                 </li>
               );
             })}
           </ul>
-        </div>
+        </details>
       )}
     </section>
   );

@@ -66,6 +66,77 @@ test("mafiaRolePlan, catalog and tutorial register balanced party roles", () => 
   assert.equal(getGameTutorial("mafia").title, "자동 사회자 마피아");
 });
 
+test("five-player tutorial ballots resolve through nomination, defense and final voting", () => {
+  const players = ["가람", "나래", "다온", "보라", "지우"].map((nickname) => ({
+    id: randomUUID(),
+    nickname,
+  }));
+  const garam = players[0]!.id;
+  const narae = players[1]!.id;
+  const daon = players[2]!.id;
+  const voting = newMafia(DEFAULT_MAFIA_SETTINGS);
+  let now = 0;
+  startMafia(voting, players, now, () => 0.99);
+  for (const stage of ["role-reveal", "night", "dawn", "day"]) {
+    assert.equal(voting.stage, stage);
+    now = voting.endsAt!;
+    tickMafia(voting, now);
+  }
+  assert.equal(voting.stage, "vote");
+
+  function nominate(targets: (string | null)[]) {
+    const state = structuredClone(voting);
+    targets.forEach((targetId, index) => {
+      actMafia(
+        state,
+        players[index]!.id,
+        { action: "mafia-vote", runId: state.runId!, phaseId: voting.phaseId, targetId },
+        now,
+      );
+    });
+    return state;
+  }
+  for (const targets of [
+    [narae, garam, garam, narae, null], // Two candidates tied at two votes each.
+    [narae, garam, garam, null, null], // One candidate tied with two abstentions.
+  ]) {
+    const state = nominate(targets);
+    assert.equal(state.stage, "verdict");
+    assert.equal(state.accusedId, null);
+    assert.ok(state.roster.every((player) => player.alive));
+    tickMafia(state, state.endsAt!);
+    assert.equal(state.stage, "night");
+  }
+
+  const trial = nominate([narae, garam, garam, daon, null]);
+  assert.equal(trial.stage, "defense");
+  assert.equal(trial.accusedId, garam);
+  assert.equal(trial.accusedVotes, 2);
+  actMafia(
+    trial,
+    garam,
+    { action: "mafia-defense-done", runId: trial.runId!, phaseId: trial.phaseId },
+    now,
+  );
+  assert.equal(trial.stage, "final-vote");
+  const finalBallot = {
+    action: "mafia-final-vote",
+    runId: trial.runId!,
+    phaseId: trial.phaseId,
+  } as const;
+  assert.throws(() => actMafia(trial, garam, { ...finalBallot, guilty: true }, now), /당사자/);
+  for (const lastVote of [false, true]) {
+    const state = structuredClone(trial);
+    [true, true, false, lastVote].forEach((guilty, index) => {
+      actMafia(state, players[index + 1]!.id, { ...finalBallot, guilty }, now);
+    });
+    const view = mafiaView(state, null, now);
+    assert.equal(view.finalGuiltyCount, lastVote ? 3 : 2);
+    assert.equal(view.finalSpareCount, lastVote ? 1 : 2);
+    assert.equal(view.players.find((player) => player.id === garam)?.alive, !lastVote);
+  }
+});
+
 test("mafiaView hides secret roles from non-playing hosts and other players while playing, and handles doctor save + jester solo win", () => {
   const players = [
     { id: "00000000-0000-4000-8000-000000000001", nickname: "아라" },

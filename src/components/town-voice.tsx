@@ -9,11 +9,14 @@ export function TownVoice({
   me,
   targets,
   read,
+  onLiveChange,
 }: {
   connected: boolean;
   me: string | null;
   targets: string[];
   read: () => TownSnapshot | null;
+  /** Notifies when the live mic session starts / ends (used to silence game SFX meanwhile). */
+  onLiveChange?: (live: boolean) => void;
 }) {
   const [enabled, setEnabled] = useState(false),
     [active, setActive] = useState(false),
@@ -21,6 +24,13 @@ export function TownVoice({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const epoch = useRef(0);
+  const liveListener = useRef(onLiveChange);
+  useEffect(() => {
+    liveListener.current = onLiveChange;
+  });
+  useEffect(() => {
+    liveListener.current?.(active);
+  }, [active]);
   const current = useRef<{
       room: import("livekit-client").Room;
       audio: AudioContext;

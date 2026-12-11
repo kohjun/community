@@ -30,11 +30,11 @@
 }
 
 .backLink:hover {
-  color: #0a84fe;
+  color: #075cac;
 }
 
 .heroCard {
-  background: linear-gradient(135deg, #0b1328 0%, #172554 55%, #1e1b4b 100%);
+  background: linear-gradient(135deg, #09192e 0%, #12335b 55%, #09549a 100%);
   color: #f8fafc;
   border-radius: 22px;
   padding: 20px 22px;
@@ -43,7 +43,7 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  border: 1px solid rgba(251, 191, 36, 0.25);
+  border: 1px solid rgba(116, 184, 255, 0.25);
   box-shadow: 0 18px 40px rgba(10, 16, 32, 0.22);
 }
 
@@ -59,7 +59,7 @@
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: #fbbf24;
+  color: #9bcfff;
   text-transform: uppercase;
 }
 
@@ -95,8 +95,8 @@
 
 .mainGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
-  gap: 18px;
+  grid-template-columns: minmax(340px, 460px) minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
 }
 
@@ -105,28 +105,211 @@
   border-radius: 22px;
   overflow: hidden;
   background: #0a1020;
-  border: 1px solid rgba(251, 191, 36, 0.28);
+  border: 1px solid rgba(116, 184, 255, 0.28);
   box-shadow: 0 20px 44px rgba(10, 16, 32, 0.28);
 }
 
 .canvasBox {
   position: relative;
   width: 100%;
-  height: min(68vh, 620px);
-  min-height: 440px;
+  display: flex;
+  flex-direction: column;
+}
+
+.boardShell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: #0b1020;
+}
+
+.boardCanvasWrap {
+  position: relative;
+  width: 100%;
+  height: min(76vh, 720px);
+  min-height: 540px;
+  overflow: hidden;
+}
+
+.boardCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.slotBay {
+  display: grid;
+  gap: 2px;
+  background: linear-gradient(90deg, #0a84fe 0%, #9bcfff 50%, #0a84fe 100%);
+  padding-top: 2px;
+  border-top: 1px solid rgba(10, 132, 254, 0.75);
+}
+
+.slotCell {
+  position: relative;
+  min-height: 84px;
+  padding: 10px 8px 11px;
+  background: #0e162b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  text-align: center;
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.slotCell[data-tone="winner"][data-lit="true"] {
+  background: linear-gradient(180deg, rgba(10, 132, 254, 0.34) 0%, #122c49 100%);
+  box-shadow: inset 0 0 24px rgba(116, 184, 255, 0.42);
+}
+
+.slotCell[data-tone="penalty"][data-lit="true"] {
+  background: linear-gradient(180deg, rgba(12, 82, 157, 0.38) 0%, #0b213b 100%);
+  box-shadow: inset 0 0 26px rgba(103, 172, 241, 0.5);
+}
+
+.slotCell[data-tone="safe"][data-lit="true"] {
+  background: linear-gradient(180deg, rgba(10, 132, 254, 0.28) 0%, #0e172c 100%);
+  box-shadow: inset 0 0 18px rgba(108, 180, 247, 0.35);
+}
+
+.slotTitle {
+  font-size: 13.5px;
+  font-weight: 850;
+  line-height: 1.25;
+  color: #f8fafc;
+  letter-spacing: -0.02em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: keep-all;
+}
+
+.slotCell[data-tone="winner"] .slotTitle {
+  color: #daefff;
+}
+
+.slotCell[data-tone="penalty"] .slotTitle {
+  color: #a9d4ff;
+}
+
+.slotCell[data-tone="safe"] .slotTitle {
+  color: #a2cded;
+}
+
+.slotSub {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: #cbd5e1;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: keep-all;
+}
+
+.slotChips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.slotMarbleChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 750;
+  max-width: 120px;
+}
+
+.slotMarbleChip > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.climaxPopup {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 8;
+  width: min(90%, 340px);
+  padding: 13px 16px;
+  border-radius: 16px;
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 16px 36px rgba(3, 7, 18, 0.65);
+  animation: popBanner 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.climaxPopupWin {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(12, 84, 157, 0.92) 100%);
+  border: 1.5px solid #9bcfff;
+  color: #fff;
+}
+
+.climaxPopupPenalty {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(19, 62, 106, 0.92) 100%);
+  border: 1.5px solid #79b5ef;
+  color: #fff;
+}
+
+.climaxBadge {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #daefff;
+}
+
+.climaxPopup strong {
+  font-size: 16px;
+  font-weight: 850;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.climaxPopup span:last-child {
+  font-size: 12px;
+  color: #e2e8f0;
+}
+
+@keyframes popBanner {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
 }
 
 .hudTop {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  pointer-events: none;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: linear-gradient(180deg, #0f172a 0%, #0b1020 100%);
+  border-bottom: 1px solid rgba(116, 184, 255, 0.22);
 }
 
 .hudGroup {
@@ -134,7 +317,6 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  pointer-events: auto;
 }
 
 .hudBadge {
@@ -151,10 +333,10 @@
   backdrop-filter: blur(8px);
 }
 
-.hudBadgeGold {
-  background: rgba(245, 158, 11, 0.22);
-  border-color: rgba(251, 191, 36, 0.65);
-  color: #fde68a;
+.hudBadgeAccent {
+  background: rgba(10, 132, 254, 0.22);
+  border-color: rgba(116, 184, 255, 0.65);
+  color: #daefff;
 }
 
 .iconBtn {
@@ -172,18 +354,35 @@
   font-weight: 700;
   cursor: pointer;
   backdrop-filter: blur(8px);
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .iconBtn:hover {
   background: rgba(30, 41, 59, 0.94);
-  border-color: rgba(251, 191, 36, 0.55);
+  border-color: rgba(116, 184, 255, 0.55);
 }
 
 .iconBtn[aria-pressed="true"] {
-  background: #f59e0b;
-  color: #0f172a;
-  border-color: #fde68a;
+  background: #0a84fe;
+  color: #ffffff;
+  border-color: #9bcfff;
+}
+
+.iconBtnAccent {
+  background: #0a84fe;
+  border-color: #7cc0ff;
+  color: #ffffff;
+}
+
+.iconBtnAccent:hover {
+  background: #0774e2;
+  border-color: #bae0ff;
+}
+
+.stickyStartWrap {
+  display: grid;
 }
 
 .slowMoBanner {
@@ -194,12 +393,12 @@
   z-index: 6;
   padding: 6px 14px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #e11d48, #f59e0b);
+  background: linear-gradient(90deg, #16487e, #0563bb);
   color: #fff;
   font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.04em;
-  box-shadow: 0 8px 24px rgba(225, 29, 72, 0.45);
+  box-shadow: 0 8px 24px rgba(12, 82, 157, 0.45);
   animation: pulseBadge 0.8s ease-in-out infinite alternate;
   pointer-events: none;
   white-space: nowrap;
@@ -216,10 +415,10 @@
 
 .commentaryBar {
   position: absolute;
-  bottom: 54px;
+  bottom: 102px;
   left: 12px;
   right: 12px;
-  z-index: 5;
+  z-index: 6;
   display: flex;
   justify-content: center;
   pointer-events: none;
@@ -230,7 +429,7 @@
   padding: 7px 14px;
   border-radius: 999px;
   background: rgba(11, 18, 34, 0.86);
-  border: 1px solid rgba(56, 189, 248, 0.4);
+  border: 1px solid rgba(108, 180, 247, 0.4);
   color: #e0f2fe;
   font-size: 12.5px;
   font-weight: 700;
@@ -310,7 +509,7 @@
 
 .presetChip:hover {
   border-color: #0a84fe;
-  color: #0a84fe;
+  color: #075cac;
   background: #eff6ff;
 }
 
@@ -407,9 +606,9 @@
 }
 
 .courseBtn[aria-pressed="true"] {
-  border-color: #f59e0b;
-  background: #fffbeb;
-  box-shadow: 0 0 0 1px #f59e0b;
+  border-color: #0a84fe;
+  background: #edf6ff;
+  box-shadow: 0 0 0 1px #0a84fe;
 }
 
 .courseBtn strong {
@@ -431,12 +630,12 @@
   padding: 12px 18px;
   border-radius: 14px;
   border: 0;
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  color: #0f172a;
+  background: linear-gradient(135deg, #0769c7 0%, #064f9b 100%);
+  color: #fff;
   font-size: 15px;
   font-weight: 850;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.28);
+  box-shadow: 0 10px 24px rgba(10, 132, 254, 0.28);
 }
 
 .primaryAction:disabled {
@@ -463,7 +662,7 @@
 
 .secondaryAction:hover {
   border-color: #0a84fe;
-  color: #0a84fe;
+  color: #075cac;
 }
 
 .actionRow {
@@ -492,8 +691,8 @@
 }
 
 .standingRowPicked {
-  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
-  border-color: #f59e0b;
+  background: linear-gradient(135deg, #edf6ff 0%, #d6eaff 100%);
+  border-color: #0a84fe;
 }
 
 .standingRowMe {
@@ -521,8 +720,8 @@
 }
 
 .rankBadgeTop {
-  background: #f59e0b;
-  color: #0f172a;
+  background: #075cac;
+  color: #fff;
 }
 
 .standingLabel {
@@ -545,18 +744,18 @@
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 999px;
-  background: #d97706;
+  background: #075cac;
   color: #fff;
 }
 
 .resultSpotlight {
-  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #78350f 100%);
+  background: linear-gradient(135deg, #0c1b30 0%, #12355d 55%, #12578e 100%);
   color: #f8fafc;
   border-radius: 20px;
   padding: 20px;
   display: grid;
   gap: 12px;
-  border: 1px solid rgba(251, 191, 36, 0.5);
+  border: 1px solid rgba(116, 184, 255, 0.5);
 }
 
 .resultSpotlight h3 {
@@ -569,7 +768,7 @@
 .resultSpotlight p {
   margin: 0;
   font-size: 13px;
-  color: #fde68a;
+  color: #daefff;
 }
 
 .pickedChips {
@@ -585,7 +784,7 @@
   padding: 8px 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(251, 191, 36, 0.7);
+  border: 1px solid rgba(116, 184, 255, 0.7);
   color: #fff;
   font-size: 15px;
   font-weight: 850;
@@ -600,7 +799,7 @@
 
 .errorNote {
   font-size: 12.5px;
-  color: #be123c;
+  color: #174c86;
   font-weight: 700;
   margin: 0;
 }
@@ -613,8 +812,8 @@
   flex-wrap: wrap;
   padding: 14px 16px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #fffbeb 0%, #eff6ff 100%);
-  border: 1px solid #fcd34d;
+  background: linear-gradient(135deg, #edf6ff 0%, #eff6ff 100%);
+  border: 1px solid #95c7fa;
   margin-bottom: 16px;
 }
 
@@ -632,16 +831,172 @@
 @media (max-width: 900px) {
   .mainGrid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
-  .canvasBox {
-    height: min(58vh, 520px);
-    min-height: 390px;
+  .boardCanvasWrap {
+    height: clamp(320px, calc(100dvh - 210px), 560px);
+    min-height: 300px;
+  }
+}
+
+@media (max-width: 720px) {
+  .wrap {
+    gap: 10px;
+  }
+  .standaloneScreen {
+    padding: 4px 4px 20px;
+    gap: 9px;
+  }
+  .standaloneScreen .topBar {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .standaloneScreen .backLink {
+    font-size: 12px;
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .standaloneScreen .topBar .secondaryAction {
+    padding: 6px 10px;
+    min-height: 34px;
+    font-size: 11.5px;
+    white-space: nowrap;
+    flex: none;
+  }
+  .standaloneScreen[data-run-state="running"] {
+    padding: 4px 2px 12px;
+    gap: 8px;
+  }
+  .standaloneScreen[data-run-state="running"] .topBar,
+  .standaloneScreen[data-run-state="running"] .heroCard {
+    display: none;
+  }
+  .heroCard {
+    padding: 10px 14px;
+    border-radius: 14px;
+    gap: 6px;
+  }
+  .heroCopy h1 {
+    font-size: 20px;
+  }
+  .heroCopy p,
+  .heroPills {
+    display: none;
+  }
+  .mainGrid[data-idle="true"] .panelCard {
+    order: -1;
+  }
+  .stageCard {
+    border-radius: 16px;
+  }
+  .hudTop {
+    padding: 7px 9px;
+    gap: 6px;
+  }
+  .hudGroup {
+    gap: 4px;
+  }
+  .hudBadge {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .iconBtn {
+    min-height: 34px;
+    padding: 4px 9px;
+    font-size: 11.5px;
+  }
+  .desktopAudioBtn {
+    display: none;
+  }
+  .boardCanvasWrap {
+    height: clamp(290px, calc(100dvh - 196px), 500px);
+    min-height: 280px;
+  }
+  .slotCell {
+    min-height: 58px;
+    padding: 6px 5px 7px;
+    gap: 3px;
+  }
+  .slotTitle {
+    font-size: 11.5px;
+  }
+  .slotSub {
+    font-size: 10.5px;
+  }
+  .slotMarbleChip {
+    padding: 2px 6px;
+    font-size: 10.5px;
+    max-width: 94px;
+  }
+  .commentaryBar {
+    bottom: 68px;
+    left: 8px;
+    right: 8px;
+  }
+  .commentaryPill {
+    font-size: 11.5px;
+    padding: 5px 11px;
+  }
+  .panelCard {
+    padding: 14px;
+    gap: 11px;
+    border-radius: 16px;
+  }
+  .textarea {
+    min-height: 68px;
+  }
+  .entryChips {
+    max-height: 76px;
+  }
+  .standingsList {
+    max-height: 230px;
+  }
+  .resultSpotlight {
+    padding: 14px 15px;
+    gap: 8px;
+    border-radius: 16px;
+  }
+  .pickedHeroChip {
+    padding: 6px 11px;
+    font-size: 13.5px;
+  }
+  .actionRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .actionRow .primaryAction {
+    grid-column: 1 / -1;
+  }
+  .stickyStartWrap {
+    position: sticky;
+    bottom: calc(var(--mobile-nav-height, 0px) + var(--mobile-safe-bottom, 0px) + 8px);
+    z-index: 8;
+    padding: 6px;
+    margin: 0 -6px;
+    border-radius: 16px;
+    background: rgb(255 255 255 / 95%);
+    box-shadow: 0 8px 24px rgb(15 23 42 / 14%);
+    backdrop-filter: blur(8px);
+  }
+  .primaryAction {
+    width: 100%;
   }
 }
 
 @media (max-width: 560px) {
-  .selectRow,
   .courseGrid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .courseBtn {
+    padding: 8px 7px;
+  }
+  .courseBtn strong {
+    font-size: 11.5px;
+  }
+  .courseBtn span {
+    font-size: 10px;
   }
 }

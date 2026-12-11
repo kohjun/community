@@ -291,6 +291,7 @@ export const GameCanvas = forwardRef<
         ref={canvas}
         className={styles.canvas}
         data-editable={editable && ready}
+        data-watch={!editable ? "true" : undefined}
         aria-label={editable ? "손가락 또는 마우스로 그리는 그림판" : "실시간 그림"}
         width={800}
         height={600}
@@ -325,7 +326,12 @@ export const GameCanvas = forwardRef<
         }}
       />
       <div className={styles.connection} data-ready={ready} role="status">
-        {ready ? <Wifi size={13} /> : <LoaderCircle size={13} />} {message}
+        {ready ? (
+          <Wifi size={13} aria-hidden="true" />
+        ) : (
+          <LoaderCircle size={13} aria-hidden="true" />
+        )}{" "}
+        {message}
       </div>
     </div>
   );

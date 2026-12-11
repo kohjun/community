@@ -1,21 +1,32 @@
 import { GAME_CATALOG } from "./game-catalog";
-import { CLOCKTOWER_WIN_RULE_META, clocktowerOutcomeHeadline } from "./clocktower-game";
+import {
+  CLOCKTOWER_COURSE_META,
+  clocktowerOutcomeHeadline,
+  type ClocktowerRankingRow,
+  type ClocktowerSettings,
+} from "./clocktower-game";
 import { MAFIA_ROLE_META } from "./mafia-game";
 import type { GameRoomView } from "./game-room";
 
-export interface GameShareTheme {
-  bgStart: string;
-  bgMid: string;
-  bgEnd: string;
-  accent: string;
-  badge: string;
-  emoji: string;
-}
+// Only public end-of-game numbers and reveals belong on the exported image.
+export type GameRecord =
+  | { kind: "clocktower"; times: number[]; picked: boolean[]; finish: string }
+  | { kind: "snap-pang"; rounds: number; peaks: number[] }
+  | { kind: "mafia"; day: number; alive: number }
+  | { kind: "auction"; sold: number; unsold: number }
+  | { kind: "toast"; matches: number; questions: number }
+  | { kind: "temperature"; answer: number | null; guesses: number[]; turns: number }
+  | { kind: "mbti-intro"; types: string[] }
+  | { kind: "liar"; common: string; guess: string; liar: string }
+  | { kind: "drawing"; pictures: number; stories: number; scored: boolean }
+  | { kind: "clue"; total: number; submissions: number; nearest: number | null }
+  | { kind: "lobby"; round: number };
 
 export interface GameShareStanding {
   rank: number;
   nickname: string;
   metric: string;
+  profit?: string;
   isViewer?: boolean;
 }
 
@@ -23,7 +34,7 @@ export interface GameShareSummary {
   gameId: string;
   gameName: string;
   roomTitle: string;
-  theme: GameShareTheme;
+  record: GameRecord;
   headline: string;
   subline: string;
   podium: GameShareStanding[];
@@ -33,109 +44,9 @@ export interface GameShareSummary {
     metric: string;
   } | null;
   playerCount: number;
-  funTag: string;
   shareUrl: string;
   guestReturnPath: string;
 }
-
-const THEMES: Record<string, GameShareTheme> = {
-  clocktower: {
-    bgStart: "#0B1328",
-    bgMid: "#92400E",
-    bgEnd: "#1E1B4B",
-    accent: "#FBBF24",
-    badge: "3D CLOCKTOWER DROP",
-    emoji: "⚙️",
-  },
-  "snap-pang": {
-    bgStart: "#0B1120",
-    bgMid: "#1D4ED8",
-    bgEnd: "#7C3AED",
-    accent: "#38BDF8",
-    badge: "3D CAMERA PARTY",
-    emoji: "📸",
-  },
-  mafia: {
-    bgStart: "#0F0A14",
-    bgMid: "#881337",
-    bgEnd: "#1E1B4B",
-    accent: "#FDA4AF",
-    badge: "AUTO MAFIA",
-    emoji: "🌙",
-  },
-  auction: {
-    bgStart: "#181029",
-    bgMid: "#5B21B6",
-    bgEnd: "#B45309",
-    accent: "#FBBF24",
-    badge: "AUCTION PARTY",
-    emoji: "🔨",
-  },
-  toast: {
-    bgStart: "#1F1020",
-    bgMid: "#BE185D",
-    bgEnd: "#F97316",
-    accent: "#FDE047",
-    badge: "CHEERS QUIZ",
-    emoji: "🥂",
-  },
-  temperature: {
-    bgStart: "#0C192C",
-    bgMid: "#0284C7",
-    bgEnd: "#F43F5E",
-    accent: "#FB7185",
-    badge: "MIND TEMPERATURE",
-    emoji: "🌡️",
-  },
-  "mbti-intro": {
-    bgStart: "#0F172A",
-    bgMid: "#0F766E",
-    bgEnd: "#2563EB",
-    accent: "#34D399",
-    badge: "ICEBREAKING",
-    emoji: "🧩",
-  },
-  "word-liar": {
-    bgStart: "#111827",
-    bgMid: "#3730A3",
-    bgEnd: "#BE123C",
-    accent: "#FB7185",
-    badge: "LIAR GAME",
-    emoji: "🕵️",
-  },
-  mbti: {
-    bgStart: "#111827",
-    bgMid: "#4338CA",
-    bgEnd: "#0891B2",
-    accent: "#67E8F9",
-    badge: "MBTI LIAR",
-    emoji: "🎭",
-  },
-  drawing: {
-    bgStart: "#1E1B4B",
-    bgMid: "#7C3AED",
-    bgEnd: "#EC4899",
-    accent: "#F9A8D4",
-    badge: "DRAWING RELAY",
-    emoji: "🎨",
-  },
-  clue: {
-    bgStart: "#091A24",
-    bgMid: "#0E7490",
-    bgEnd: "#1D4ED8",
-    accent: "#5EEAD4",
-    badge: "CLUE DETECTIVE",
-    emoji: "📍",
-  },
-  lobby: {
-    bgStart: "#0F172A",
-    bgMid: "#1E40AF",
-    bgEnd: "#0284C7",
-    accent: "#38BDF8",
-    badge: "SLIPER PLAY",
-    emoji: "🎮",
-  },
-};
 
 export function resolveRoomGameId(room: GameRoomView): string {
   if (room.gameType) return room.gameType;
@@ -217,70 +128,96 @@ function findViewerHighlight(
   return null;
 }
 
-/**
- * Extracts a safe, PII-free shareable result summary for any Sliper web game.
- * Public share links always point to `/games?game=<id>`, never exposing private room UUIDs.
- */
+function leaders(rows: GameShareStanding[], title: string) {
+  const first = rows[0];
+  if (!first) return "참가 기록";
+  const count = rows.filter((row) => row.rank === first.rank).length;
+  return count > 1 ? `공동 1위 ${count}명` : `${title} · ${first.nickname}`;
+}
+
+export function clocktowerShareSummary(
+  rankings: ClocktowerRankingRow[],
+  settings: Pick<ClocktowerSettings, "winRule" | "courseStyle">,
+  origin: string,
+  roomTitle = "",
+  viewerId: string | null = null,
+): GameShareSummary {
+  const { winRule, courseStyle } = settings;
+  const outcome = clocktowerOutcomeHeadline(rankings, winRule);
+  const ordered = winRule === "last" || winRule === "bottom-n" ? [...rankings].reverse() : rankings;
+  const standings = ordered.map((row) => ({
+    rank: row.rank,
+    nickname: row.label,
+    metric: `${row.picked && winRule !== "ranking" ? "당첨 · " : ""}${(row.finishMs / 1000).toFixed(2)}초`,
+    isViewer: viewerId !== null && row.playerId === viewerId,
+  }));
+  const selected = ordered.filter((r) => r.picked && winRule !== "ranking");
+  const seconds = (ms: number) => (ms / 1000).toFixed(2);
+  const finish =
+    selected.length > 1
+      ? `${seconds(Math.min(...selected.map((r) => r.finishMs)))}–${seconds(Math.max(...selected.map((r) => r.finishMs)))}초`
+      : ordered[0]
+        ? `${seconds(ordered[0].finishMs)}초`
+        : "기록 없음";
+  const top = ordered.slice(0, 5);
+  return {
+    gameId: "clocktower",
+    gameName: "시계탑 드롭 3D",
+    roomTitle,
+    record: {
+      kind: "clocktower",
+      finish,
+      times: top.map((r) => r.finishMs),
+      picked: top.map((r) => r.picked && winRule !== "ranking"),
+    },
+    headline: outcome.headline,
+    subline: CLOCKTOWER_COURSE_META[courseStyle].label,
+    podium: standings.slice(0, 5),
+    myHighlight: findViewerHighlight(standings, null),
+    playerCount: rankings.length,
+    shareUrl: `${cleanOrigin(origin)}/games/clocktower`,
+    guestReturnPath: "/games/clocktower",
+  };
+}
+
+/** Public links point to a game, never a private room or run. */
 export function extractGameShareSummary(
   room: GameRoomView,
   origin = "https://sliper.kr",
 ): GameShareSummary {
   const gameId = resolveRoomGameId(room);
   const catalog = GAME_CATALOG.find((item) => item.id === gameId);
-  const gameName = catalog?.title ?? room.title;
-  const theme = THEMES[gameId] ?? THEMES.lobby!;
+  const gameName = catalog?.title ?? (gameId === "mbti" ? "MBTI 라이어" : room.title);
   const safeOrigin = cleanOrigin(origin);
   const shareUrl =
     gameId === "lobby"
       ? `${safeOrigin}/games`
       : `${safeOrigin}/games?game=${encodeURIComponent(gameId)}`;
   const guestReturnPath = `/games?game=${encodeURIComponent(gameId)}`;
+  const base = { gameId, gameName, roomTitle: room.title, shareUrl, guestReturnPath };
   const viewerId = room.viewer.id;
   const viewerNickname = room.viewer.nickname;
 
-  if (room.clocktower) {
-    const ct = room.clocktower;
-    const outcome = clocktowerOutcomeHeadline(ct.rankings, ct.settings.winRule);
-    const ordered =
-      ct.settings.winRule === "last" || ct.settings.winRule === "bottom-n"
-        ? [...ct.rankings].reverse()
-        : ct.rankings;
-    const standings: GameShareStanding[] = ordered.map((row) => ({
-      rank: row.rank,
-      nickname: row.label,
-      metric:
-        row.picked && ct.settings.winRule !== "ranking"
-          ? `🎯 당첨 · ${(row.finishMs / 1000).toFixed(2)}초`
-          : `${(row.finishMs / 1000).toFixed(2)}초`,
-      isViewer: viewerId !== null && row.playerId === viewerId,
-    }));
-    return {
-      gameId,
-      gameName,
-      roomTitle: room.title,
-      theme,
-      headline: outcome.headline,
-      subline: `${CLOCKTOWER_WIN_RULE_META[ct.settings.winRule].label} · ${outcome.subline}`,
-      podium: standings.slice(0, 5),
-      myHighlight: findViewerHighlight(standings, viewerNickname),
-      playerCount: ct.entries.length || room.players.length,
-      funTag: "톱니바퀴·시소·바가지 대역전 3D 추첨기",
-      shareUrl: `${safeOrigin}/games/clocktower`,
-      guestReturnPath: "/games/clocktower",
-    };
-  }
+  if (room.clocktower)
+    return clocktowerShareSummary(
+      room.clocktower.rankings,
+      room.clocktower.settings,
+      origin,
+      room.title,
+      viewerId,
+    );
 
   if (room.mafia) {
     const m = room.mafia;
     const winnerTeam = m.winner;
     const headline =
       winnerTeam === "citizens"
-        ? "🕵️ 시민 팀 승리! 마피아 검거 성공"
+        ? "시민 팀 승리"
         : winnerTeam === "mafia"
-          ? "🕶️ 마피아 팀 승리! 어둠의 완승"
+          ? "마피아 팀 승리"
           : winnerTeam === "jester"
-            ? `🃏 광대 단독 승리 · ${m.players.find((p) => p.id === m.jesterWinnerId)?.nickname ?? "광대"}`
-            : "자동 사회자 마피아 종료!";
+            ? `광대 단독 승리 · ${m.players.find((p) => p.id === m.jesterWinnerId)?.nickname ?? "광대"}`
+            : "게임 종료";
     const ranked = [...m.players].sort((a, b) => {
       const aWon =
         (winnerTeam === "jester" && a.id === m.jesterWinnerId) ||
@@ -296,44 +233,37 @@ export function extractGameShareSummary(
       rank: index + 1,
       nickname: p.nickname,
       metric: p.role
-        ? `${MAFIA_ROLE_META[p.role].emoji} ${MAFIA_ROLE_META[p.role].name}${p.alive ? " · 생존" : ""}`
+        ? `${MAFIA_ROLE_META[p.role].name}${p.alive ? " · 생존" : " · 탈락"}`
         : p.alive
           ? "생존"
           : "탈락",
       isViewer: viewerId !== null && p.id === viewerId,
     }));
     return {
-      gameId,
-      gameName,
-      roomTitle: room.title,
-      theme,
+      ...base,
+      record: { kind: "mafia", day: m.day, alive: m.players.filter((p) => p.alive).length },
       headline,
-      subline: `${m.day}일차 종료 · ${m.players.length}명 심리 추리전`,
+      subline: `${m.day}일차 종료`,
       podium: standings.slice(0, 5),
       myHighlight: findViewerHighlight(standings, viewerNickname),
       playerCount: m.players.length,
-      funTag: "사회자 없이 폰 하나로 즐기는 자동 마피아",
-      shareUrl,
-      guestReturnPath,
     };
   }
 
   if (room.snapPang) {
     const standings = rankByScore(room.snapPang.roster, viewerId, "점");
-    const top = standings[0];
     return {
-      gameId,
-      gameName,
-      roomTitle: room.title,
-      theme,
-      headline: top ? `오늘의 스냅 챔피언 · ${top.nickname}` : "스냅 팡 3D 한 판 완료!",
-      subline: `총 ${room.snapPang.totalRounds}라운드 · ${room.snapPang.roster.length}명 테이블 대결`,
+      ...base,
+      record: {
+        kind: "snap-pang",
+        rounds: room.snapPang.totalRounds,
+        peaks: room.snapPang.history.map((r) => Math.max(0, ...r.entries.map((e) => e.points))),
+      },
+      headline: leaders(standings, "스냅 1위"),
+      subline: "미션 합산 점수",
       podium: standings.slice(0, 5),
       myHighlight: findViewerHighlight(standings, viewerNickname),
       playerCount: room.snapPang.roster.length,
-      funTag: "카메라로 10초 만에 분위기 터지는 3D 파티 게임",
-      shareUrl,
-      guestReturnPath,
     };
   }
 
@@ -343,27 +273,19 @@ export function extractGameShareSummary(
       .map((item) => ({
         rank: item.rank,
         nickname: item.nickname,
+        profit: `${item.profit > 0 ? "+" : ""}${item.profit.toLocaleString("ko-KR")}G`,
         metric: `${item.total.toLocaleString("ko-KR")}G`,
         isViewer: viewerId !== null && item.id === viewerId,
       }));
-    const top = standings[0];
-    const topProfit = room.auction.standings.find((s) => s.rank === 1)?.profit ?? 0;
-    const profitSign = topProfit >= 0 ? "+" : "";
+    const sold = room.auction.history.filter((sale) => sale.outcome === "sold").length;
     return {
-      gameId,
-      gameName,
-      roomTitle: room.title,
-      theme,
-      headline: top ? `최종 낙찰왕 · ${top.nickname}` : "수상한 경매장 결산 완료!",
-      subline: top
-        ? `최종 자산 ${top.metric} (${profitSign}${topProfit.toLocaleString("ko-KR")}G) · ${room.auction.standings.length}명 참가`
-        : `${room.players.length}명과 심리전 경매 완료`,
+      ...base,
+      record: { kind: "auction", sold, unsold: room.auction.history.length - sold },
+      headline: leaders(standings, "자산 1위"),
+      subline: "최종 자산",
       podium: standings.slice(0, 5),
       myHighlight: findViewerHighlight(standings, viewerNickname),
       playerCount: room.auction.standings.length || room.players.length,
-      funTag: "감정가 속이고 입찰하는 모임 필수 심리 경매",
-      shareUrl,
-      guestReturnPath,
     };
   }
 
@@ -376,39 +298,37 @@ export function extractGameShareSummary(
         metric: `${item.score}점`,
         isViewer: viewerId !== null && item.id === viewerId,
       }));
-    const top = standings[0];
     return {
-      gameId,
-      gameName,
-      roomTitle: room.title,
-      theme,
-      headline: top ? `눈치 최강자 · ${top.nickname}` : "건배 퀴즈 한 판 완료!",
-      subline: `${room.toast.roster.length}명 비밀 건배 · ${room.toast.round}라운드 완주`,
+      ...base,
+      record: {
+        kind: "toast",
+        matches: room.toast.history.filter((h) => h.outcome === "matched").length,
+        questions: room.toast.history.filter((h) => h.outcome !== "skipped").length,
+      },
+      headline: leaders(standings, "눈치 1위"),
+      subline: `${room.toast.round}라운드`,
       podium: standings.slice(0, 5),
       myHighlight: findViewerHighlight(standings, viewerNickname),
       playerCount: room.toast.roster.length,
-      funTag: "술자리·MT 어색함 10초 만에 깨는 비밀 건배 게임",
-      shareUrl,
-      guestReturnPath,
     };
   }
 
   if (room.temperature) {
     const standings = rankByScore(room.temperature.roster, viewerId, "점");
-    const top = standings[0];
+    const last = room.temperature.result;
     return {
-      gameId,
-      gameName,
-      roomTitle: room.title,
-      theme,
-      headline: top ? `마음 통함 1위 · ${top.nickname}` : "마음의 온도 측정 완료!",
-      subline: `${room.temperature.roster.length}명과 취향 온도 맞추기 완료`,
+      ...base,
+      record: {
+        kind: "temperature",
+        answer: last?.mode === "basic" ? last.answer : null,
+        guesses: last?.mode === "basic" ? last.guesses.map((g) => g.value) : [],
+        turns: room.temperature.totalTurns,
+      },
+      headline: leaders(standings, "마음 일치 1위"),
+      subline: room.temperature.settings.mode === "basic" ? "온도 맞히기" : "순서 추리",
       podium: standings.slice(0, 5),
       myHighlight: findViewerHighlight(standings, viewerNickname),
       playerCount: room.temperature.roster.length,
-      funTag: "서로의 0~100 기준을 맞히는 취향 토크 파티 게임",
-      shareUrl,
-      guestReturnPath,
     };
   }
 
@@ -422,24 +342,19 @@ export function extractGameShareSummary(
       isViewer: viewerId !== null && item.id === viewerId,
     }));
     return {
-      gameId,
-      gameName,
-      roomTitle: room.title,
-      theme,
-      headline: winnerPlayer ? `MBTI 간파왕 · ${winnerPlayer.nickname}` : "우리들의 MBTI 대공개!",
-      subline: `${room.mbtiIntro.roster.length}명 전원 MBTI 공개 완료`,
+      ...base,
+      record: { kind: "mbti-intro", types: answers.map((a) => a.mbti) },
+      headline: winnerPlayer ? `전원 정답 · ${winnerPlayer.nickname}` : "우리의 MBTI",
+      subline: `${room.mbtiIntro.round}라운드`,
       podium,
       myHighlight: viewerNickname
         ? {
             nickname: viewerNickname,
-            rank: winnerPlayer?.id === viewerId ? 1 : null,
+            rank: null,
             metric: room.mbtiIntro.myMbti ?? "공개 완료",
           }
         : null,
       playerCount: room.mbtiIntro.roster.length,
-      funTag: "첫 만남 아이스브레이킹 원픽 MBTI 추리 게임",
-      shareUrl,
-      guestReturnPath,
     };
   }
 
@@ -447,100 +362,114 @@ export function extractGameShareSummary(
     const result = room.mbti.result;
     const liarPlayer = room.mbti.roster.find((p) => p.id === room.mbti?.liarId);
     const liarWon = result?.winner === "liar";
-    const podium: GameShareStanding[] = room.mbti.roster.slice(0, 5).map((player, idx) => ({
-      rank: player.id === room.mbti?.liarId ? 1 : idx + 1,
-      nickname: player.nickname,
-      metric: player.id === room.mbti?.liarId ? "🕵️ 라이어" : "시민",
-      isViewer: viewerId !== null && player.id === viewerId,
-    }));
+    const podium: GameShareStanding[] = [...room.mbti.roster]
+      .sort((a, b) => Number(b.id === liarPlayer?.id) - Number(a.id === liarPlayer?.id))
+      .slice(0, 5)
+      .map((player, idx) => ({
+        rank: idx + 1,
+        nickname: player.nickname,
+        metric: !result ? "참가" : player.id === room.mbti?.liarId ? "라이어" : "시민",
+        isViewer: viewerId !== null && player.id === viewerId,
+      }));
     return {
-      gameId,
-      gameName,
-      roomTitle: room.title,
-      theme,
-      headline: liarWon
-        ? `라이어 승리! ${liarPlayer ? liarPlayer.nickname + " 완벽 연기" : ""}`.trim()
-        : `시민 승리! ${liarPlayer ? liarPlayer.nickname + " 검거 완료" : ""}`.trim(),
-      subline: result
-        ? `제시어 “${result.common}” · ${room.mbti.roster.length}명 심리전`
-        : `${room.mbti.roster.length}명 라이어 추리 완료`,
+      ...base,
+      record: {
+        kind: "liar",
+        common: result?.common ?? "미공개",
+        guess: result?.guess || "미제출",
+        liar: result ? (liarPlayer?.nickname ?? "미공개") : "미공개",
+      },
+      headline: !result ? "추리 종료" : liarWon ? "라이어 승리" : "시민 승리",
+      subline: room.mbti.words ? "공통 제시어" : "공통 MBTI",
       podium,
       myHighlight: viewerNickname
         ? {
             nickname: viewerNickname,
             rank: null,
-            metric: room.mbti.isLiar
-              ? liarWon
-                ? "라이어 승리"
-                : "라이어 검거"
-              : liarWon
-                ? "아쉬운 패배"
-                : "추리 성공",
+            metric: !result
+              ? "참가"
+              : room.mbti.isLiar
+                ? liarWon
+                  ? "라이어 승리"
+                  : "라이어 검거"
+                : liarWon
+                  ? "아쉬운 패배"
+                  : "추리 성공",
           }
         : null,
       playerCount: room.mbti.roster.length,
-      funTag: "설치 없이 QR로 바로 시작하는 모임 필수 라이어 게임",
-      shareUrl,
-      guestReturnPath,
     };
   }
 
   if (room.drawing) {
-    const standings = rankByScore(room.drawing.roster, viewerId, "점");
-    const top = standings[0];
+    const drawing = room.drawing;
+    const scored = drawing.settings.scored && drawing.settings.mode !== "relay";
+    const artists = drawing.revealed.flatMap((r) => [
+      ...(r.image ? [r.painter] : []),
+      ...(r.finalImage ? [r.finalPainter] : []),
+    ]);
+    const standings = scored
+      ? rankByScore(drawing.roster, viewerId)
+      : drawing.roster.map((p, i) => ({
+          nickname: p.nickname,
+          rank: i + 1,
+          metric: `${artists.filter((id) => id === p.id).length}장`,
+          isViewer: p.id === viewerId,
+        }));
     return {
-      gameId,
-      gameName,
-      roomTitle: room.title,
-      theme,
-      headline: top ? `오늘의 화백 · ${top.nickname}` : "그림 릴레이 갤러리 완성!",
-      subline: `${room.drawing.roster.length}명 그림 대참사(?) 완성`,
+      ...base,
+      record: {
+        kind: "drawing",
+        pictures: artists.length,
+        stories: drawing.revealed.length,
+        scored,
+      },
+      headline: scored ? leaders(standings, "그림 1위") : "우리의 그림 모음",
+      subline:
+        drawing.settings.mode === "relay"
+          ? "그림 릴레이"
+          : drawing.settings.mode === "mix"
+            ? "전달 + 맞히기"
+            : "실시간 그림 맞히기",
       podium: standings.slice(0, 5),
       myHighlight: findViewerHighlight(standings, viewerNickname),
-      playerCount: room.drawing.roster.length,
-      funTag: "핸드폰으로 함께 그리고 빵 터지는 그림 릴레이",
-      shareUrl,
-      guestReturnPath,
+      playerCount: drawing.roster.length,
     };
   }
 
   if (room.clue) {
     const standings = rankByScore(room.clue.roster, viewerId, "점");
-    const top = standings[0];
+    const answers = room.clue.results.flatMap((r) => r.answers);
+    const distances = answers.flatMap((a) => (a.distance === null ? [] : [a.distance]));
     return {
-      gameId,
-      gameName,
-      roomTitle: room.title,
-      theme,
-      headline: top ? `최고의 명탐정 · ${top.nickname}` : "단서각 추리 완료!",
-      subline: `${room.clue.total}문제 · ${room.clue.roster.length}명 현장 추리`,
+      ...base,
+      record: {
+        kind: "clue",
+        total: room.clue.total,
+        submissions: answers.length,
+        nearest: distances.length ? Math.min(...distances) : null,
+      },
+      headline: leaders(standings, "추리 1위"),
+      subline: room.clue.settings.mode === "quiz" ? "퀴즈 추리" : "위치 추리",
       podium: standings.slice(0, 5),
       myHighlight: findViewerHighlight(standings, viewerNickname),
       playerCount: room.clue.roster.length,
-      funTag: "거리뷰·단서로 장소를 찾아내는 실시간 추리 대결",
-      shareUrl,
-      guestReturnPath,
     };
   }
 
-  const fallbackStandings: GameShareStanding[] = room.players.slice(0, 5).map((player, index) => ({
+  const fallbackStandings: GameShareStanding[] = room.players.map((player, index) => ({
     rank: index + 1,
     nickname: player.nickname ?? `플레이어 ${index + 1}`,
     metric: "함께 플레이",
     isViewer: viewerId !== null && player.id === viewerId,
   }));
   return {
-    gameId,
-    gameName,
-    roomTitle: room.title,
-    theme,
-    headline: `${room.title} 한 판 완료!`,
-    subline: `${room.players.length}명과 함께한 오프라인 파티 게임`,
-    podium: fallbackStandings,
+    ...base,
+    record: { kind: "lobby", round: room.round },
+    headline: room.title,
+    subline: "참가 명단",
+    podium: fallbackStandings.slice(0, 10),
     myHighlight: findViewerHighlight(fallbackStandings, viewerNickname),
     playerCount: room.players.length,
-    funTag: "설치 없이 QR로 10초 만에 시작하는 모임 웹게임",
-    shareUrl,
-    guestReturnPath,
   };
 }

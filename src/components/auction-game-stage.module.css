@@ -20,6 +20,7 @@
   height: 46px;
   border-radius: 14px;
   background: #e8f1ff;
+  color: #0868cc;
   font-size: 24px;
 }
 
@@ -101,11 +102,11 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 84px;
-  height: 84px;
-  border-radius: 22px;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
   background: #fff7ed;
-  font-size: 46px;
+  color: #c2410c;
   box-shadow: inset 0 0 0 1px #fed7aa;
 }
 
@@ -284,7 +285,10 @@
 }
 
 .amount > button {
+  display: grid;
+  place-items: center;
   min-height: 52px;
+  padding: 0;
   border: 1.5px solid #cbd5e1;
   border-radius: 14px;
   background: #ffffff;
@@ -292,13 +296,16 @@
   font: inherit;
   font-size: 24px;
   font-weight: 700;
+  text-align: center;
   cursor: pointer;
 }
 
 .amount label {
   display: flex;
+  flex-direction: row !important;
   align-items: center;
   gap: 4px;
+  margin: 0 !important;
   padding: 0 14px;
   border: 1.5px solid #cbd5e1;
   border-radius: 14px;
@@ -310,11 +317,15 @@
   box-shadow: 0 0 0 3px rgb(10 132 254 / 15%);
 }
 
-.amount input {
+.bidForm .amount input {
   width: 100%;
   min-width: 0;
-  border: 0;
-  background: transparent;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: #0f172a;
   font: inherit;
   font-size: 22px;
@@ -337,7 +348,10 @@
 }
 
 .quick button {
+  display: grid;
+  place-items: center;
   min-height: 40px;
+  padding: 0 6px;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   background: #f8fafc;
@@ -345,6 +359,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 750;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -680,20 +695,153 @@
   outline-offset: 2px;
 }
 
+.finalIcon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 12%);
+  color: #fbbf24;
+}
+
+.historyIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #475569;
+  flex: none;
+}
+
 @media (max-width: 720px) {
   .prepare {
     gap: 12px;
-    padding: 16px 14px;
+    padding: 14px;
+  }
+
+  .item {
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 15px;
   }
 
   .art {
-    width: 68px;
-    height: 68px;
-    font-size: 38px;
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+  }
+
+  .item h2 {
+    font-size: 16.5px;
+  }
+
+  .item p {
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  /* During fast bidding on mobile, compress the lot banner so live price + controls stay visible. */
+  .item[data-bidding="true"] {
+    padding: 8px 11px;
+  }
+
+  .item[data-bidding="true"] .art {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+
+  .item[data-bidding="true"] p {
+    display: none;
+  }
+
+  .secret {
+    padding: 11px 13px;
+    gap: 4px;
+    border-radius: 14px;
+  }
+
+  .secret > strong {
+    font-size: 24px;
+  }
+
+  .board {
+    padding: 11px 12px;
+    gap: 3px;
+    border-radius: 15px;
+  }
+
+  .board > small {
+    margin-top: 2px;
+    font-size: 11.5px;
   }
 
   .price {
-    font-size: 38px;
+    font-size: 32px;
+  }
+
+  .leader {
+    font-size: 12.5px;
+  }
+
+  .trail {
+    margin-top: 4px;
+    gap: 4px;
+  }
+
+  .trail li {
+    padding: 3px 8px;
+    font-size: 11.5px;
+  }
+
+  .bidForm {
+    gap: 7px;
+  }
+
+  .amount {
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    gap: 6px;
+  }
+
+  .amount > button {
+    min-height: 46px;
+    border-radius: 12px;
+    font-size: 22px;
+  }
+
+  .amount label {
+    border-radius: 12px;
+    padding: 0 11px;
+  }
+
+  .amount input {
+    font-size: 19px;
+  }
+
+  .quick {
+    gap: 5px;
+  }
+
+  .quick button {
+    min-height: 38px;
+    font-size: 12.5px;
+  }
+
+  .dockHint {
+    font-size: 10.5px;
+  }
+
+  .wallet {
+    padding: 9px 11px;
+    font-size: 12.5px;
+    border-radius: 12px;
+  }
+
+  .wallet > strong {
+    font-size: 15.5px;
   }
 }
 

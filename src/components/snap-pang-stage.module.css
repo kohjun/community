@@ -632,18 +632,19 @@
   font-weight: 750;
 }
 
-/* Round target toast: pinned to the top of the screen so it stays visible over the camera. */
+/* Round target toast: pinned below the active play bar so it never blocks controls. */
 .toast {
   position: fixed;
-  top: max(14px, env(safe-area-inset-top));
+  top: max(60px, calc(env(safe-area-inset-top) + 56px));
   left: 50%;
   z-index: 60;
+  pointer-events: none;
   display: flex;
   align-items: center;
   gap: 12px;
   width: min(calc(100vw - 24px), 420px);
-  padding: 12px 16px;
-  border-radius: 18px;
+  padding: 10px 14px;
+  border-radius: 16px;
   background: rgb(15 23 42 / 94%);
   color: #ffffff;
   box-shadow: 0 16px 40px rgb(15 23 42 / 35%);
@@ -1116,4 +1117,218 @@
   font-size: 14px;
   font-weight: 750;
   cursor: pointer;
+}
+
+.topRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.privacyNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.toastIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: rgb(255 255 255 / 14%);
+  color: #93c5fd;
+}
+
+.hudIconBox {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 16%);
+  color: #ffffff;
+}
+
+.hudExprIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #edf6ff;
+  color: #0868cc;
+}
+
+.missionHeader h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.attackCard small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  margin-bottom: 4px;
+}
+
+@media (max-width: 720px) {
+  .stage {
+    gap: 8px;
+    padding: 10px;
+    border-radius: 16px;
+  }
+
+  .topBar {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .badges {
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .desktopBadge {
+    display: none;
+  }
+
+  .roundBadge,
+  .kindBadge {
+    padding: 4px 9px;
+    font-size: 11.5px;
+  }
+
+  .timerPill {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .viewport {
+    height: clamp(200px, 32dvh, 270px);
+    border-radius: 14px;
+  }
+
+  .viewport[data-camera="true"] {
+    height: clamp(280px, calc(100dvh - 236px), 510px);
+    min-height: 270px;
+  }
+
+  .toast {
+    display: none;
+  }
+
+  .hudTop {
+    gap: 6px;
+  }
+
+  .hudTarget {
+    padding: 6px 10px 6px 6px;
+    gap: 8px;
+    border-radius: 13px;
+  }
+
+  .hudSwatch {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+
+  .hudIconBox {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .hudTargetText strong {
+    font-size: 16px;
+  }
+
+  .hudReadout {
+    padding: 8px 11px;
+    border-radius: 13px;
+  }
+
+  .hudReadout strong {
+    font-size: 14.5px;
+  }
+
+  .hudReadout small {
+    font-size: 11.5px;
+  }
+
+  .hudShutter {
+    width: 72px;
+    height: 72px;
+  }
+
+  .hudExpression {
+    padding: 8px 11px;
+    gap: 9px;
+    border-radius: 13px;
+  }
+
+  .hudExpression strong {
+    font-size: 17px;
+  }
+
+  .hudExpression small {
+    font-size: 12px;
+  }
+
+  .privacyNote {
+    font-size: 11px;
+  }
+
+  .missionPanel {
+    gap: 9px;
+    padding: 11px;
+    border-radius: 14px;
+  }
+
+  .missionPanelCamera > .missionHeader,
+  .missionPanelCamera > .missionHint,
+  .missionPanelCamera > .comboSteps {
+    display: none;
+  }
+
+  .missionPanelCamera:not(:has(.attackCard, .bombGrid, .statusBanner, .popBanner)) {
+    display: none;
+  }
+
+  .bombGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .hostBar {
+    padding-top: 8px;
+    gap: 6px;
+  }
+
+  .hostActions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hostActions .secondaryBtn {
+    width: 100%;
+    min-height: 44px;
+  }
 }

@@ -4,7 +4,11 @@ import { Dices, Hourglass, Send, ThumbsUp } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import { DRAWING_MODES, type DrawingChain, type DrawingView } from "@/domain/creative-games";
 import { uploadGameMedia } from "@/lib/game-media-client";
+import { isTopScorer, juice } from "@/lib/juiceHelper";
+import { soundManager } from "@/lib/soundManager";
+import { useEdge, useGameAudio } from "@/lib/useGameAudio";
 import { GameCanvas, type CanvasHandle } from "./game-canvas";
+import { GameStageIcon, type GameIconName } from "./game-ui-icons";
 import {
   CreativeClock,
   CreativeControls,
@@ -13,6 +17,12 @@ import {
   type CreativeAction,
 } from "./creative-game-common";
 import styles from "./creative-games.module.css";
+
+const DRAWING_MODE_ICONS: Record<string, GameIconName> = {
+  live: "palette",
+  mix: "shuffle",
+  relay: "scroll",
+};
 
 const PROMPT_IDEAS = [
   "떡볶이를 먹는 펭귄",
@@ -24,7 +34,7 @@ const PROMPT_IDEAS = [
 ];
 
 /** What the viewer should do right now, shown as the big card at the top. */
-type Task = { emoji: string; title: string; detail: string; tone: "act" | "wait" | "watch" };
+type Task = { icon: GameIconName; title: string; detail: string; tone: "act" | "wait" | "watch" };
 
 /** Which of the mode's steps is happening (for the step bar), or -1 when none applies. */
 function stepIndex(game: DrawingView, drawingNow: boolean) {
@@ -108,7 +118,7 @@ export function DrawingGameStage({
 
   const task: Task = finished
     ? {
-        emoji: "🏁",
+        icon: "flag",
         title: "게임 끝!",
         detail: scored
           ? "최종 점수와 우리가 만든 그림을 함께 봐요."
@@ -117,7 +127,7 @@ export function DrawingGameStage({
       }
     : game.paused
       ? {
-          emoji: "⏸️",
+          icon: "pause",
           title: "잠깐 쉬는 중",
           detail: "진행자가 다시 시작하면 이어서 해요.",
           tone: "wait",
@@ -125,13 +135,13 @@ export function DrawingGameStage({
       : game.stage === "prompt"
         ? game.submitted
           ? {
-              emoji: "✅",
+              icon: "check",
               title: "문장을 넘겼어요",
               detail: "모두 쓰면 그리기로 넘어가요.",
               tone: "wait",
             }
           : {
-              emoji: "✍️",
+              icon: "draw",
               title: "다른 사람이 그릴 문장을 써주세요",
               detail: "그리기 애매하고 엉뚱할수록 결과가 웃겨요.",
               tone: "act",
@@ -139,13 +149,13 @@ export function DrawingGameStage({
         : game.stage === "draw"
           ? game.submitted
             ? {
-                emoji: "✅",
+                icon: "check",
                 title: "그림을 넘겼어요",
                 detail: "다음 사람은 이 그림만 보고 무슨 장면인지 맞혀 써요.",
                 tone: "wait",
               }
             : {
-                emoji: "🎨",
+                icon: "palette",
                 title: "이 문장을 그림으로 그려주세요",
                 detail: "글자나 숫자는 쓰지 말고 그림으로만! 다음 사람은 그림만 봐요.",
                 tone: "act",
@@ -153,13 +163,13 @@ export function DrawingGameStage({
           : game.stage === "interpret"
             ? game.submitted
               ? {
-                  emoji: "✅",
+                  icon: "check",
                   title: "문장을 넘겼어요",
                   detail: "모두 쓰면 다 같이 볼 차례예요.",
                   tone: "wait",
                 }
               : {
-                  emoji: "🔍",
+                  icon: "search",
                   title: "이 그림은 무슨 장면일까요?",
                   detail: "그림만 보고 떠오르는 장면을 한 문장으로 써주세요.",
                   tone: "act",
@@ -167,7 +177,7 @@ export function DrawingGameStage({
             : game.stage === "live"
               ? game.assignment
                 ? {
-                    emoji: "🎨",
+                    icon: "palette",
                     title: "모두가 맞히도록 그려주세요",
                     detail:
                       game.settings.mode === "live"
@@ -177,7 +187,7 @@ export function DrawingGameStage({
                   }
                 : game.canJudge
                   ? {
-                      emoji: "⚖️",
+                      icon: "scale",
                       title: "비슷한 답을 인정해주세요",
                       detail:
                         "정답은 내가 쓴 문장이에요. 같은 뜻의 답이 오면 ‘정답 인정’을 눌러요.",
@@ -185,13 +195,13 @@ export function DrawingGameStage({
                     }
                   : game.canGuess
                     ? {
-                        emoji: "🤔",
+                        icon: "help",
                         title: "무엇을 그리는지 맞혀보세요",
                         detail: "먼저 맞히면 2점! 생각나는 대로 여러 번 입력해도 돼요.",
                         tone: "act",
                       }
                     : {
-                        emoji: "👀",
+                        icon: "eye",
                         title: "그림을 지켜봐요",
                         detail: "이번 그림은 지켜보기만 해요. 다음 차례를 기다려요.",
                         tone: "watch",
@@ -199,13 +209,13 @@ export function DrawingGameStage({
               : game.stage === "judging"
                 ? game.canJudge
                   ? {
-                      emoji: "⚖️",
+                      icon: "scale",
                       title: "마지막으로 답을 확인해주세요",
                       detail: "새 답은 마감됐어요. 같은 뜻의 답이 있으면 인정해주세요.",
                       tone: "act",
                     }
                   : {
-                      emoji: "⏳",
+                      icon: "hourglass",
                       title: "정답 확인 중",
                       detail: "비슷한 답이 있는지 확인하고 있어요. 곧 결과가 나와요.",
                       tone: "wait",
@@ -213,19 +223,19 @@ export function DrawingGameStage({
                 : game.stage === "voting"
                   ? game.myVote
                     ? {
-                        emoji: "✅",
+                        icon: "check",
                         title: "투표했어요",
                         detail: "모두 투표하면 결과가 나와요.",
                         tone: "wait",
                       }
                     : {
-                        emoji: "🗳️",
+                        icon: "vote",
                         title: "가장 웃긴 이야기에 한 표!",
                         detail: "내 이야기를 뺀 나머지 중에서 골라주세요.",
                         tone: "act",
                       }
                   : {
-                      emoji: "👀",
+                      icon: "eye",
                       title: game.settings.mode === "live" ? "정답 공개!" : "이렇게 바뀌었어요!",
                       detail:
                         game.settings.mode === "live"
@@ -243,7 +253,7 @@ export function DrawingGameStage({
     }
     if (announced.current === game.phaseId) return;
     announced.current = game.phaseId;
-    setToast({ id: game.phaseId, text: `${task.emoji} ${task.title}` });
+    setToast({ id: game.phaseId, text: task.title });
     // `task` follows from the same phase, so the phase id alone decides when to announce.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.phaseId]);
@@ -252,6 +262,52 @@ export function DrawingGameStage({
     const timer = setTimeout(() => setToast(null), 2_600);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  // ── Sound & juice: playful quiz feedback. Nothing ever shakes (the canvas maps pointer coords).
+  const taskRef = useRef<HTMLDivElement | null>(null);
+  const guessesRef = useRef<HTMLUListElement | null>(null);
+  useGameAudio("drawing", { active: !finished && game.stage !== "lobby" });
+  useEdge(game.phaseId, () => juice.flip({ pop: taskRef.current, gameId: "drawing" }));
+  useEdge(drawingNow && !game.submitted && !game.paused, (next, prev) => {
+    if (next && !prev) juice.sli({ pop: taskRef.current, gameId: "drawing" });
+  });
+  useEdge(`${game.phaseId}:${game.submitted}`, (next, prev) => {
+    if (next.split(":")[0] === prev.split(":")[0] && game.submitted)
+      juice.morph({ gameId: "drawing" });
+  });
+  const myAccepted = game.guesses.filter((g) => g.accepted).length;
+  // Accepted answers within the same phase: my guess accepted (guesser) or I accepted one (artist).
+  useEdge(`${game.phaseId}:${myAccepted}`, (next, prev) => {
+    const [phase, count] = next.split(":");
+    const [prevPhase, prevCount] = prev.split(":");
+    if (phase !== prevPhase || Number(count) <= Number(prevCount)) return;
+    if (game.canGuess) {
+      juice.correct({ origin: guessesRef.current, gameId: "drawing" });
+      juice.combo(Math.min(6, myAccepted), { origin: guessesRef.current, gameId: "drawing" });
+    } else if (game.canJudge) {
+      juice.lock({ gameId: "drawing" });
+    }
+  });
+  useEdge(game.myVote ?? null, (next, prev) => {
+    if (next && !prev) juice.lock({ gameId: "drawing" });
+  });
+  useEdge(
+    game.revealed.map((c) => `${c.id}:${c.winner ?? ""}:${c.skipped ? 1 : 0}`).join("|"),
+    () => {
+      const latest = game.revealed.at(-1);
+      if (!latest) return;
+      if (latest.winner === self) juice.combo(3, { gameId: "drawing" });
+      else if (latest.winner)
+        soundManager.play("correct_chime", { intensity: 0.4, gameId: "drawing" });
+      else if (!latest.skipped && game.settings.mode !== "relay")
+        juice.wrong({ intensity: 0.45, gameId: "drawing" });
+      else juice.flip({ gameId: "drawing" });
+    },
+  );
+  useEdge(game.stage, (next) => {
+    if (next === "result")
+      juice.finish(scored && isTopScorer(game.roster, self), { gameId: "drawing" });
+  });
 
   const current = stepIndex(game, drawingNow);
   const progressLabel = [
@@ -289,7 +345,8 @@ export function DrawingGameStage({
           <strong>{live ? `${who(c.finalPainter)}의 차례` : `${who(c.author)}의 이야기`}</strong>
           {c.winner ? (
             <span data-tone="win">
-              🎉 {c.winner === self ? "내가 맞혔어요!" : `${who(c.winner)} 정답!`}
+              <GameStageIcon name="award" size={13} />{" "}
+              {c.winner === self ? "내가 맞혔어요!" : `${who(c.winner)} 정답!`}
             </span>
           ) : !c.skipped && game.settings.mode !== "relay" && game.stage !== "voting" ? (
             <span data-tone="miss">아무도 못 맞혔어요</span>
@@ -338,12 +395,14 @@ export function DrawingGameStage({
 
       <header className={styles.dgTop}>
         <span className={styles.dgMode}>
-          {mode.emoji} {mode.title}
+          <GameStageIcon name={DRAWING_MODE_ICONS[game.settings.mode] ?? "palette"} size={14} />
+          {mode.title}
         </span>
         {progressLabel && <span className={styles.dgRound}>{progressLabel}</span>}
         {submitPhase && game.expected > 0 && (
           <span className={styles.dgRound} aria-label="제출 현황">
-            ✋ {Math.min(game.submittedCount, game.expected)}/{game.expected}명 완료
+            <GameStageIcon name="check" size={12} /> {Math.min(game.submittedCount, game.expected)}/
+            {game.expected}명
           </span>
         )}
         <CreativeClock
@@ -351,6 +410,7 @@ export function DrawingGameStage({
           serverNow={game.serverNow}
           paused={game.paused}
           onExpired={onRefresh}
+          countdownCue={{ gameId: "drawing" }}
         />
       </header>
 
@@ -362,7 +422,7 @@ export function DrawingGameStage({
               data-state={index < current ? "done" : index === current ? "now" : "next"}
               aria-current={index === current ? "step" : undefined}
             >
-              <span>{index < current ? "✓" : index + 1}</span>
+              <span>{index < current ? <GameStageIcon name="check" size={13} /> : index + 1}</span>
               <small>{step.title}</small>
             </li>
           ))}
@@ -370,12 +430,14 @@ export function DrawingGameStage({
       )}
 
       <div
+        ref={taskRef}
         className={styles.dgTask}
         data-tone={task.tone}
         data-prompt={drawingNow && !game.submitted && !game.paused}
+        data-compact-mobile={drawingNow || watchingLive ? "true" : undefined}
       >
-        <span className={styles.dgTaskEmoji} aria-hidden="true">
-          {task.emoji}
+        <span className={styles.dgTaskIcon} aria-hidden="true">
+          <GameStageIcon name={task.icon} size={22} />
         </span>
         {drawingNow && !game.submitted && !game.paused && game.assignment ? (
           <div>
@@ -466,9 +528,11 @@ export function DrawingGameStage({
             )}
             <small>{text.length}/100</small>
           </div>
-          <button className={styles.button} disabled={busy || game.paused || !text.trim()}>
-            <Send size={16} /> 문장 넘기기
-          </button>
+          <div className={styles.dgDock}>
+            <button className={styles.button} disabled={busy || game.paused || !text.trim()}>
+              <Send size={16} aria-hidden="true" /> 문장 넘기기
+            </button>
+          </div>
         </form>
       )}
 
@@ -500,7 +564,7 @@ export function DrawingGameStage({
       {watchingLive && (
         <>
           <p className={styles.dgCanvasLabel}>
-            <span aria-hidden="true">🖍️</span> {artist}의 그림
+            <GameStageIcon name="draw" size={15} /> {artist}의 그림
             {game.stage === "live" && <em>실시간</em>}
           </p>
           <GameCanvas
@@ -516,10 +580,10 @@ export function DrawingGameStage({
       {game.canGuess && (
         <>
           {game.guesses.length > 0 && (
-            <ul className={styles.dgGuesses} aria-label="내가 낸 답">
+            <ul ref={guessesRef} className={styles.dgGuesses} aria-label="내가 낸 답">
               {game.guesses.map((g) => (
                 <li key={g.id} data-accepted={g.accepted}>
-                  {g.accepted ? "✅" : "⏳"} {g.text}
+                  <GameStageIcon name={g.accepted ? "check" : "hourglass"} size={13} /> {g.text}
                   <small>{g.accepted ? "정답 인정!" : "확인 중"}</small>
                 </li>
               ))}
@@ -578,7 +642,13 @@ export function DrawingGameStage({
                       disabled={busy || g.accepted || game.paused}
                       onClick={() => void act({ action: "drawing-judge", guessId: g.id })}
                     >
-                      {g.accepted ? "✅ 인정됨" : "정답 인정"}
+                      {g.accepted ? (
+                        <>
+                          <GameStageIcon name="check" size={14} /> 인정됨
+                        </>
+                      ) : (
+                        "정답 인정"
+                      )}
                     </button>
                   </li>
                 ))}

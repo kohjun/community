@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import {
   CLOCKTOWER_COURSE_META,
   CLOCKTOWER_COURSE_STYLES,
+  CLOCKTOWER_MAX_ENTRIES,
   CLOCKTOWER_PRESETS,
   CLOCKTOWER_WIN_RULE_META,
   CLOCKTOWER_WIN_RULES,
@@ -23,6 +25,9 @@ export function ClocktowerSettingsFields({
   onChange: (next: Partial<ClocktowerSettings>) => void;
 }) {
   const needsPickCount = value.winRule === "top-n" || value.winRule === "bottom-n";
+  const [draft, setDraft] = useState<{ raw: string; normalized: string } | null>(null);
+  const normalized = value.customEntries.join(", ");
+  const entryText = draft?.normalized === normalized ? draft.raw : normalized;
 
   return (
     <div className={styles.group}>
@@ -37,7 +42,7 @@ export function ClocktowerSettingsFields({
           >
             {CLOCKTOWER_WIN_RULES.map((rule) => (
               <option key={rule} value={rule}>
-                {CLOCKTOWER_WIN_RULE_META[rule].emoji} {CLOCKTOWER_WIN_RULE_META[rule].label}
+                {CLOCKTOWER_WIN_RULE_META[rule].label}
               </option>
             ))}
           </select>
@@ -71,7 +76,7 @@ export function ClocktowerSettingsFields({
           >
             {CLOCKTOWER_COURSE_STYLES.map((style) => (
               <option key={style} value={style}>
-                {CLOCKTOWER_COURSE_META[style].emoji} {CLOCKTOWER_COURSE_META[style].label}
+                {CLOCKTOWER_COURSE_META[style].label}
               </option>
             ))}
           </select>
@@ -92,8 +97,8 @@ export function ClocktowerSettingsFields({
               })
             }
           >
-            <option value="members">👥 입장한 방 멤버 자동 등록</option>
-            <option value="custom">🎰 룰렛 항목 직접 입력 (벌칙·메뉴)</option>
+            <option value="members">입장한 방 멤버 자동 등록</option>
+            <option value="custom">룰렛 항목 직접 입력 (벌칙·메뉴)</option>
           </select>
         </label>
       </div>
@@ -106,12 +111,13 @@ export function ClocktowerSettingsFields({
                 key={preset.id}
                 type="button"
                 disabled={disabled}
-                onClick={() =>
+                onClick={() => {
+                  setDraft(null);
                   onChange({
                     customEntries: [...preset.entries],
                     winRule: preset.defaultRule,
-                  })
-                }
+                  });
+                }}
                 style={{
                   border: "1px solid #cbd5e1",
                   borderRadius: 999,
@@ -122,20 +128,26 @@ export function ClocktowerSettingsFields({
                   cursor: "pointer",
                 }}
               >
-                {preset.emoji} {preset.label}
+                {preset.label}
               </button>
             ))}
           </div>
           <label style={{ display: "grid", gap: 4, fontSize: 12.5, fontWeight: 700 }}>
-            룰렛 항목 (쉼표 또는 줄바꿈으로 구분 · 2~30개)
+            룰렛 항목 (쉼표 또는 줄바꿈으로 구분 · 앞에서 최대 {CLOCKTOWER_MAX_ENTRIES}개)
             <textarea
               aria-label="시계탑 룰렛 항목"
               disabled={disabled}
               rows={3}
-              value={value.customEntries.join(", ")}
-              onChange={(e) =>
-                onChange({ customEntries: parseClocktowerEntriesInput(e.target.value) })
-              }
+              value={entryText}
+              ref={(element) => {
+                element?.setCustomValidity(value.customEntries.length < 2 ? "추첨할 항목을 2개 이상 입력해주세요." : "");
+              }}
+              onChange={(e) => {
+                const raw = e.target.value;
+                const entries = parseClocktowerEntriesInput(raw);
+                setDraft({ raw, normalized: entries.join(", ") });
+                onChange({ customEntries: entries });
+              }}
               placeholder="예: 김치찌개, 돈까스, 마라탕, 초밥"
               style={{
                 borderRadius: 10,
@@ -144,6 +156,7 @@ export function ClocktowerSettingsFields({
                 fontSize: 13,
               }}
             />
+            <span>{value.customEntries.length}개 등록</span>
           </label>
         </div>
       )}

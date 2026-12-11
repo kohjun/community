@@ -26,7 +26,6 @@ import {
   SNAP_COLOR_MIN_ACCURACY,
   SNAP_EXPRESSION_LABELS,
   SNAP_PANG_PRESET_META,
-  snapPangSlotLabel,
   type SnapMission,
   type SnapPangView,
 } from "@/domain/snap-pang";
@@ -50,15 +49,31 @@ import {
   type DetectedObjectBox,
 } from "@/lib/vision/mediapipe";
 import { snapSfx } from "@/lib/vision/sfx";
+import { juice, triggerVibrate, triggerVignette, HAPTICS } from "@/lib/juiceHelper";
+import { soundManager, useSoundSettings } from "@/lib/soundManager";
+import { useCountdownCue, useEdge, useGameAudio } from "@/lib/useGameAudio";
+import { JuiceLayer } from "./juice-layer";
+import { GameStageIcon, SnapExpressionIcon, type GameIconName } from "./game-ui-icons";
 import { SnapPang3dStage, type Snap3dLiveState } from "./snap-pang-3d";
 import styles from "./snap-pang-stage.module.css";
 
-type Send = (action: Record<string, unknown>, host?: boolean) => Promise<boolean> | void;
+const PRESET_SHORT_LABELS: Record<string, string> = {
+  color: "색깔 모드",
+  object: "물건 모드",
+  face: "표정 모드",
+  random: "랜덤 모드",
+};
 
-const missionLabel = (mission: SnapMission) =>
-  snapPangSlotLabel(
-    mission.kind === "face" ? { kind: "face", face: mission.subMode } : { kind: mission.kind },
-  );
+const MISSION_PLAIN_LABEL = (mission: SnapMission) =>
+  mission.kind === "color"
+    ? "색깔 찾기"
+    : mission.kind === "object"
+      ? "물건 찾기"
+      : mission.subMode === "smile-bomb"
+        ? "웃음 참기"
+        : "표정 릴레이";
+
+type Send = (action: Record<string, unknown>, host?: boolean) => Promise<boolean> | void;
 
 // Detection tuning: how recent and confident a sighting must be, and how long a face must hold.
 // A weak sighting (>= MATCH) needs a second one within CONFIRM_MS; a strong one counts at once.
@@ -117,7 +132,14 @@ const freshProgress = (): RoundProgress => ({
   lastAttemptAt: 0,
 });
 
-type StageToast = { id: number; eyebrow: string; title: string; detail: string; swatch?: string };
+type StageToast = {
+  id: number;
+  icon: GameIconName;
+  eyebrow: string;
+  title: string;
+  detail: string;
+  swatch?: string;
+};
 /** Big pass/fail feedback shown over the play area. */
 type StageFlash = { id: number; tone: "success" | "fail"; title: string; detail?: string };
 
@@ -150,14 +172,16 @@ function missionToast(
 ): Omit<StageToast, "id"> {
   if (mission.kind === "color")
     return {
-      eyebrow: "🎨 찾을 색깔",
+      icon: "palette",
+      eyebrow: "찾을 색깔",
       title: mission.colorName,
       detail: "이 색깔의 물건을 가운데 원에 맞추고 셔터를 눌러요.",
       swatch: mission.targetHex,
     };
   if (mission.kind === "object")
     return {
-      eyebrow: "📦 찾을 물건",
+      icon: "package",
+      eyebrow: "찾을 물건",
       title: mission.label,
       detail:
         mission.targetCount > 1
@@ -167,20 +191,21 @@ function missionToast(
   if (mission.subMode === "smile-bomb")
     return isAttacker
       ? {
-          eyebrow: "💣 웃음 참기 · 내가 공격자",
+          icon: "bomb",
+          eyebrow: "웃음 참기 · 내가 공격자",
           title: "다른 사람들을 웃겨보세요!",
           detail: mission.attackCard ?? "카드 미션으로 테이블을 웃겨요.",
         }
       : {
-          eyebrow: "💣 웃음 참기",
+          icon: "bomb",
+          eyebrow: "웃음 참기",
           title: "웃으면 내 폭탄이 터져요!",
           detail: `${attackerName ?? "공격자"}님이 웃기는 동안 무표정을 지키세요.`,
         };
   return {
-    eyebrow: "🎭 표정 릴레이",
-    title: mission.expressions
-      .map((expr) => `${SNAP_EXPRESSION_LABELS[expr].emoji} ${SNAP_EXPRESSION_LABELS[expr].label}`)
-      .join(" → "),
+    icon: "smile",
+    eyebrow: "표정 릴레이",
+    title: mission.expressions.map((expr) => SNAP_EXPRESSION_LABELS[expr].label).join(" → "),
     detail: "순서대로 표정을 짓고 잠깐 유지하면 다음으로 넘어가요.",
   };
 }
@@ -230,7 +255,7 @@ export function SnapPangStage({
   const isFaceCopy = mission?.kind === "face" && mission.subMode === "face-copy";
   const isAttacker = isSmileBomb && mission?.attackerId === viewerId;
 
-  const [muted, setMuted] = useState(false);
+  const { muted } = useSoundSettings();
   // Bumped by the retry buttons to start the camera / reload the recognition model again.
   const [cameraAttempt, setCameraAttempt] = useState(0);
   const [modelAttempt, setModelAttempt] = useState(0);
@@ -389,10 +414,94 @@ export function SnapPangStage({
     );
   }, [game.stage, game.runId, game.lastResult, isPlayer, viewerId, showFlash]);
 
-  // Play victory fanfare when reaching 3D podium
+  // ── Sound & juice (presentation only: reads state, never changes game flow) ──
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const playing = game.stage === "briefing" || game.stage === "active" || game.stage === "reveal";
+  const bombLevel =
+    isSmileBomb && game.stage === "active" && !myPopped && !isAttacker
+      ? myTension >= 80
+        ? 2
+        : myTension >= 50
+          ? 1
+          : 0
+      : 0;
+  const bgmIntensity = !playing
+    ? 0
+    : game.stage === "active" && remainingSec !== null && remainingSec <= 5
+      ? 0.9
+      : bombLevel > 0
+        ? 0.6 + bombLevel * 0.2
+        : game.stage === "active"
+          ? 0.35
+          : 0;
+  useGameAudio("snap-pang", { active: playing, intensity: bgmIntensity });
+
+  // Briefing 4→1: rising ready-ticks; the last 5 active seconds: accelerating beeps + red edge.
+  useCountdownCue(remainingSec, {
+    active: game.stage === "briefing" && !game.paused,
+    from: 4,
+    onCue: (s) =>
+      soundManager.play("countdown_tick", { pitchStep: (4 - s) * 3, gameId: "snap-pang" }),
+  });
+  useCountdownCue(remainingSec, {
+    active: game.stage === "active" && !game.paused && !hasSubmitted && !myPopped,
+    from: 5,
+    gameId: "snap-pang",
+  });
+
+  useEdge(`${game.runId ?? "none"}:${game.round}:${game.stage}`, () => {
+    if (game.stage === "active") juice.start({ gameId: "snap-pang" });
+  });
+
+  // Smile bomb: fuse hiss when tension crosses 50/80, plus a heartbeat that speeds up with danger.
+  useEdge(bombLevel, (next, prev) => {
+    if (next > prev) juice.fuse({ gameId: "snap-pang" });
+  });
   useEffect(() => {
-    if (game.stage === "result") snapSfx.play("fanfare");
-  }, [game.stage]);
+    if (bombLevel === 0) return;
+    const level = bombLevel === 2 ? 0.9 : 0.5;
+    juice.heartbeat(level, { gameId: "snap-pang" });
+    const timer = setInterval(
+      () => juice.heartbeat(level, { gameId: "snap-pang" }),
+      bombLevel === 2 ? 620 : 1000,
+    );
+    return () => clearInterval(timer);
+  }, [bombLevel]);
+
+  useEdge(myPopped, (next) => {
+    if (next) juice.explode({ shake: viewportRef.current, gameId: "snap-pang" });
+  });
+
+  // In-round feedback cards: success → climbing sparkle combo, fail → cold edge + soft haptic.
+  useEdge(flash?.id ?? null, () => {
+    if (!flash || game.stage !== "active") return;
+    if (flash.tone === "success") juice.combo(faceStepIndex, { gameId: "snap-pang" });
+    else {
+      triggerVignette({ tone: "cold", opacity: 0.36, durationMs: 650 });
+      triggerVibrate(HAPTICS.fail);
+    }
+  });
+
+  // Reveal: my pass / fail chime; spectators get a card flip.
+  useEdge(
+    game.stage === "reveal" && game.lastResult
+      ? `${game.runId ?? "none"}:${game.lastResult.round}`
+      : null,
+    (next) => {
+      if (!next || !game.lastResult) return;
+      const mine = game.lastResult.entries.find((entry) => entry.playerId === viewerId);
+      if (!isPlayer || !mine) juice.flip({ gameId: "snap-pang" });
+      else if (mine.points > 0) juice.correct({ gameId: "snap-pang" });
+      else juice.wrong({ gameId: "snap-pang" });
+    },
+  );
+
+  // Podium: fanfare once per run (never replayed when re-entering a finished room).
+  useEdge(game.stage, (next) => {
+    if (next !== "result") return;
+    if (game.roster[0]?.id === viewerId) juice.celebrate({ gameId: "snap-pang" });
+    else snapSfx.play("fanfare");
+  });
 
   // Track completed Snap Pang round once per (runId, round)
   const trackedRoundRef = useRef<string>("");
@@ -683,7 +792,7 @@ export function SnapPangStage({
               trigger3dBurst("pop", color);
               showFlash({
                 tone: "fail",
-                title: "💥 팡! 웃어버렸어요",
+                title: "팡! 웃어버렸어요",
                 detail: "이번 라운드는 실패예요. 이제 다른 사람을 웃겨보세요!",
               });
               deliverResult({
@@ -738,15 +847,15 @@ export function SnapPangStage({
             const info = SNAP_EXPRESSION_LABELS[next];
             showFlash({
               tone: "success",
-              title: `통과! ${passed.emoji} ${passed.label}`,
-              detail: `다음 표정: ${info.emoji} ${info.label}`,
+              title: `통과! ${passed.label}`,
+              detail: `다음 표정: ${info.label}`,
             });
             return;
           }
           progress.done = true;
           showFlash({
             tone: "success",
-            title: "🎉 표정 릴레이 성공!",
+            title: "표정 릴레이 성공!",
             detail: "모든 표정을 통과했어요.",
           });
           snapSfx.play("capture");
@@ -863,36 +972,37 @@ export function SnapPangStage({
       <div className={styles.topBar}>
         <div className={styles.badges}>
           <span className={styles.roundBadge}>
-            <Sparkles size={13} />
-            {game.stage === "result"
-              ? "최종 3D 시상대"
-              : `ROUND ${game.round} / ${game.totalRounds}`}
+            <Sparkles size={13} aria-hidden="true" />
+            {game.stage === "result" ? "최종 3D 시상대" : `R${game.round} / ${game.totalRounds}`}
           </span>
           {mission && game.stage !== "result" && (
-            <span className={styles.kindBadge}>{missionLabel(mission)}</span>
+            <span className={styles.kindBadge}>{MISSION_PLAIN_LABEL(mission)}</span>
           )}
-          <span className={styles.kindBadge}>
-            {SNAP_PANG_PRESET_META[game.settings.preset]?.title ?? "🎲 랜덤 모드"}
+          <span className={`${styles.kindBadge} ${styles.desktopBadge}`}>
+            {PRESET_SHORT_LABELS[game.settings.preset] ?? "랜덤 모드"}
           </span>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className={styles.topRight}>
           {remainingSec !== null && (
             <span className={styles.timerPill} data-urgent={remainingSec <= 5}>
-              <Timer size={14} />
+              <Timer size={14} aria-hidden="true" />
               {game.paused ? "일시정지" : `${remainingSec}초`}
             </span>
           )}
           <button
             type="button"
-            className={styles.audioToggle}
+            className={`${styles.audioToggle} ${styles.desktopBadge}`}
             aria-label={muted ? "효과음 켜기" : "효과음 끄기"}
             onClick={() => {
-              const next = !muted;
-              setMuted(next);
-              snapSfx.muted = next;
+              soundManager.unlockAudio();
+              soundManager.toggleMute();
             }}
           >
-            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            {muted ? (
+              <VolumeX size={16} aria-hidden="true" />
+            ) : (
+              <Volume2 size={16} aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>
@@ -900,8 +1010,12 @@ export function SnapPangStage({
       {/* Round target toast: what to find right now */}
       {toast && (
         <div key={toast.id} className={styles.toast} role="status" aria-live="polite">
-          {toast.swatch && (
+          {toast.swatch ? (
             <span className={styles.toastSwatch} style={{ background: toast.swatch }} />
+          ) : (
+            <span className={styles.toastIcon} aria-hidden="true">
+              <GameStageIcon name={toast.icon} size={22} />
+            </span>
           )}
           <span className={styles.toastBody}>
             <small>{toast.eyebrow}</small>
@@ -913,7 +1027,8 @@ export function SnapPangStage({
 
       {/* Main play area: during camera rounds the live camera IS the play area, with the target,
           live feedback and the shutter drawn on top of it. Otherwise the 3D stage fills it. */}
-      <div className={styles.viewport} data-camera={needsCamera}>
+      <div ref={viewportRef} className={styles.viewport} data-camera={needsCamera}>
+        <JuiceLayer scope="container" />
         {!cameraFront && (
           <div className={styles.sceneLayer}>
             <SnapPang3dStage
@@ -1023,8 +1138,8 @@ export function SnapPangStage({
                 )}
                 {mission.kind === "object" && (
                   <>
-                    <span className={styles.hudEmoji} aria-hidden="true">
-                      📦
+                    <span className={styles.hudIconBox} aria-hidden="true">
+                      <GameStageIcon name="package" size={22} />
                     </span>
                     <span className={styles.hudTargetText}>
                       <small>
@@ -1036,8 +1151,8 @@ export function SnapPangStage({
                 )}
                 {isSmileBomb && (
                   <>
-                    <span className={styles.hudEmoji} aria-hidden="true">
-                      💣
+                    <span className={styles.hudIconBox} aria-hidden="true">
+                      <GameStageIcon name="bomb" size={22} />
                     </span>
                     <span className={styles.hudTargetText}>
                       <small>웃음 참기 · 공격자 {attackerName}</small>
@@ -1047,8 +1162,8 @@ export function SnapPangStage({
                 )}
                 {isFaceCopy && (
                   <>
-                    <span className={styles.hudEmoji} aria-hidden="true">
-                      🎭
+                    <span className={styles.hudIconBox} aria-hidden="true">
+                      <GameStageIcon name="smile" size={22} />
                     </span>
                     <span className={styles.hudTargetText}>
                       <small>
@@ -1062,7 +1177,11 @@ export function SnapPangStage({
                             data-done={idx < faceStepIndex}
                             data-active={idx === faceStepIndex}
                           >
-                            {idx < faceStepIndex ? "✓" : SNAP_EXPRESSION_LABELS[expr].emoji}
+                            {idx < faceStepIndex ? (
+                              <GameStageIcon name="check" size={16} />
+                            ) : (
+                              <SnapExpressionIcon expr={expr} size={20} />
+                            )}
                           </span>
                         ))}
                       </strong>
@@ -1145,7 +1264,7 @@ export function SnapPangStage({
               <div className={styles.hudBottom}>
                 <div className={styles.hudReadout} data-state={objectReady ? "good" : "bad"}>
                   <span className={styles.hudStateIcon} aria-hidden="true">
-                    {objectReady ? "✓" : "🔍"}
+                    <GameStageIcon name={objectReady ? "check" : "search"} size={18} />
                   </span>
                   <span>
                     <strong>
@@ -1195,7 +1314,12 @@ export function SnapPangStage({
                   data-state={myPopped ? "bad" : !faceDetected ? "warn" : smiling ? "bad" : "good"}
                 >
                   <span className={styles.hudStateIcon} aria-hidden="true">
-                    {myPopped ? "💥" : !faceDetected ? "👀" : smiling ? "😆" : "😐"}
+                    <GameStageIcon
+                      name={
+                        myPopped ? "fire" : !faceDetected ? "eyeOff" : smiling ? "alert" : "shield"
+                      }
+                      size={18}
+                    />
                   </span>
                   <span>
                     <strong>
@@ -1221,8 +1345,8 @@ export function SnapPangStage({
             {playControls && isFaceCopy && mission.expressions[faceStepIndex] && (
               <div className={styles.hudBottom}>
                 <div className={styles.hudExpression}>
-                  <span aria-hidden="true">
-                    {SNAP_EXPRESSION_LABELS[mission.expressions[faceStepIndex]!].emoji}
+                  <span className={styles.hudExprIcon} aria-hidden="true">
+                    <SnapExpressionIcon expr={mission.expressions[faceStepIndex]!} size={34} />
                   </span>
                   <span>
                     <strong>
@@ -1238,7 +1362,12 @@ export function SnapPangStage({
                   }
                 >
                   <span className={styles.hudStateIcon} aria-hidden="true">
-                    {!faceDetected ? "👀" : faceMatch >= FACE_MATCH_SCORE ? "✓" : "✗"}
+                    <GameStageIcon
+                      name={
+                        !faceDetected ? "eyeOff" : faceMatch >= FACE_MATCH_SCORE ? "check" : "x"
+                      }
+                      size={18}
+                    />
                   </span>
                   <span>
                     <strong>
@@ -1283,8 +1412,13 @@ export function SnapPangStage({
                   <span>색깔: {mission.colorName}</span>
                 </>
               )}
-              {mission.kind === "object" && <span>📦 물건: {mission.label}</span>}
-              {mission.kind === "face" && <span>{missionLabel(mission)}</span>}
+              {mission.kind === "object" && (
+                <>
+                  <GameStageIcon name="package" size={16} />
+                  <span>물건: {mission.label}</span>
+                </>
+              )}
+              {mission.kind === "face" && <span>{MISSION_PLAIN_LABEL(mission)}</span>}
             </button>
           </div>
         )}
@@ -1293,7 +1427,7 @@ export function SnapPangStage({
           <div className={styles.briefOverlay}>
             <div className={styles.briefCard}>
               <span className={styles.roundBadge}>
-                ROUND {game.round} · {missionLabel(mission)}
+                ROUND {game.round} · {MISSION_PLAIN_LABEL(mission)}
               </span>
               {mission.kind === "color" && (
                 <span
@@ -1327,39 +1461,33 @@ export function SnapPangStage({
 
       {/* Privacy reassurance & camera status */}
       {isPlayer && game.stage === "active" && (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 8,
-            fontSize: 12,
-            color: "#64748b",
-          }}
-        >
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-            <ShieldCheck size={14} color="#0A84FE" />
-            카메라 분석은 내 기기 안에서만 실행돼요 (서버 전송 없음)
-          </span>
+        <div className={styles.privacyNote}>
+          <ShieldCheck size={13} color="#0A84FE" aria-hidden="true" />
+          <span>카메라 분석은 내 기기 안에서만 실행돼요 (서버 전송 없음)</span>
         </div>
       )}
 
       {lowLight && mission?.kind === "color" && game.stage === "active" && (
         <div className={styles.lowLightWarn} role="status">
-          <Sun size={14} />
+          <Sun size={14} aria-hidden="true" />
           <span>주변이 어두워 색 인식 정확도가 낮아질 수 있어요. 밝은 쪽으로 비춰보세요!</span>
         </div>
       )}
 
       {/* ACTIVE PLAY PANEL */}
       {game.stage === "active" && mission && (
-        <div className={styles.missionPanel}>
+        <div
+          className={
+            playHud ? `${styles.missionPanel} ${styles.missionPanelCamera}` : styles.missionPanel
+          }
+        >
           {/* ROUND 1: COLOR SNIPER */}
           {mission.kind === "color" && (
             <>
               <div className={styles.missionHeader}>
-                <h3>🎨 찾을 색깔: {mission.colorName}</h3>
+                <h3>
+                  <GameStageIcon name="palette" size={16} /> 찾을 색깔: {mission.colorName}
+                </h3>
                 <span className={styles.kindBadge}>
                   제출 {game.submittedCount} / {game.expectedCount}명
                 </span>
@@ -1372,7 +1500,7 @@ export function SnapPangStage({
                 </p>
               ) : game.mySubmission?.mode === "color" ? (
                 <div className={styles.statusBanner} role="status">
-                  <CheckCircle2 size={16} />
+                  <CheckCircle2 size={16} aria-hidden="true" />
                   <span
                     className={styles.swatchDot}
                     style={{ background: game.mySubmission.hex, width: 16, height: 16 }}
@@ -1390,7 +1518,9 @@ export function SnapPangStage({
           {mission.kind === "object" && (
             <>
               <div className={styles.missionHeader}>
-                <h3>📦 찾을 물건: {mission.label}</h3>
+                <h3>
+                  <GameStageIcon name="package" size={16} /> 찾을 물건: {mission.label}
+                </h3>
                 <span className={styles.kindBadge}>
                   포착 {game.submittedCount} / {game.expectedCount}명
                 </span>
@@ -1401,7 +1531,7 @@ export function SnapPangStage({
                 <p className={styles.missionHint}>참가자들이 테이블 주변 사물을 스캔하고 있어요!</p>
               ) : game.mySubmission?.mode === "object" ? (
                 <div className={styles.statusBanner} role="status">
-                  <CheckCircle2 size={16} />
+                  <CheckCircle2 size={16} aria-hidden="true" />
                   <span>
                     3D 캡처 성공! ({(game.mySubmission.elapsedMs / 1000).toFixed(1)}초) · 다른
                     참가자를 기다려요
@@ -1415,14 +1545,17 @@ export function SnapPangStage({
           {isSmileBomb && (
             <>
               <div className={styles.missionHeader}>
-                <h3>💣 웃음 참기</h3>
+                <h3>
+                  <GameStageIcon name="bomb" size={16} /> 웃음 참기
+                </h3>
                 <span className={styles.kindBadge}>공격자: {attackerName}</span>
               </div>
 
               {mission.attackCard && (
                 <div className={styles.attackCard}>
                   <small>
-                    {isAttacker ? "🎤 내 오프라인 공격 카드!" : `🎤 ${attackerName}님의 도발 미션`}
+                    <GameStageIcon name="mic" size={12} />{" "}
+                    {isAttacker ? "내 오프라인 공격 카드!" : `${attackerName}님의 도발 미션`}
                   </small>
                   <strong>{mission.attackCard}</strong>
                 </div>
@@ -1439,7 +1572,7 @@ export function SnapPangStage({
                 </p>
               ) : myPopped ? (
                 <div className={styles.popBanner} role="status">
-                  <Flame size={16} />
+                  <Flame size={16} aria-hidden="true" />
                   <span>
                     웃음 폭발! 내 3D 풍선 폭탄이 터졌어요! 이제 같이 다른 사람을 웃겨보세요!
                   </span>
@@ -1461,7 +1594,7 @@ export function SnapPangStage({
                       <div key={p.id} className={styles.bombCard} data-popped={popped}>
                         <div className={styles.bombCardHeader}>
                           <span>{p.nickname}</span>
-                          <span>{popped ? "💥 팡!" : `${t}%`}</span>
+                          <span>{popped ? "폭발!" : `${t}%`}</span>
                         </div>
                         <div className={styles.meterTrack} style={{ height: 7 }}>
                           <div
@@ -1481,7 +1614,9 @@ export function SnapPangStage({
           {isFaceCopy && (
             <>
               <div className={styles.missionHeader}>
-                <h3>🎭 표정 릴레이</h3>
+                <h3>
+                  <GameStageIcon name="smile" size={16} /> 표정 릴레이
+                </h3>
                 <span className={styles.kindBadge}>
                   완료 {game.submittedCount} / {game.expectedCount}명
                 </span>
@@ -1500,7 +1635,7 @@ export function SnapPangStage({
                       data-done={done}
                       data-active={active}
                     >
-                      <span>{info.emoji}</span>
+                      <SnapExpressionIcon expr={expr} size={16} />
                       <span>
                         {idx + 1}. {info.label}
                       </span>
@@ -1513,7 +1648,7 @@ export function SnapPangStage({
                 <p className={styles.missionHint}>참가자들이 표정 릴레이를 하고 있어요!</p>
               ) : game.mySubmission?.mode === "face-copy" ? (
                 <div className={styles.statusBanner} role="status">
-                  <CheckCircle2 size={16} />
+                  <CheckCircle2 size={16} aria-hidden="true" />
                   <span>
                     표정 릴레이 성공! ({(game.mySubmission.elapsedMs / 1000).toFixed(1)}초)
                   </span>
@@ -1528,7 +1663,9 @@ export function SnapPangStage({
       {game.stage === "reveal" && game.lastResult && (
         <div className={styles.missionPanel}>
           <div className={styles.missionHeader}>
-            <h3>✨ ROUND {game.lastResult.round} 결과 발표</h3>
+            <h3>
+              <GameStageIcon name="sparkles" size={16} /> ROUND {game.lastResult.round} 결과 발표
+            </h3>
             {game.lastResult.mission.kind === "color" && (
               <span className={styles.kindBadge}>
                 <span
@@ -1570,7 +1707,11 @@ export function SnapPangStage({
         <div className={styles.missionPanel}>
           <div className={styles.missionHeader}>
             <h3>
-              <Trophy size={16} style={{ display: "inline", marginRight: 6, color: "#f59e0b" }} />
+              <Trophy
+                size={16}
+                aria-hidden="true"
+                style={{ display: "inline", marginRight: 6, color: "#f59e0b" }}
+              />
               {game.stage === "aborted" ? "게임이 중단됐어요" : "스냅 팡 3D 최종 순위"}
             </h3>
             <span className={styles.kindBadge}>총 {game.history.length}라운드 완료</span>
@@ -1588,7 +1729,7 @@ export function SnapPangStage({
                       {player.nickname}
                       {player.id === viewerId ? " (나)" : ""}
                     </strong>
-                    <small>{index === 0 ? "🏆 스냅 팡 챔피언!" : "함께 즐긴 플레이어"}</small>
+                    <small>{index === 0 ? "스냅 팡 챔피언!" : "함께 즐긴 플레이어"}</small>
                   </div>
                 </div>
                 <span className={styles.pointsBadge}>{player.score}점</span>

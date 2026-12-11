@@ -960,3 +960,25 @@
     font-size: 12px;
   }
 }
+
+/* Focused web-game play mode: hide redundant outer chrome so the game fits the viewport. */
+body:has([data-game-active="true"]) [data-game-audio-bar="layout"] {
+  display: none !important;
+}
+
+@media (max-width: 768px) {
+  body:has([data-game-active="true"]) {
+    --mobile-nav-height: 0px;
+    padding-bottom: 0;
+  }
+  body:has([data-game-active="true"]) .sl-header,
+  body:has([data-game-active="true"]) .sl-footer,
+  body:has([data-game-active="true"]) .service-footer,
+  body:has([data-game-active="true"]) .mobile-app-nav {
+    display: none !important;
+  }
+  body:has([data-game-active="true"]) .participation-page {
+    padding: max(4px, env(safe-area-inset-top, 0px)) 8px calc(10px + var(--mobile-safe-bottom, 0px));
+    min-height: 100dvh;
+  }
+}

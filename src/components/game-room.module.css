@@ -650,3 +650,202 @@
 :global(html):has(.screen) {
   scroll-behavior: auto;
 }
+
+/* ---------- Focused Active Gameplay Shell (mobile-first) ---------- */
+.playScreen {
+  padding-top: 4px;
+  padding-bottom: 16px;
+}
+
+.playBar {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 5px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 95%);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 6%);
+}
+
+.playBarLeft {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.playTitle {
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playRound {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #edf6ff;
+  color: #0868cc;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.playBarRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.playAlert {
+  margin: 0 0 8px !important;
+  padding: 9px 12px;
+}
+
+.playNotice {
+  margin: 0 0 8px !important;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #edf6ff;
+}
+
+.playStageWrap {
+  min-width: 0;
+}
+
+.playFooter {
+  margin-top: 10px;
+}
+
+.playFooterBar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.playDrawer {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  background: #ffffff;
+}
+
+.playDrawer summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 12px;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.playDrawer summary::-webkit-details-marker {
+  display: none;
+}
+
+.playDrawer summary span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playDrawerBody {
+  padding: 0 12px 12px;
+  border-top: 1px solid #f1f5f9;
+  display: grid;
+  gap: 10px;
+}
+
+.playDrawerBody .players li {
+  padding: 10px 0;
+}
+
+.playDrawerActions {
+  display: grid;
+  gap: 6px;
+}
+
+.abortBtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #fecdd3;
+  border-radius: 13px;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 12.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.abortBtn:hover:not(:disabled) {
+  background: #ffe4e6;
+}
+
+@media (max-width: 700px) {
+  .playScreen {
+    padding: 0 0 12px;
+  }
+
+  .playBar {
+    border-radius: 12px;
+    padding: 4px 8px;
+    margin-bottom: 6px;
+  }
+
+  .playTitle {
+    font-size: 13.5px;
+  }
+
+  .breadcrumb {
+    margin-bottom: 10px;
+  }
+
+  .roomHeader {
+    margin-bottom: 12px;
+  }
+
+  .roomHeader h1 {
+    font-size: 20px;
+    margin: 4px 0;
+  }
+
+  .stats {
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    gap: 8px 14px;
+  }
+
+  .card {
+    padding: 16px 14px;
+  }
+
+  .sectionTitle {
+    margin-bottom: 14px;
+  }
+}

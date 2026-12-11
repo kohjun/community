@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const CLOCKTOWER_MIN_ENTRIES = 2;
-export const CLOCKTOWER_MAX_ENTRIES = 30;
+export const CLOCKTOWER_MAX_ENTRIES = 100;
 export const CLOCKTOWER_MIN_PLAYERS = 2;
 export const CLOCKTOWER_MAX_PLAYERS = 30;
 
@@ -139,22 +139,8 @@ export const CLOCKTOWER_PRESETS: readonly ClocktowerPreset[] = [
 ];
 
 export const CLOCKTOWER_MARBLE_PALETTE = [
-  "#38BDF8", // sky
-  "#FB7185", // rose
-  "#FBBF24", // amber
-  "#34D399", // emerald
-  "#A78BFA", // violet
-  "#FB923C", // orange
-  "#2DD4BF", // teal
-  "#F472B6", // pink
-  "#60A5FA", // blue
-  "#A3E635", // lime
-  "#E879F9", // fuchsia
-  "#F87171", // red
-  "#22D3EE", // cyan
-  "#FACC15", // yellow
-  "#818CF8", // indigo
-  "#4ADE80", // green
+  "#0A84FE", "#A7D4FF", "#19589A", "#52A8FF",
+  "#CAE5FF", "#346FAE", "#79BDFF", "#076ACD",
 ] as const;
 
 export function clocktowerColorForIndex(index: number): string {
@@ -328,19 +314,19 @@ export function clocktowerOutcomeHeadline(
   if (winRule === "last") {
     const target = picked[0] ?? rankings[rankings.length - 1]!;
     return {
-      headline: `💸 꼴등 당첨 · ${target.label}`,
+      headline: `꼴등 당첨 · ${target.label}`,
       subline: `1위 ${rankings[0]!.label} (${(rankings[0]!.finishMs / 1000).toFixed(2)}초) · 총 ${rankings.length}개 구슬`,
     };
   }
   if (winRule === "first") {
     const target = picked[0] ?? rankings[0]!;
     return {
-      headline: `👑 1등 당첨 · ${target.label}`,
+      headline: `1등 당첨 · ${target.label}`,
       subline: `${(target.finishMs / 1000).toFixed(2)}초 만에 시계탑 완주 · 총 ${rankings.length}개 구슬`,
     };
   }
   const names = picked.map((p) => p.label).join(", ");
-  const prefix = winRule === "top-n" ? `🎯 상위 ${picked.length}명 당첨` : `🔥 하위 ${picked.length}명 당첨`;
+  const prefix = winRule === "top-n" ? `상위 ${picked.length}명 당첨` : `하위 ${picked.length}명 당첨`;
   return {
     headline: `${prefix} · ${names}`,
     subline: `총 ${rankings.length}개 구슬 중 ${picked.length}개 선정 완료`,

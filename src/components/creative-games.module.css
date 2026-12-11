@@ -490,12 +490,15 @@
   line-height: 1.65;
   color: #57708d;
 }
-.hiddenLabel {
+.hiddenLabel,
+.stage .hiddenLabel {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  margin: -1px !important;
   overflow: hidden;
   clip-path: inset(50%);
 }
@@ -997,21 +1000,29 @@
 }
 
 .dgMode {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 6px 11px;
   border-radius: 999px;
   background: #eaf4ff;
   color: #095eac;
   font-size: 13px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .dgRound {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 6px 10px;
   border-radius: 999px;
   background: #f1f5f9;
   color: #334155;
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .dgSteps {
@@ -1089,10 +1100,25 @@
   color: #0f172a;
 }
 
-.dgTaskEmoji {
+.dgTaskEmoji,
+.dgTaskIcon {
   flex: none;
-  font-size: 34px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: rgb(255 255 255 / 14%);
+  color: #93c5fd;
+  font-size: 28px;
   line-height: 1;
+}
+
+.dgTask[data-tone="wait"] .dgTaskIcon,
+.dgTask[data-tone="watch"] .dgTaskIcon,
+.dgTask[data-prompt="true"] .dgTaskIcon {
+  background: #dbeafe;
+  color: #0868cc;
 }
 
 .dgTask small {
@@ -1381,6 +1407,9 @@
 }
 
 .story header span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 12.5px;
@@ -1472,15 +1501,16 @@
 
 .dgToast {
   position: fixed;
-  top: max(14px, env(safe-area-inset-top));
+  top: max(60px, calc(env(safe-area-inset-top) + 56px));
   left: 50%;
   z-index: 60;
+  pointer-events: none;
   max-width: min(calc(100vw - 24px), 420px);
-  padding: 12px 18px;
+  padding: 10px 16px;
   border-radius: 999px;
   background: rgb(15 23 42 / 94%);
   color: #ffffff;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   box-shadow: 0 14px 36px rgb(15 23 42 / 30%);
   transform: translateX(-50%);
@@ -1657,10 +1687,15 @@
 }
 
 .clueChoices label {
+  position: relative;
+  overflow: hidden;
   display: flex;
+  flex-direction: row !important;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   min-height: 58px;
+  margin-bottom: 0 !important;
   padding: 10px 12px;
   border: 1.5px solid #dfe5ec;
   border-radius: 14px;
@@ -1846,4 +1881,259 @@
 .clueMedia[data-compact="true"] :global(.naver-street-view),
 .clueMedia[data-compact="true"] .photo {
   max-height: 34vh;
+}
+
+/* ---------- Mobile-first simplification & one-screen viewport fitting ---------- */
+.clueMediaHead,
+.clueMapHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.clueExpandBtn {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .stage {
+    gap: 10px;
+    padding: 11px;
+    border-radius: 16px;
+  }
+
+  .dgTop {
+    flex-wrap: nowrap;
+    gap: 5px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .dgTop::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dgMode {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+
+  .dgRound {
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+
+  .clock {
+    padding: 4px 9px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  /* Slim segmented progress track on phones (saves ~48px above the fold). */
+  .dgSteps {
+    gap: 5px;
+  }
+
+  .dgSteps li {
+    height: 5px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .dgSteps li[data-state="done"] {
+    background: #22c55e;
+  }
+
+  .dgSteps li[data-state="now"] {
+    background: #0a84fe;
+  }
+
+  .dgSteps li span,
+  .dgSteps li small {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .dgTask {
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+  }
+
+  .dgTaskIcon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .dgTask small {
+    font-size: 10.5px;
+    margin-bottom: 1px;
+  }
+
+  .dgTask strong {
+    font-size: 15.5px;
+    line-height: 1.28;
+  }
+
+  .stage .dgTask p {
+    font-size: 12px;
+    line-height: 1.38;
+    margin-top: 2px;
+  }
+
+  .dgTask[data-compact-mobile="true"] p {
+    display: none;
+  }
+
+  .dgTask[data-prompt="true"] strong {
+    font-size: 18px;
+  }
+
+  .toolbar {
+    padding: 6px;
+    gap: 4px;
+  }
+
+  .toolbar .tool {
+    inline-size: 36px;
+    block-size: 36px;
+    flex: 0 0 36px;
+    border-radius: 9px;
+  }
+
+  .colour {
+    width: 20px;
+    height: 20px;
+  }
+
+  .canvas {
+    max-height: 46dvh;
+  }
+
+  .canvas[data-watch="true"] {
+    max-height: 36dvh;
+  }
+
+  /* Hide verbose "자동 저장 중" line on mobile once connected so submit button sits right below. */
+  .connection[data-ready="true"] {
+    display: none;
+  }
+
+  .dgPicture img {
+    max-height: 34dvh;
+  }
+
+  .stage .dgField input {
+    min-height: 46px;
+    padding: 10px 12px;
+    font-size: 16px;
+  }
+
+  .dgDock {
+    bottom: calc(var(--mobile-nav-height, 0px) + var(--mobile-safe-bottom, 0px) + 6px);
+    padding: 6px;
+    border-radius: 14px;
+  }
+
+  .dgDock .button {
+    min-height: 46px;
+    font-size: 14.5px;
+  }
+
+  .stage .dgGuessBar input {
+    min-height: 46px;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .controls .secondary {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  /* 단서각: compact split-viewport StreetView + Map so BOTH + submit fit in one mobile screen! */
+  .clueExpandBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 30px;
+    padding: 3px 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #334155;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex: none;
+  }
+
+  .clueMedia :global(.naver-street-view),
+  .clueMedia .photo {
+    aspect-ratio: auto;
+    height: clamp(175px, 28dvh, 235px);
+    max-height: none;
+    border-radius: 13px;
+  }
+
+  .clueMedia[data-quiz="true"] :global(.naver-street-view),
+  .clueMedia[data-quiz="true"] .photo {
+    height: clamp(165px, 26dvh, 225px);
+  }
+
+  .clueMedia[data-expanded="true"] :global(.naver-street-view),
+  .clueMedia[data-expanded="true"] .photo {
+    height: clamp(290px, 52dvh, 420px);
+  }
+
+  .clueMapBlock {
+    gap: 5px;
+  }
+
+  .clueMapBlock .map {
+    height: clamp(185px, 30dvh, 245px);
+    border-radius: 13px;
+  }
+
+  .clueMapBlock[data-expanded="true"] .map {
+    height: clamp(300px, 52dvh, 420px);
+  }
+
+  .clueMapBlock :global(.naver-event-map) {
+    min-height: 0 !important;
+  }
+
+  .clueChoices > div {
+    gap: 7px;
+  }
+
+  .clueChoices label {
+    min-height: 48px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    margin-bottom: 0;
+  }
+
+  .clueDock {
+    gap: 5px;
+  }
+
+  .clueDock small {
+    display: none;
+  }
 }

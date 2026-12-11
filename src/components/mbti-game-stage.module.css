@@ -156,7 +156,12 @@
   text-align: center;
   color: #087bea;
 }
-.private > span {
+.privateMain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.privateMain > span {
   margin-top: 16px;
   font-size: 12px;
 }
@@ -223,11 +228,16 @@
 .verdict button,
 .votePanel > button,
 .guess button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 44px;
   border: 1px solid #dfe7f1;
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 13px;
+  text-align: center;
 }
 .choices button {
   overflow-wrap: anywhere;
@@ -315,57 +325,159 @@
   color: #24364e;
   letter-spacing: 0.04em;
 }
+.stickyDock {
+  display: grid;
+}
+
 @media (max-width: 720px) {
   .stage {
-    border-radius: 18px;
-    margin: 16px 0;
+    border-radius: 16px;
+    margin: 0;
   }
   .heading {
-    padding: 16px;
+    padding: 10px 12px;
+    gap: 6px;
   }
   .layout {
     flex-direction: column;
   }
   .public {
-    padding: 22px 18px;
+    padding: 12px;
+  }
+  .kicker {
+    font-size: 10px;
   }
   .public h2 {
-    font-size: 23px;
+    margin: 4px 0 10px;
+    font-size: 18.5px;
+    letter-spacing: -0.5px;
   }
   .public blockquote {
-    font-size: 17px;
-    padding: 18px;
+    font-size: 15.5px;
+    line-height: 1.5;
+    padding: 12px 14px;
+    border-radius: 13px;
   }
+  .turn {
+    padding: 12px 0 8px;
+    gap: 8px;
+  }
+  .turn span strong {
+    font-size: 15.5px;
+  }
+  .timer {
+    font-size: 30px;
+  }
+  .order {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 8px 0;
+    gap: 6px;
+  }
+  .order::-webkit-scrollbar {
+    display: none;
+  }
+  .order li {
+    flex: none;
+    padding: 5px 9px;
+    white-space: nowrap;
+  }
+  /* Compact single-row privacy card when masked; expands smoothly when revealed. */
   .private {
     order: -1;
     width: auto;
     border-left: 0;
     border-bottom: 1px solid #e6eef8;
-    padding: 18px;
+    padding: 10px 12px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 10px;
+    text-align: left;
   }
   .private > svg {
     display: none;
   }
-  .private > span {
+  .privateMain {
+    align-items: flex-start;
+    min-width: 0;
+    flex: 1;
+  }
+  .privateMain > span {
     margin: 0;
+    font-size: 11px;
+    font-weight: 700;
   }
   .private h3 {
-    font-size: 30px;
-    margin: 6px 0;
+    font-size: 20px;
+    margin: 2px 0 0;
+    line-height: 1.2;
+  }
+  .private button {
+    min-height: 38px;
+    padding: 7px 12px;
+    flex: none;
+  }
+  .private > strong {
+    width: 100%;
+    margin: 2px 0 0;
+    font-size: 12.5px;
   }
   .private p {
-    margin-top: 12px;
+    width: 100%;
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  .private[data-revealed="false"] p {
+    display: none;
+  }
+  .votePanel,
+  .verdict,
+  .guess {
+    padding-top: 12px;
   }
   .choices {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin: 10px 0;
+    max-height: 36dvh;
+    overflow-y: auto;
+  }
+  .choices button {
+    min-height: 46px;
+    font-weight: 700;
+  }
+  .stickyDock,
+  .stickyDockRow {
+    position: sticky;
+    bottom: calc(var(--mobile-nav-height, 0px) + var(--mobile-safe-bottom, 0px) + 6px);
+    z-index: 6;
+    padding: 6px;
+    margin: 6px -6px -4px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: rgb(255 255 255 / 96%);
+    box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
+    backdrop-filter: blur(8px);
+  }
+  .stickyDock button {
+    width: 100%;
+    min-height: 46px;
+  }
+  .stickyDockRow {
+    flex-wrap: nowrap;
   }
   .actions > * {
     flex: 1;
+    min-height: 46px;
   }
   .result {
-    padding: 20px 12px;
+    padding: 18px 12px;
   }
   .result > div {
-    gap: 22px;
+    gap: 20px;
   }
 }

@@ -3,10 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { Clock3, Eye, EyeOff, Gavel, LockKeyhole, TrendingUp, Wallet } from "lucide-react";
 import type { GameRoomView } from "@/domain/game-room";
 import { AUCTION_BID_STEP, AUCTION_GUIDE } from "@/domain/auction-game";
+import { juice, triggerPop, triggerScreenFlash, triggerVibrate, HAPTICS } from "@/lib/juiceHelper";
+import { soundManager } from "@/lib/soundManager";
+import { useCountdownCue, useEdge, useGameAudio, useTimedCues } from "@/lib/useGameAudio";
+import { JuiceAmbient } from "./juice-layer";
+import { GameStageIcon, type GameIconName } from "./game-ui-icons";
 import cg from "./creative-games.module.css";
 import styles from "./auction-game-stage.module.css";
 
-type Task = { emoji: string; title: string; detail: string; tone: "act" | "wait" | "watch" };
+type Task = { icon: GameIconName; title: string; detail: string; tone: "act" | "wait" | "watch" };
 const money = (value: number) => `${value.toLocaleString("ko-KR")}G`;
 const signed = (value: number) =>
   `${value > 0 ? "+" : value < 0 ? "−" : ""}${money(Math.abs(value))}`;
@@ -80,13 +85,13 @@ export function AuctionGameStage({
     if (g.stage === "pitch" && lot)
       return isSeller
         ? {
-            emoji: "🎤",
+            icon: "mic",
             title: "내 물건을 소개할 차례예요",
             detail: "감정가보다 비싸게 팔수록 이익이에요. 감정가는 숨기고 매력을 말로 설득해요.",
             tone: "act",
           }
         : {
-            emoji: "👂",
+            icon: "headphones",
             title: `${name(lot.sellerId)}님의 물건 소개를 들어요`,
             detail: "얼마까지 낼지 생각해두세요. 진짜 가치(감정가)는 거래가 끝나면 공개돼요.",
             tone: "watch",
@@ -94,34 +99,34 @@ export function AuctionGameStage({
     if (g.stage === "bidding" && lot) {
       if (isSeller)
         return {
-          emoji: "👀",
+          icon: "eye",
           title: "입찰을 지켜봐요",
           detail: "내 물건에는 입찰할 수 없어요. 높게 팔릴수록 내 이익이에요.",
           tone: "watch",
         };
       if (!isBidder)
         return {
-          emoji: "🔨",
+          icon: "gavel",
           title: "실시간 입찰 중이에요",
           detail: "가장 높게 부른 사람이 시간이 끝나면 낙찰받아요.",
           tone: "watch",
         };
       if (leading)
         return {
-          emoji: "🥇",
+          icon: "award",
           title: "내가 최고 입찰자예요",
           detail: "다른 사람이 더 높게 부르면 다시 입찰할 수 있어요.",
           tone: "wait",
         };
       if (cash < minimum)
         return {
-          emoji: "💸",
+          icon: "wallet",
           title: "머니가 부족해요",
           detail: `최소 입찰가 ${money(minimum)}보다 내 머니가 적어요. 이번엔 지켜봐요.`,
           tone: "wait",
         };
       return {
-        emoji: "🔨",
+        icon: "gavel",
         title: "얼마에 살까요?",
         detail: `최소 ${money(minimum)}부터 10G 단위로 불러요. 낙찰되면 내 머니에서 빠져요.`,
         tone: "act",
@@ -130,7 +135,7 @@ export function AuctionGameStage({
     if (g.stage === "review" && latest)
       return latest.outcome === "sold"
         ? {
-            emoji: "🔨",
+            icon: "gavel",
             title: `${who(latest.buyerId)} ${money(latest.price)}에 낙찰!`,
             detail: `감정가는 ${money(latest.appraisal)}. ${
               latest.appraisal >= latest.price ? "싸게 샀어요!" : "비싸게 팔렸어요!"
@@ -138,20 +143,20 @@ export function AuctionGameStage({
             tone: "watch",
           }
         : {
-            emoji: "🪹",
+            icon: "ban",
             title: "아무도 사지 않았어요",
             detail: "유찰이에요. 판매자에게 매입금을 그대로 돌려줬어요.",
             tone: "watch",
           };
     if (g.stage === "aborted")
       return {
-        emoji: "⏹️",
+        icon: "stop",
         title: "경매를 중단했어요",
         detail: "진행 중이던 매입금은 환급했고, 완료된 거래만 남아요.",
         tone: "watch",
       };
     return {
-      emoji: "🏆",
+      icon: "trophy",
       title: "경매 끝!",
       detail: "남은 머니와 산 물건의 감정가를 합친 최종 순위예요.",
       tone: "watch",
@@ -166,7 +171,7 @@ export function AuctionGameStage({
     const first = announced.current === null;
     announced.current = phase;
     if (first || g.stage === "lobby") return;
-    setToast({ id: phase, text: `${task.emoji} ${task.title}` });
+    setToast({ id: phase, text: task.title });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
   useEffect(() => {
@@ -175,11 +180,113 @@ export function AuctionGameStage({
     return () => clearTimeout(timer);
   }, [toast]);
 
+  // ── Sound & juice: auction tempo. Coins on bids, pressure in the last seconds, gavel + reveal.
+  const taskRef = useRef<HTMLDivElement | null>(null);
+  const priceRef = useRef<HTMLElement | null>(null);
+  const revealRef = useRef<HTMLDivElement | null>(null);
+  const finalRef = useRef<HTMLDivElement | null>(null);
+  const leaderRef = useRef<string | null>(lot?.highestBidder ?? null);
+  const cues = useTimedCues();
+  const bidding = g.stage === "bidding" && !!lot;
+  const closing = bidding && !!lot?.endsAt && seconds > 0 && seconds <= 5;
+  useGameAudio("auction", {
+    active: g.stage === "pitch" || g.stage === "bidding" || g.stage === "review",
+    intensity: closing ? 0.95 : bidding ? 0.65 : 0.2,
+    duck: g.stage === "pitch" ? 0.5 : 0,
+  });
+  useCountdownCue(bidding && lot?.endsAt ? seconds : null, {
+    active: bidding && !!lot?.endsAt,
+    from: 5,
+    gameId: "auction",
+  });
+  // Last-5s bid pushes the deadline: "time extended" whoosh.
+  useEdge(bidding ? (lot?.endsAt ?? null) : null, (next, prev) => {
+    if (next && prev && next > prev) soundManager.play("wind_lift", { gameId: "auction" });
+  });
+  useEdge(`${g.round}:${lot?.bids.length ?? 0}`, (next, prev) => {
+    const leader = lot?.highestBidder ?? null;
+    const prevLeader = leaderRef.current;
+    leaderRef.current = leader;
+    if (!bidding || next.split(":")[0] !== prev.split(":")[0]) return;
+    if (Number(next.split(":")[1]) <= Number(prev.split(":")[1])) return;
+    if (leader === me) {
+      juice.clank({ origin: priceRef.current, pop: priceRef.current, gameId: "auction" });
+    } else if (prevLeader === me) {
+      juice.wrong({ tone: "cold", gameId: "auction" });
+      triggerVibrate([20, 30, 20]);
+      triggerPop(priceRef.current, { scale: 1.12 });
+    } else {
+      juice.clank({ intensity: 0.55, gameId: "auction" });
+      triggerPop(priceRef.current, { scale: 1.1 });
+    }
+  });
+  // Gavel: bidding → review (or → result on the final lot), then appraisal reveal + my profit.
+  useEdge(phase, (_next, prevPhase) => {
+    const wasBidding = prevPhase.endsWith(":bidding");
+    if (g.stage === "pitch") {
+      leaderRef.current = null;
+      if (isSeller) juice.sli({ pop: taskRef.current, gameId: "auction" });
+      else juice.flip({ pop: taskRef.current, gameId: "auction" });
+      return;
+    }
+    if (g.stage === "bidding") {
+      soundManager.play("start_chime", { gameId: "auction" });
+      triggerScreenFlash({ opacity: 0.16, durationMs: 200 });
+      return;
+    }
+    const endsGame = g.stage === "result";
+    if (!wasBidding || !latest || (g.stage !== "review" && !endsGame)) {
+      if (endsGame)
+        juice.finish(g.winners.includes(me ?? ""), { pop: finalRef.current, gameId: "auction" });
+      return;
+    }
+    soundManager.play("vote_lock", { intensity: 1.25, gameId: "auction" });
+    triggerScreenFlash({ opacity: 0.3, durationMs: 220 });
+    triggerVibrate(HAPTICS.heavy);
+    juice.drumroll({ gameId: "auction" });
+    const profit =
+      latest.outcome !== "sold"
+        ? null
+        : latest.sellerId === me
+          ? latest.price - latest.appraisal
+          : latest.buyerId === me
+            ? latest.appraisal - latest.price
+            : null;
+    cues([
+      [
+        1100,
+        () => {
+          if (profit === null) juice.reveal({ pop: revealRef.current, gameId: "auction" });
+          else if (profit >= 0)
+            juice.correct({
+              tone: "gold",
+              origin: revealRef.current,
+              pop: revealRef.current,
+              gameId: "auction",
+            });
+          else juice.wrong({ tone: "cold", gameId: "auction" });
+        },
+      ],
+      ...(endsGame
+        ? [
+            [
+              1900,
+              () =>
+                juice.finish(g.winners.includes(me ?? ""), {
+                  pop: finalRef.current,
+                  gameId: "auction",
+                }),
+            ] as const,
+          ]
+        : []),
+    ]);
+  });
+
   if (g.stage === "lobby")
     return (
       <section className={styles.prepare} aria-label="수상한 경매장 안내">
         <span className={styles.mark} aria-hidden="true">
-          {AUCTION_GUIDE.emoji}
+          <GameStageIcon name="gavel" size={22} />
         </span>
         <div>
           <h2>수상한 경매장</h2>
@@ -203,13 +310,16 @@ export function AuctionGameStage({
   const finished = g.stage === "result" || g.stage === "aborted";
   return (
     <section className={cg.stage} aria-label="수상한 경매장">
+      <JuiceAmbient tone={closing ? "danger" : null} />
       {toast && (
         <div key={toast.id} className={cg.dgToast} role="status">
           {toast.text}
         </div>
       )}
       <header className={cg.dgTop}>
-        <span className={cg.dgMode}>🔨 수상한 경매장</span>
+        <span className={cg.dgMode}>
+          <GameStageIcon name="gavel" size={14} /> 수상한 경매장
+        </span>
         {!finished && (
           <span className={cg.dgRound}>
             물건 {g.round}/{g.settings.maxRounds}
@@ -217,7 +327,7 @@ export function AuctionGameStage({
         )}
         {g.myCash !== null && (
           <span className={cg.dgRound} data-negative={g.myCash < 0}>
-            💰 {money(g.myCash)}
+            <GameStageIcon name="coins" size={13} /> {money(g.myCash)}
           </span>
         )}
         {g.stage === "bidding" ? (
@@ -238,16 +348,21 @@ export function AuctionGameStage({
               data-state={index < step ? "done" : index === step ? "now" : "next"}
               aria-current={index === step ? "step" : undefined}
             >
-              <span>{index < step ? "✓" : index + 1}</span>
+              <span>{index < step ? <GameStageIcon name="check" size={13} /> : index + 1}</span>
               <small>{s.title}</small>
             </li>
           ))}
         </ol>
       )}
 
-      <div className={cg.dgTask} data-tone={task.tone}>
-        <span className={cg.dgTaskEmoji} aria-hidden="true">
-          {task.emoji}
+      <div
+        ref={taskRef}
+        className={cg.dgTask}
+        data-tone={task.tone}
+        data-compact-mobile={g.stage === "bidding" ? "true" : undefined}
+      >
+        <span className={cg.dgTaskIcon} aria-hidden="true">
+          <GameStageIcon name={task.icon} size={22} />
         </span>
         <div>
           <small>
@@ -259,9 +374,9 @@ export function AuctionGameStage({
       </div>
 
       {lot && !finished && (
-        <article className={styles.item}>
+        <article className={styles.item} data-bidding={g.stage === "bidding" ? "true" : undefined}>
           <span className={styles.art} aria-hidden="true">
-            {lot.item.icon}
+            <GameStageIcon name="package" size={30} />
           </span>
           <div>
             <small>
@@ -300,7 +415,9 @@ export function AuctionGameStage({
             <i /> 실시간 입찰
           </span>
           <small>현재 최고가</small>
-          <strong className={styles.price}>{money(lot.highestBid)}</strong>
+          <strong ref={priceRef} className={styles.price}>
+            {money(lot.highestBid)}
+          </strong>
           <p className={styles.leader}>
             {lot.highestBidder
               ? `${name(lot.highestBidder)}님이 앞서고 있어요`
@@ -395,7 +512,7 @@ export function AuctionGameStage({
       )}
 
       {g.stage === "review" && latest && (
-        <div className={styles.reveal}>
+        <div ref={revealRef} className={styles.reveal}>
           <span className={styles.badge} data-sold={latest.outcome === "sold"}>
             {latest.outcome === "sold" ? "낙찰 완료" : "이번 경매는 유찰"}
           </span>
@@ -465,8 +582,10 @@ export function AuctionGameStage({
       )}
 
       {finished && (
-        <div className={styles.final}>
-          <span aria-hidden="true">{g.stage === "aborted" ? "👋" : "🏆"}</span>
+        <div ref={finalRef} className={styles.final}>
+          <span className={styles.finalIcon} aria-hidden="true">
+            <GameStageIcon name={g.stage === "aborted" ? "stop" : "trophy"} size={28} />
+          </span>
           <h2>
             {g.stage === "aborted"
               ? "경매를 중단했어요"
@@ -543,7 +662,9 @@ export function AuctionGameStage({
           <ol>
             {g.history.map((h) => (
               <li key={h.round}>
-                <span aria-hidden="true">{h.item.icon}</span>
+                <span className={styles.historyIcon} aria-hidden="true">
+                  <GameStageIcon name="package" size={18} />
+                </span>
                 <div>
                   <strong>{h.item.name}</strong>
                   <p>
