@@ -40,6 +40,7 @@ import {
   type ClueView,
 } from "./creative-games";
 export const GAME_LEASE_MS = 120_000;
+export const GAME_LOBBY_HOST_TIMEOUT_MS = 5 * 60_000;
 export const GAME_ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 export const GAME_MAX_QUEUE = 100;
 export const gameRoomId = z.uuid().transform((s) => s.toLowerCase());
@@ -289,6 +290,15 @@ export const gameHostActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("kick"), revision, playerId: gameRoomId }).strict(),
 ]);
 export type GamePhase = "lobby" | "playing" | "finished" | "closed";
+
+export function isGameLobbyHostExpired(
+  room: { phase: GamePhase; lobbyHostExpiresAt: Date | null },
+  now: Date,
+): boolean {
+  return (
+    room.phase === "lobby" && room.lobbyHostExpiresAt !== null && room.lobbyHostExpiresAt <= now
+  );
+}
 export type GamePlayerStatus = "waiting" | "admitted" | "left" | "kicked";
 export type GameRoomView = {
   snapPang?: SnapPangView | null;

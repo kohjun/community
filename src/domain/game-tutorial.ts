@@ -1,5 +1,6 @@
 import { AUCTION_GUIDE } from "./auction-game";
 import { creativeTutorial } from "./creative-tutorial";
+import { CLOCKTOWER_TITLE } from "./game-catalog";
 import { TEMPERATURE_MODE_INFO, type TemperatureMode } from "./temperature-game";
 import { TOAST_MODE_INFO, type ToastMode } from "./toast-game";
 import type { WordMode } from "./word-liar";
@@ -233,7 +234,7 @@ function toastTutorial(variant?: string): GameTutorialCopy {
     action: step.action,
   }));
   return {
-    title: `건배의 눈치 · ${mode.emoji} ${mode.title}`,
+    title: `건배의 눈치 · ${mode.title}`,
     summary: mode.description,
     goal: `${mode.rules}이에요. 모두 한 번씩 질문하면 1라운드, 점수가 가장 높은 사람이 1등!`,
     facts: ["3~30명", "누가 건배했는지는 비공개", "건배는 선택일 뿐, 음주는 자유"],
@@ -298,7 +299,7 @@ function temperatureTutorial(variant?: string): GameTutorialCopy {
     action: step.action,
   }));
   return {
-    title: `마음의 온도 · ${mode.emoji} ${mode.title}`,
+    title: `마음의 온도 · ${mode.title}`,
     summary: mode.description,
     goal: `${mode.rules}이에요. 공동 1등은 모두 1점, 점수를 가장 많이 모으면 우승!`,
     facts: [
@@ -374,17 +375,17 @@ const snapPang: GameTutorialCopy = {
       action: "닉네임 저장 → 준비 완료 → 카메라 권한 허용",
     },
     {
-      title: "🎨 색깔 찾기",
+      title: "색깔 찾기",
       body: "알림으로 뜬 색깔과 같은 색 물건을 주변에서 찾아요. 화면 가운데 원에 물건을 맞추고 셔터를 누르면, 색이 비슷할수록 높은 점수를 받아요.",
       action: "가운데 원에 색깔 맞추기 → 셔터 누르기 (1~3위 차등 득점)",
     },
     {
-      title: "📦 물건 찾기",
+      title: "물건 찾기",
       body: "알림으로 뜬 물건(컵·병·휴대폰·가방 등)을 카메라에 비추고 잠깐 멈추면 자동으로 찍혀요. 빨리 찾을수록 높은 점수를 받아요.",
       action: "물건을 화면에 비추기 → 초록 상자가 차면 자동 촬영",
     },
     {
-      title: "💣 웃음 참기 · 🎭 표정 릴레이",
+      title: "웃음 참기 · 표정 릴레이",
       body: "웃음 참기에서는 공격자 한 명이 카드 미션으로 웃기고, 나머지는 무표정을 지켜요. 웃으면 내 폭탄이 터져요! 표정 릴레이는 제시된 표정 2개를 순서대로 지으면 성공이에요. 원하면 내 얼굴 대신 3D 아바타만 보이게 가릴 수 있어요.",
       action: "웃음 참기: 무표정 버티기 · 표정 릴레이: 표정을 잠깐 유지하며 순서대로",
     },
@@ -464,7 +465,8 @@ const mafiaTutorial: GameTutorialCopy = {
       action: "게임 시작 → 필요 시 일시정지 / 다음 단계",
     },
   ],
-  finish: "모든 마피아가 탈락하면 시민 팀이, 마피아가 생존자의 절반 이상이면 마피아 팀이 승리해요. 광대가 낮 투표로 처형되면 광대가 즉시 단독 승리해요.",
+  finish:
+    "모든 마피아가 탈락하면 시민 팀이, 마피아가 생존자의 절반 이상이면 마피아 팀이 승리해요. 광대가 낮 투표로 처형되면 광대가 즉시 단독 승리해요.",
   tips: [
     "시민과 광대도 밤에 ‘밤 확인’ 버튼을 꼭 눌러주세요. 화면을 만지는 소리로 정체가 들키지 않아요.",
     "역할 카드의 ‘화면 가리기’와 ‘역할 보기’로 내 역할을 숨기거나 확인할 수 있어요.",
@@ -477,19 +479,25 @@ const mafiaTutorial: GameTutorialCopy = {
     },
     {
       question: "투표에서 동률이 나오면 어떻게 되나요?",
-      answer: "지목 투표에서는 최다 득표자가 여럿이거나 기권이 최다 득표 수 이상이면 아무도 지목하지 않아요. 최종 찬반 투표에서 동률이면 지목된 사람이 살아남아요.",
+      answer:
+        "지목 투표에서는 최다 득표자가 여럿이거나 기권이 최다 득표 수 이상이면 아무도 지목하지 않아요. 최종 찬반 투표에서 동률이면 지목된 사람이 살아남아요.",
     },
     {
       question: "호스트가 진행자 모드로 보면 마피아가 누군지 보이나요?",
-      answer: "진행자 모드에서는 생존자의 역할이 비밀이에요. ‘탈락 시 정체 공개’를 켜면 탈락한 사람의 역할이 공개되고, 게임이 끝나면 모든 역할을 확인할 수 있어요.",
+      answer:
+        "진행자 모드에서는 생존자의 역할이 비밀이에요. ‘탈락 시 정체 공개’를 켜면 탈락한 사람의 역할이 공개되고, 게임이 끝나면 모든 역할을 확인할 수 있어요.",
     },
   ],
 };
 const clocktowerTutorial: GameTutorialCopy = {
-  title: "시계탑 드롭 3D",
-  summary: "톱니바퀴·무게 시소·뒤집히는 바가지를 뚫고 내려오는 3D 물리 추첨기예요.",
+  title: CLOCKTOWER_TITLE,
+  summary: "구슬이 톱니바퀴·무게 시소·뒤집히는 바가지를 지나 결승점까지 달려요.",
   goal: "설정한 규칙(1등 당첨, 꼴등 당첨, 상위/하위 N명, 전체 순위)에 따라 최종 순위를 정해요.",
-  facts: ["게임방 2~30명 · 추첨 항목 최대 100개", "3종 코스 · 막판 슬로모션", "비로그인 1폰 즉시 실행 지원"],
+  facts: [
+    "게임방 2~30명 · 추첨 항목 최대 100개",
+    "3종 코스 · 막판 슬로모션",
+    "비로그인 1폰 즉시 실행 지원",
+  ],
   player: [
     {
       title: "내 구슬 색깔을 확인해요",

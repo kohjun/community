@@ -27,16 +27,16 @@ const DRAWING_EXAMPLES: Record<
   live: {
     items: [
       { tag: "제시어", text: "우산 쓴 고양이" },
-      { tag: "그리는 중", text: "🎨 고양이 + 우산" },
+      { tag: "그리는 중", text: "고양이 + 우산" },
       { tag: "지연의 답", text: "고양이? (아직)" },
-      { tag: "현우의 답", text: "우산 쓴 고양이 ✅" },
+      { tag: "현우의 답", text: "우산 쓴 고양이" },
     ],
     note: "현우가 먼저 맞혀서 2점, 그린 사람도 1점을 받아요.",
   },
   mix: {
     items: [
       { tag: "처음 문장", text: "떡볶이를 먹는 펭귄" },
-      { tag: "그림", text: "🎨 빨간 음식을 든 새" },
+      { tag: "그림", text: "빨간 음식을 든 새" },
       { tag: "그림 보고 쓴 문장", text: "치킨을 들고 있는 오리" },
       { tag: "다 같이 맞히기", text: "정답: 치킨을 들고 있는 오리" },
     ],
@@ -45,9 +45,9 @@ const DRAWING_EXAMPLES: Record<
   relay: {
     items: [
       { tag: "처음 문장", text: "떡볶이를 먹는 펭귄" },
-      { tag: "그림", text: "🎨 빨간 음식을 든 새" },
+      { tag: "그림", text: "빨간 음식을 든 새" },
       { tag: "그림 보고 쓴 문장", text: "치킨을 들고 있는 오리" },
-      { tag: "재미 투표", text: "🗳️ 가장 웃긴 이야기에 한 표" },
+      { tag: "재미 투표", text: "가장 웃긴 이야기에 한 표" },
     ],
     note: "맞히기와 점수 없이, 이야기가 바뀌는 과정을 함께 보며 웃어요.",
   },
@@ -57,17 +57,17 @@ const DRAWING_EXAMPLES: Record<
 const CLUE_EXAMPLES: Record<ClueMode, { items: { tag: string; text: string }[]; note: string }> = {
   quiz: {
     items: [
-      { tag: "거리뷰", text: "🏙️ 큰 성문과 넓은 도로" },
+      { tag: "거리뷰", text: "큰 성문과 넓은 도로" },
       { tag: "보기", text: "A 숭례문 · B 광화문 · C 장안문 · D 첨성대" },
       { tag: "내 선택", text: "B 광화문" },
-      { tag: "정답 공개", text: "B 광화문 ✅ +1점" },
+      { tag: "정답 공개", text: "B 광화문 +1점" },
     ],
     note: "맞힌 사람은 모두 1점이에요. 간판·표지판·건물 모양을 잘 살펴보세요.",
   },
   photo: {
     items: [
-      { tag: "거리뷰", text: "🌊 바다와 긴 모래사장" },
-      { tag: "내 핀", text: "📍 부산 해운대 근처" },
+      { tag: "거리뷰", text: "바다와 긴 모래사장" },
+      { tag: "내 핀", text: "부산 해운대 근처" },
       { tag: "정답 공개", text: "해운대 해수욕장 · 내 핀까지 1.2km" },
       { tag: "점수", text: "가장 가까운 사람 +1점" },
     ],
@@ -75,18 +75,18 @@ const CLUE_EXAMPLES: Record<ClueMode, { items: { tag: string; text: string }[]; 
   },
   zoom: {
     items: [
-      { tag: "처음", text: "🔍 간판 일부만 크게" },
-      { tag: "조금 뒤", text: "🔎 건물이 보이기 시작" },
-      { tag: "마지막", text: "🏙️ 거리 전체가 보여요" },
+      { tag: "처음", text: "간판 일부만 크게" },
+      { tag: "조금 뒤", text: "건물이 보이기 시작" },
+      { tag: "마지막", text: "거리 전체가 보여요" },
       { tag: "정답 공개", text: "가장 가까운 핀 +1점" },
     ],
     note: "빨리 내도 추가 점수는 없어요. 충분히 넓어지면 내도 괜찮아요.",
   },
   member: {
     items: [
-      { tag: "대기실", text: "📸 각자 사진 1장 + 찍은 곳 등록" },
+      { tag: "대기실", text: "각자 사진 1장 + 찍은 곳 등록" },
       { tag: "문제", text: "누군가의 카페 사진" },
-      { tag: "내 답", text: "📍 성수동 · 사진 주인: 지연님" },
+      { tag: "내 답", text: "성수동 · 사진 주인: 지연님" },
       { tag: "정답 공개", text: "위치 1점 + 주인 1점" },
     ],
     note: "내 사진이 나오면 쉬어요. 결과가 나오면 사진에 얽힌 이야기를 나눠봐요.",
@@ -98,8 +98,8 @@ const TEMPERATURE_EXAMPLES: Record<TemperatureMode, FlowExample> = {
   basic: {
     items: [
       { tag: "주제", text: "얼마나 당황스러운 상황인가요? (0 전혀 ↔ 100 매우)" },
-      { tag: "비밀 숫자", text: "🔒 80 · 설명하는 지연님만 봐요" },
-      { tag: "지연님의 설명", text: "🗣️ “발표 중에 노트북이 꺼졌어요”" },
+      { tag: "비밀 숫자", text: "80 · 설명하는 지연님만 봐요" },
+      { tag: "지연님의 설명", text: "“발표 중에 노트북이 꺼졌어요”" },
       { tag: "모두의 답", text: "현우 75 · 민지 50" },
       { tag: "결과", text: "정답 80 → 가장 가까운 현우님 +1점" },
     ],
@@ -110,7 +110,7 @@ const TEMPERATURE_EXAMPLES: Record<TemperatureMode, FlowExample> = {
       { tag: "주제", text: "얼마나 당황스러운 상황인가요? (0 전혀 ↔ 100 매우)" },
       { tag: "몰래 쓴 상황", text: "지연: 엘리베이터에 갇힘(85) · 현우: 단톡방 오타(20)" },
       { tag: "내가 세운 줄", text: "단톡방 오타 → 엘리베이터에 갇힘" },
-      { tag: "결과", text: "실제 순서와 같아요 ✅ +1점" },
+      { tag: "결과", text: "실제 순서와 같아요 +1점" },
     ],
     note: "줄을 세울 때는 이름과 상황만 보여요. 숫자는 결과에서 공개돼요.",
   },
@@ -120,18 +120,18 @@ const TEMPERATURE_EXAMPLES: Record<TemperatureMode, FlowExample> = {
 const TOAST_EXAMPLES: Record<ToastMode, FlowExample> = {
   basic: {
     items: [
-      { tag: "지연님의 질문", text: "💬 “나는 아침형 인간이다”" },
-      { tag: "지연님의 예상", text: "🤔 나 포함 2명이 건배할 것 같아" },
-      { tag: "모두 몰래 선택", text: "🥂 건배 2명 · 🙅 패스 2명" },
+      { tag: "지연님의 질문", text: "“나는 아침형 인간이다”" },
+      { tag: "지연님의 예상", text: "나 포함 2명이 건배할 것 같아" },
+      { tag: "모두 몰래 선택", text: "건배 2명 · 패스 2명" },
       { tag: "결과", text: "예상 2명 = 실제 2명 → 지연님 +1점" },
     ],
     note: "누가 건배했는지는 공개하지 않아요. 인원만 보고 서로 추측해봐요.",
   },
   target: {
     items: [
-      { tag: "비밀 목표", text: "🎯 건배 3명 · 질문자 지연님만 봐요" },
-      { tag: "지연님의 질문", text: "💬 “나는 매운 음식을 잘 먹는다”" },
-      { tag: "모두 몰래 선택", text: "🥂 건배 3명 · 🙅 패스 1명" },
+      { tag: "비밀 목표", text: "건배 3명 · 질문자 지연님만 봐요" },
+      { tag: "지연님의 질문", text: "“나는 매운 음식을 잘 먹는다”" },
+      { tag: "모두 몰래 선택", text: "건배 3명 · 패스 1명" },
       { tag: "결과", text: "목표 3명 = 실제 3명 → 지연님 +1점" },
     ],
     note: "목표에 맞게 너무 쉽지도, 어렵지도 않은 질문을 만드는 게 핵심이에요.",
@@ -247,7 +247,7 @@ function PracticeExample({ game, variant }: { game: TutorialGame; variant?: stri
   if (game === "snap-pang")
     return (
       <div className={styles.practice}>
-        <strong>🎨 색깔 · 📦 물건 · 😆 표정 · 🎲 랜덤 모드</strong>
+        <strong>색깔 · 물건 · 표정 · 랜덤 모드</strong>
         <p>
           카메라 인식은 모두 내 스마트폰 안에서만 처리돼요. 표정 라운드에서는 원하면 내 얼굴 대신 3D
           아바타만 보이게 가릴 수 있어요. 모든 라운드는 카메라로 진행해요.

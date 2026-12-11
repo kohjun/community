@@ -12,6 +12,7 @@ import {
   evaluateSwitchGameCompatibility,
 } from "../src/domain/game-room-switch";
 import { gameRoomService, type GamePrincipal } from "../src/server/game-room-service";
+import { CLOCKTOWER_RESULT_TIMEOUT_MS } from "../src/lib/clocktower-physics";
 
 const pg = new PGlite();
 const db = drizzle(pg);
@@ -40,6 +41,61 @@ before(async () => {
 
 after(async () => {
   await pg.close();
+});
+
+test("an existing clocktower room displays the new default title", async () => {
+  const host = makePrincipal(hostId);
+  const { id } = await service.create(hostId, {
+    gameType: "clocktower",
+    title: "시계탑 드롭 3D",
+    capacity: 4,
+    minPlayers: 2,
+  });
+  assert.equal((await service.read(id, host)).title, "시계탑 드롭");
+});
+
+test("a player's room refresh commits clocktower results after the deadline without a host device", async () => {
+  const host = makePrincipal(hostId);
+  const first = makePrincipal();
+  const second = makePrincipal();
+  const { id } = await service.create(hostId, {
+    gameType: "clocktower",
+    title: "시계탑 드롭 테스트",
+    capacity: 4,
+    minPlayers: 2,
+    clocktowerCourseStyle: "chaos",
+  });
+  for (const [player, nickname] of [
+    [first, "민수"],
+    [second, "지연"],
+  ] as const) {
+    await service.connect(id, player);
+    await service.player(id, player, { action: "nickname", nickname });
+    await service.player(id, player, { action: "ready", ready: true });
+  }
+  const lobby = await service.read(id, host);
+  assert.equal(lobby.title, "시계탑 드롭 테스트");
+  const running = await service.host(id, host, { action: "start", revision: lobby.revision });
+  assert.equal(running.clocktower?.stage, "running");
+  nowMs += CLOCKTOWER_RESULT_TIMEOUT_MS - 1;
+  assert.equal((await service.read(id, first)).phase, "playing");
+  nowMs += 1;
+  const finished = await service.read(id, first);
+  const observed = await service.read(id, second);
+  assert.equal(finished.phase, "finished");
+  assert.equal(finished.clocktower?.stage, "result");
+  assert.equal(finished.clocktower?.rankings.length, 2);
+  assert.deepEqual(finished.clocktower?.rankings, observed.clocktower?.rankings);
+  assert.equal(finished.revision, observed.revision);
+  const delayed = await service.host(id, host, {
+    action: "clocktower-complete",
+    revision: running.revision,
+    phaseId: running.clocktower!.phaseId,
+    orderedIds: running.clocktower!.entries.map((entry) => entry.id),
+    finishTimesMs: [1, 2],
+  });
+  assert.deepEqual(delayed.clocktower?.rankings, finished.clocktower?.rankings);
+  assert.equal(delayed.revision, finished.revision);
 });
 
 test("evaluateSwitchGameCompatibility enforces capacity bounds, immediate start eligibility and smart defaults", () => {

@@ -37,7 +37,22 @@ export type SoundEventKey =
   // Quiz / reflex
   | "correct_chime"
   | "wrong_buzz"
-  | "combo_sparkle";
+  | "combo_sparkle"
+  // Per-game signature cues
+  | "coin"
+  | "gavel"
+  | "scribble"
+  | "page_turn"
+  | "sonar_ping"
+  | "pin_drop"
+  | "thermo_tick"
+  | "fizz"
+  | "night_bell"
+  | "dawn_chirp"
+  | "sneak_step"
+  | "bubble"
+  | "chat_ding"
+  | "door_chime";
 
 /** Shared effect names, also used as filenames in public/audio/sfx. */
 export const SOUND_EVENT_KEYS: readonly SoundEventKey[] = [
@@ -74,6 +89,20 @@ export const SOUND_EVENT_KEYS: readonly SoundEventKey[] = [
   "correct_chime",
   "wrong_buzz",
   "combo_sparkle",
+  "coin",
+  "gavel",
+  "scribble",
+  "page_turn",
+  "sonar_ping",
+  "pin_drop",
+  "thermo_tick",
+  "fizz",
+  "night_bell",
+  "dawn_chirp",
+  "sneak_step",
+  "bubble",
+  "chat_ding",
+  "door_chime",
 ];
 
 /** Procedural (Web Audio) background loop moods. Each maps to a pattern in `audio/bgmMoods.ts`. */
@@ -134,7 +163,16 @@ export const GAME_AUDIO_CONFIG: Record<string, GameAudioEntry> = {
     sfx: {},
   },
   clocktower: {
-    bgm: { key: "clocktower", mood: "clockwork", volume: 0.5, fadeInMs: 900, fadeOutMs: 600 },
+    // The live "Clockwork Chase" soundtrack shipped with the 3D release keeps playing on the 2.5D
+    // board (same public URL). The procedural `clockwork` loop is only a fallback if it fails.
+    bgm: {
+      key: "clocktower",
+      mood: "clockwork",
+      src: "/games/clocktower/clockwork-chase.mp3",
+      volume: 0.42,
+      fadeInMs: 900,
+      fadeOutMs: 600,
+    },
     sfx: {},
   },
   "snap-pang": {

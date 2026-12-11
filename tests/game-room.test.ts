@@ -23,6 +23,7 @@ import {
   gameHostActionSchema,
   gamePlayerActionSchema,
   GAME_LEASE_MS,
+  GAME_LOBBY_HOST_TIMEOUT_MS,
   GAME_ROOM_TTL_MS,
 } from "../src/domain/game-room";
 import { AppError } from "../src/server/errors";
@@ -320,6 +321,63 @@ test("closed and expired rooms cannot accept more guests", async () => {
   assert.equal((await service.read(roomId, a)).players.length, 0);
   now = new Date(now.getTime() + GAME_ROOM_TTL_MS);
   await assert.rejects(service.read(roomId, host()), code("NOT_FOUND"));
+});
+test("only a host connection renews a lobby, and the timeout survives guest traffic", async () => {
+  const moderator = host();
+  const initial = await service.connect(roomId, moderator);
+  const created = now.getTime();
+  for (let elapsed = 30_000; elapsed <= GAME_LOBBY_HOST_TIMEOUT_MS; elapsed += 30_000) {
+    now = new Date(created + elapsed);
+    const connected = await service.read(roomId, moderator);
+    assert.equal(connected.phase, "lobby");
+    assert.equal(connected.revision, initial.revision);
+  }
+  assert.deepEqual(wakes, []);
+  const deadline = now.getTime() + GAME_LOBBY_HOST_TIMEOUT_MS;
+  now = new Date(deadline - 1);
+  const guest = person();
+  await service.connect(roomId, guest);
+  await service.player(roomId, guest, { action: "heartbeat" });
+  assert.deepEqual(
+    (await service.mine(owner)).map(({ id }) => id),
+    [roomId],
+  );
+  now = new Date(deadline);
+  await assert.rejects(service.read(roomId, guest), (error: unknown) => {
+    assert.ok(error instanceof AppError);
+    assert.equal(error.code, "NOT_FOUND");
+    assert.match(error.message, /호스트가 5분 동안 다시 연결하지 않아/);
+    return true;
+  });
+  await assert.rejects(service.connect(roomId, moderator), code("NOT_FOUND"));
+  assert.deepEqual(await service.mine(owner), []);
+});
+test("a timely host reconnect renews the lobby and the timeout pauses during play", async () => {
+  const moderator = host();
+  now = new Date(now.getTime() + GAME_LOBBY_HOST_TIMEOUT_MS - 1);
+  await service.connect(roomId, moderator);
+  const reconnected = now.getTime();
+  now = new Date(reconnected + GAME_LOBBY_HOST_TIMEOUT_MS - 1);
+  const guest = person();
+  await joinReady(guest, "참가자 하나");
+  const ready = await joinReady(person(), "참가자 둘");
+  const started = await service.host(roomId, moderator, {
+    action: "start",
+    revision: ready.revision,
+  });
+  now = new Date(now.getTime() + GAME_LOBBY_HOST_TIMEOUT_MS);
+  assert.equal((await service.read(roomId, guest)).phase, "playing");
+  const finished = await service.host(roomId, moderator, {
+    action: "finish",
+    revision: started.revision,
+  });
+  const reset = await service.host(roomId, moderator, {
+    action: "reset",
+    revision: finished.revision,
+  });
+  assert.equal(reset.phase, "lobby");
+  now = new Date(now.getTime() + GAME_LOBBY_HOST_TIMEOUT_MS);
+  await assert.rejects(service.connect(roomId, moderator), code("NOT_FOUND"));
 });
 test("guest rate limits are durable in Postgres and reset in a new window", async () => {
   const a = person();

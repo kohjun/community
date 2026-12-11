@@ -1,9 +1,11 @@
 import { snapPangSettingsFrom } from "../domain/snap-pang";
 import { clocktowerSettingsFrom } from "../domain/clocktower-game";
+import { CLOCKTOWER_TITLE } from "../domain/game-catalog";
 import {
   newClocktower,
   startClocktower,
-  completeClocktower,
+  settleClocktower,
+  tickClocktower,
   abortClocktower,
   clocktowerView,
 } from "./clocktower-game";
@@ -108,7 +110,7 @@ import {
   guessMbti,
   mbtiView,
 } from "./mbti-game";
-import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { Database } from "../db/connection";
 import { gameRooms, gamePlayers, gameRequestLimits } from "../db/game-room-schema";
 import { memberSafety } from "../db/safety-schema";
@@ -121,6 +123,8 @@ import {
   GAME_LEASE_MS,
   GAME_MAX_QUEUE,
   GAME_ROOM_TTL_MS,
+  GAME_LOBBY_HOST_TIMEOUT_MS,
+  isGameLobbyHostExpired,
   type GameRoomView,
 } from "../domain/game-room";
 import {
@@ -210,6 +214,11 @@ export function gameRoomService(
         throw new AppError("FORBIDDEN", "이 방의 호스트 계정으로 로그인해주세요.");
       if (host) await active(tx, who.actor);
       const now = clock();
+      if (isGameLobbyHostExpired(room, now))
+        throw new AppError(
+          "NOT_FOUND",
+          "호스트가 5분 동안 다시 연결하지 않아 게임방이 종료됐어요.",
+        );
       if (room.expiresAt <= now)
         throw new AppError("NOT_FOUND", "사용 기간이 지난 게임방이에요. 새 방을 열어주세요.");
       const players = await tx
@@ -310,6 +319,25 @@ export function gameRoomService(
         changed();
       const priorDrawingStage = room.drawing?.stage;
       await work(tx, room, players, now, changed);
+      const lobbyDeadline = now.getTime() + GAME_LOBBY_HOST_TIMEOUT_MS;
+      // Host requests and stream reads confirm presence. Coalesce closely spaced reads.
+      const renewedLobby =
+        host &&
+        room.phase === "lobby" &&
+        (dirty ||
+          room.lobbyHostExpiresAt === null ||
+          lobbyDeadline - room.lobbyHostExpiresAt.getTime() >= 5_000);
+      if (renewedLobby) {
+        room.lobbyHostExpiresAt = new Date(lobbyDeadline);
+      }
+      if (
+        room.phase === "playing" &&
+        room.clocktower &&
+        tickClocktower(room.clocktower, now.getTime())
+      ) {
+        room.phase = "finished";
+        changed();
+      }
       if (
         room.drawing &&
         ((priorDrawingStage === "live" && room.drawing.stage === "judging") ||
@@ -400,6 +428,7 @@ export function gameRoomService(
             mafia: room.mafia,
             drawing: room.drawing,
             clue: room.clue,
+            lobbyHostExpiresAt: room.phase === "lobby" ? room.lobbyHostExpiresAt : null,
             expiresAt: room.expiresAt,
             temperature: room.temperature,
             toast: room.toast,
@@ -412,6 +441,11 @@ export function gameRoomService(
             nextTicket: room.nextTicket,
             startedAt: room.startedAt,
           })
+          .where(eq(gameRooms.id, roomId));
+      } else if (renewedLobby) {
+        await tx
+          .update(gameRooms)
+          .set({ lobbyHostExpiresAt: room.lobbyHostExpiresAt })
           .where(eq(gameRooms.id, roomId));
       }
       const seat = players.find((p) => p.identityHash === who.identityHash);
@@ -494,7 +528,10 @@ export function gameRoomService(
             ? mbtiView(room.mbti, playerId, now.getTime())
             : null,
         id: room.id,
-        title: room.title,
+        title:
+          settings.gameType === "clocktower" && room.title === "시계탑 드롭 3D"
+            ? CLOCKTOWER_TITLE
+            : room.title,
         capacity: room.capacity,
         minPlayers: room.minPlayers,
         phase: room.phase,
@@ -549,6 +586,7 @@ export function gameRoomService(
   return {
     async mine(actor: string | null) {
       const id = await active(db, actor);
+      const now = clock();
       return db
         .select({
           id: gameRooms.id,
@@ -557,7 +595,17 @@ export function gameRoomService(
           expiresAt: gameRooms.expiresAt,
         })
         .from(gameRooms)
-        .where(and(eq(gameRooms.hostId, id), gt(gameRooms.expiresAt, clock())))
+        .where(
+          and(
+            eq(gameRooms.hostId, id),
+            gt(gameRooms.expiresAt, now),
+            or(
+              ne(gameRooms.phase, "lobby"),
+              isNull(gameRooms.lobbyHostExpiresAt),
+              gt(gameRooms.lobbyHostExpiresAt, now),
+            ),
+          ),
+        )
         .orderBy(desc(gameRooms.createdAt), desc(gameRooms.id))
         .limit(12);
     },
@@ -571,6 +619,7 @@ export function gameRoomService(
         throw new AppError("VALIDATION", "이 게임은 최소 3명으로 설정해주세요.");
       policy("방 제목", value.title);
       await enforceRequestLimit(db, hostId, "game-create", 5);
+      const created = clock().getTime();
       const [room] = await db
         .insert(gameRooms)
         .values({
@@ -580,9 +629,7 @@ export function gameRoomService(
           snapPang:
             value.gameType === "snap-pang" ? newSnapPang(snapPangSettingsFrom(value)) : null,
           clocktower:
-            value.gameType === "clocktower"
-              ? newClocktower(clocktowerSettingsFrom(value))
-              : null,
+            value.gameType === "clocktower" ? newClocktower(clocktowerSettingsFrom(value)) : null,
           mafia: value.gameType === "mafia" ? newMafia(mafiaSettingsFrom(value)) : null,
           drawing: value.gameType === "drawing" ? newDrawing(drawingSettingsFrom(value)) : null,
           clue: value.gameType === "clue" ? newClue(clueSettingsFrom(value)) : null,
@@ -614,7 +661,8 @@ export function gameRoomService(
                 ? newMbti(value.revealLiar)
                 : null,
           hostId,
-          expiresAt: new Date(clock().getTime() + GAME_ROOM_TTL_MS),
+          lobbyHostExpiresAt: new Date(created + GAME_LOBBY_HOST_TIMEOUT_MS),
+          expiresAt: new Date(created + GAME_ROOM_TTL_MS),
         })
         .returning({ id: gameRooms.id });
       return { id: room!.id };
@@ -990,8 +1038,7 @@ export function gameRoomService(
             minPlayers: config.minPlayers,
           };
           if (room.snapPang) candidate.snapPang = newSnapPang(snapPangSettingsFrom(config));
-          if (room.clocktower)
-            candidate.clocktower = newClocktower(clocktowerSettingsFrom(config));
+          if (room.clocktower) candidate.clocktower = newClocktower(clocktowerSettingsFrom(config));
           if (room.mafia) candidate.mafia = newMafia(mafiaSettingsFrom(config));
           if (room.drawing) candidate.drawing = newDrawing(drawingSettingsFrom(config));
           if (room.clue) {
@@ -1074,6 +1121,19 @@ export function gameRoomService(
           (value.action === "close" && room.phase === "closed")
         )
           return;
+        if (value.action === "clocktower-complete") {
+          const clocktower = room.clocktower;
+          if (!clocktower || clocktower.phaseId !== value.phaseId || room.phase === "closed")
+            throw new AppError("CONFLICT", "현재 진행 중인 시계탑 드롭이 아니에요.");
+          if (clocktower.stage === "result") return;
+          if (room.phase !== "playing" || clocktower.stage !== "running")
+            throw new AppError("CONFLICT", "현재 진행 중인 시계탑 드롭이 아니에요.");
+          // Room counters can change while the same race is running. The phase identifies the run.
+          settleClocktower(clocktower, now.getTime());
+          room.phase = "finished";
+          changed();
+          return;
+        }
         if (room.revision !== value.revision)
           throw new AppError("CONFLICT", "참가 현황이 바뀌었어요. 최신 상태에서 다시 눌러주세요.");
         if (room.phase === "closed") throw new AppError("CONFLICT", "종료된 게임방이에요.");
@@ -1148,23 +1208,6 @@ export function gameRoomService(
           if (!room.snapPang || room.phase !== "playing" || room.snapPang.phaseId !== value.phaseId)
             throw new AppError("CONFLICT", "현재 단계에서 진행해주세요.");
           controlSnapPang(room.snapPang, value.command, now.getTime());
-          changed();
-          return;
-        }
-        if (value.action === "clocktower-complete") {
-          if (
-            !room.clocktower ||
-            room.phase !== "playing" ||
-            room.clocktower.phaseId !== value.phaseId
-          )
-            throw new AppError("CONFLICT", "현재 진행 중인 시계탑 드롭이 아니에요.");
-          completeClocktower(
-            room.clocktower,
-            value.orderedIds,
-            value.finishTimesMs,
-            now.getTime(),
-          );
-          room.phase = "finished";
           changed();
           return;
         }

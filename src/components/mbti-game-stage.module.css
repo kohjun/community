@@ -55,7 +55,7 @@
   margin: 0;
   padding: 22px;
   border-radius: 16px;
-  background: #f5f8fc;
+  background: var(--sl-paper);
   color: #26364a;
   font-size: 19px;
   font-weight: 650;
@@ -104,7 +104,7 @@
 .track {
   width: 100%;
   height: 4px;
-  background: #eaf0f8;
+  background: var(--sl-paper-2);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -113,6 +113,12 @@
   height: 100%;
   background: #0a84fe;
   transition: width 0.2s linear;
+}
+.turnOrder summary {
+  cursor: pointer;
+  color: #456080;
+  font-size: 0.8125rem;
+  margin-block: 6px;
 }
 .order {
   display: flex;
@@ -335,17 +341,14 @@
     margin: 0;
   }
   .heading {
-    padding: 10px 12px;
     gap: 6px;
+    padding: 10px 12px;
   }
   .layout {
     flex-direction: column;
   }
   .public {
-    padding: 12px;
-  }
-  .kicker {
-    font-size: 10px;
+    padding: 14px 12px;
   }
   .public h2 {
     margin: 4px 0 10px;
@@ -353,27 +356,8 @@
     letter-spacing: -0.5px;
   }
   .public blockquote {
-    font-size: 15.5px;
-    line-height: 1.5;
-    padding: 12px 14px;
-    border-radius: 13px;
-  }
-  .turn {
-    padding: 12px 0 8px;
-    gap: 8px;
-  }
-  .turn span strong {
-    font-size: 15.5px;
-  }
-  .timer {
-    font-size: 30px;
-  }
-  .order {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 8px 0;
-    gap: 6px;
+    font-size: 16px;
+    padding: 12px;
   }
   .order::-webkit-scrollbar {
     display: none;
@@ -385,17 +369,15 @@
   }
   /* Compact single-row privacy card when masked; expands smoothly when revealed. */
   .private {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    text-align: start;
     order: -1;
     width: auto;
     border-left: 0;
     border-bottom: 1px solid #e6eef8;
     padding: 10px 12px;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 10px;
-    text-align: left;
   }
   .private > svg {
     display: none;
@@ -411,33 +393,26 @@
     font-weight: 700;
   }
   .private h3 {
-    font-size: 20px;
-    margin: 2px 0 0;
-    line-height: 1.2;
+    grid-column: 1;
+    font-size: 22px;
+    margin: 0;
   }
   .private button {
-    min-height: 38px;
-    padding: 7px 12px;
-    flex: none;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    padding-inline: 10px;
   }
-  .private > strong {
-    width: 100%;
-    margin: 2px 0 0;
-    font-size: 12.5px;
-  }
+  .private > strong,
   .private p {
-    width: 100%;
-    margin: 0;
-    font-size: 11.5px;
-    line-height: 1.45;
+    grid-column: 1 / -1;
+    margin-top: 2px;
   }
-  .private[data-revealed="false"] p {
-    display: none;
+  .turn {
+    padding: 12px 0 8px;
+    gap: 8px;
   }
-  .votePanel,
-  .verdict,
-  .guess {
-    padding-top: 12px;
+  .timer {
+    font-size: 32px;
   }
   .choices {
     grid-template-columns: repeat(2, minmax(0, 1fr));

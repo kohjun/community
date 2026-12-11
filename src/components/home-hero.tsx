@@ -78,8 +78,7 @@ export function HomeHero({ audience, onHost }: { audience: Audience; onHost: () 
       <h1 id="sl-hero-title" className="sl-sr-only">
         슬쩍 나와서 리얼하게 노는 퍼블릭 커뮤니티 Sliper
       </h1>
-      {/* Phones get the search engine right above the banner; desktop keeps it in the header. */}
-      <DynamicHeaderSearch className="sl-hero-search" ariaLabel="모임·이야기 통합 검색" />
+      <DynamicHeaderSearch className="sl-hero-search" />
       <div className="sl-hero__stage">
         <aside
           className="sl-hero-quick"

@@ -14,11 +14,11 @@
   background: #f0f7ff;
 }
 .ad-slot.gray {
-  background: #f5f6f8;
+  background: var(--sl-paper);
   border-color: #eaedf1;
 }
 .ad-slot.soft {
-  background: #f5f9fd;
+  background: var(--sl-paper);
 }
 .ad-label {
   position: absolute;
@@ -174,7 +174,7 @@
   height: 100%;
   width: 100%;
   color: #63748b;
-  background: #f1f6fc;
+  background: var(--sl-paper-2);
 }
 .carousel-caption {
   display: flex;
@@ -257,7 +257,7 @@
 .board-intro {
   color: #63748b;
   font-size: 13px;
-  background: #f6f8fb;
+  background: var(--sl-paper);
   border-radius: 12px;
   padding: 18px;
   margin: 0 0 22px;
@@ -298,7 +298,7 @@
 }
 .detail-tags span {
   padding: 4px 9px;
-  background: #f1f5fa;
+  background: var(--sl-paper-2);
   color: #63748b;
   border-radius: 6px;
   font-size: 12px;
@@ -327,7 +327,7 @@
   margin: 24px 0;
   padding: 25px;
   border-radius: 14px;
-  background: #f8f9fb;
+  background: var(--sl-paper);
   border: 1px solid #e5e8ed;
   position: relative;
   overflow: hidden;
@@ -360,25 +360,27 @@
 }
 .event-facts {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 12px 16px;
+  margin: 0;
 }
 .event-facts > div {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  min-width: 0;
 }
 .event-facts svg {
   color: #63748b;
   flex-shrink: 0;
 }
-.event-facts small {
-  display: block;
-  font-size: 10px;
+.event-facts dt {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
   color: #63748b;
   margin-bottom: 2px;
 }
-.event-facts strong {
+.event-facts dd {
+  margin: 0;
   font-size: 13px;
   font-weight: 600;
   color: #334c69;
@@ -524,7 +526,7 @@
   border-radius: 4px;
 }
 .editor-section.tinted {
-  background: #fafbfc;
+  background: var(--sl-paper);
   border: 1px solid #e1ecf8;
   border-radius: 10px;
   padding: 20px;
@@ -581,7 +583,7 @@
 .segmented-control {
   display: flex;
   border-radius: 8px;
-  background: #f1f3f5;
+  background: var(--sl-paper-2);
   padding: 4px;
   margin-bottom: 19px;
   gap: 4px;
@@ -823,7 +825,7 @@
 .profile-interests span {
   padding: 4px 8px;
   border-radius: 6px;
-  background: #f5f7fa;
+  background: var(--sl-paper);
   color: #63748b;
   font-size: 10px;
 }
@@ -876,7 +878,7 @@
   height: 6px;
   border-radius: 6px;
   overflow: hidden;
-  background: #eef2f6;
+  background: var(--sl-paper-2);
   margin: 23px 0 10px;
 }
 .level-progress span {
@@ -932,28 +934,6 @@
   font-size: 18px;
   font-weight: 700;
 }
-.avatar-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0 23px;
-}
-.avatar-picker button {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #e5ebf2;
-  border-radius: 10px;
-  background: #fafbfd;
-  font-size: 25px;
-  color: #63748b;
-}
-.avatar-picker button.selected {
-  color: #63748b;
-  background: #eff6ff;
-  border-color: #aad2ff;
-}
 .interest-picker {
   display: flex;
   flex-wrap: wrap;
@@ -986,7 +966,7 @@
 .achievement {
   padding: 18px 6px;
   border-radius: 12px;
-  background: #f6f8fa;
+  background: var(--sl-paper);
   color: #63748b;
   text-align: center;
 }
@@ -1175,7 +1155,7 @@
   gap: 5px;
   font-size: 10px;
   color: #63748b;
-  background: #f4f8fd;
+  background: var(--sl-paper);
   border-radius: 8px;
   padding: 9px;
   margin: 22px 0 18px;
@@ -1187,7 +1167,7 @@
   margin-bottom: 9px;
   padding: 12px;
   border: 1px solid #e2e8f0;
-  background: #f9fbfd;
+  background: var(--sl-paper);
   border-radius: 9px;
   font-size: 13px;
   outline-offset: 2px;
@@ -1237,7 +1217,7 @@
   margin-bottom: 16px;
 }
 .login-divider > span {
-  background: #edf1f5;
+  background: var(--sl-paper-2);
   height: 1px;
   flex: 1;
 }
@@ -1416,7 +1396,7 @@
   .event-brief h3 {
     font-size: 17px;
   }
-  .event-facts strong {
+  .event-facts dd {
     font-size: 12px;
   }
   .poll-card {
@@ -1490,7 +1470,7 @@
 .recruitment-mode-options button:disabled {
   cursor: not-allowed;
   color: #8792a3;
-  background: #f1f3f6;
+  background: var(--sl-paper-2);
   opacity: 0.65;
 }
 .recruitment-mode-status {
@@ -1498,7 +1478,7 @@
   flex-shrink: 0;
   padding: 2px 5px;
   border-radius: 4px;
-  background: #e5e9ef;
+  background: var(--sl-paper-2);
   color: #687587;
   font-size: 10px;
   line-height: 1.4;

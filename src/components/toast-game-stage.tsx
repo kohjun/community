@@ -243,7 +243,8 @@ export function ToastGameStage({
       if (isQuestioner) juice.sli({ pop: taskRef.current, gameId: "toast" });
       else soundManager.play("roulette_tick", { gameId: "toast" });
     } else if (g.stage === "answering") {
-      juice.clink(0, { pop: questionRef.current, gameId: "toast" });
+      juice.sig("fizz", { pop: questionRef.current, gameId: "toast" });
+      juice.clink(0, { gameId: "toast" });
     } else if (g.stage === "result" && !finishHandledByReveal.current) {
       juice.finish(isWinner, { pop: finalRef.current, gameId: "toast" });
     }

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { juice } from "./juiceHelper";
-import { soundManager, type BgmRole } from "./soundManager";
+import { soundManager, type BgmRole, type BgmScope } from "./soundManager";
 
 export interface UseGameAudioOptions {
   /** Whether this game's BGM should currently play (e.g. stage is not lobby / not finished). */
@@ -15,6 +15,7 @@ export interface UseGameAudioOptions {
   intensity?: number;
   /** 0..1 BGM ducking (e.g. 0.5 during talking phases). */
   duck?: number;
+  scope?: BgmScope;
 }
 
 /**
@@ -23,7 +24,7 @@ export interface UseGameAudioOptions {
  * and page unloads are handled centrally by SoundManager.
  */
 export function useGameAudio(gameId: string | null | undefined, options: UseGameAudioOptions = {}) {
-  const { active = true, variant = null, role, intensity = 0, duck = 0 } = options;
+  const { active = true, variant = null, role, intensity = 0, duck = 0, scope = "stage" } = options;
   const tokenRef = useRef<number | null>(null);
   const latestRef = useRef({ variant, intensity });
   const duckId = useId();
@@ -44,13 +45,13 @@ export function useGameAudio(gameId: string | null | undefined, options: UseGame
 
   useEffect(() => {
     if (!gameId || !active) return;
-    const token = soundManager.requestBgm(gameId, latestRef.current);
+    const token = soundManager.requestBgm(gameId, { ...latestRef.current, scope });
     tokenRef.current = token;
     return () => {
       tokenRef.current = null;
       soundManager.releaseBgm(token);
     };
-  }, [gameId, active]);
+  }, [gameId, active, scope]);
 
   useEffect(() => {
     if (tokenRef.current !== null) soundManager.updateBgm(tokenRef.current, { variant, intensity });

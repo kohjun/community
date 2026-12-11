@@ -204,17 +204,17 @@ test("catalog, tutorial and schema bounds register snap-pang cleanly", () => {
 test("each mode plans only its own missions; random shuffles all four without back-to-back repeats", () => {
   const labels = (preset: SnapPangPreset, rounds: number, rng?: (max: number) => number) =>
     snapPangRoundPlan(preset, rounds, rng).map(snapPangSlotLabel);
-  assert.deepEqual(labels("color", 3), ["🎨 색깔 찾기", "🎨 색깔 찾기", "🎨 색깔 찾기"]);
-  assert.deepEqual(labels("object", 3), ["📦 물건 찾기", "📦 물건 찾기", "📦 물건 찾기"]);
+  assert.deepEqual(labels("color", 3), ["색깔 찾기", "색깔 찾기", "색깔 찾기"]);
+  assert.deepEqual(labels("object", 3), ["물건 찾기", "물건 찾기", "물건 찾기"]);
   assert.deepEqual(labels("face", 5), [
-    "💣 웃음 참기",
-    "🎭 표정 릴레이",
-    "💣 웃음 참기",
-    "🎭 표정 릴레이",
-    "💣 웃음 참기",
+    "웃음 참기",
+    "표정 릴레이",
+    "웃음 참기",
+    "표정 릴레이",
+    "웃음 참기",
   ]);
 
-  const all = ["🎨 색깔 찾기", "📦 물건 찾기", "💣 웃음 참기", "🎭 표정 릴레이"].sort();
+  const all = ["색깔 찾기", "물건 찾기", "웃음 참기", "표정 릴레이"].sort();
   // A fixed RNG must still give every block all four missions and no repeat at block edges.
   for (const rng of [() => 0, (max: number) => max - 1, (max: number) => Math.floor(max / 2)]) {
     const plan = labels("random", 9, rng);
@@ -631,7 +631,7 @@ test("random mode deals all four missions within the first four rounds", async (
   assert.equal(state.phase, "finished");
   assert.deepEqual(
     seen.slice(0, 4).sort(),
-    ["🎨 색깔 찾기", "📦 물건 찾기", "💣 웃음 참기", "🎭 표정 릴레이"].sort(),
+    ["색깔 찾기", "물건 찾기", "웃음 참기", "표정 릴레이"].sort(),
   );
   assert.notEqual(seen[4], seen[3]);
 });

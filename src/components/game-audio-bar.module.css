@@ -186,9 +186,80 @@
 }
 
 .sliderRow input[type="range"] {
+  --volume-track-size: 6px;
+  --volume-thumb-size: 16px;
+  --volume-active: #0068d6;
+  --volume-inactive: #71829a;
+  --volume-direction: to right;
+  --volume-track: linear-gradient(
+    var(--volume-direction),
+    var(--volume-active) var(--volume-fill),
+    var(--volume-inactive) var(--volume-fill)
+  );
+
+  appearance: none;
   flex: 1;
-  accent-color: #0a84fe;
+  min-width: 0;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
   cursor: pointer;
+}
+
+.sliderRow input[type="range"]:dir(rtl) {
+  --volume-direction: to left;
+}
+
+.sliderRow input[type="range"]::-webkit-slider-runnable-track {
+  height: var(--volume-track-size);
+  border-radius: 999px;
+  background: var(--volume-track);
+}
+
+.sliderRow input[type="range"]::-moz-range-track {
+  height: var(--volume-track-size);
+  border-radius: 999px;
+  background: var(--volume-track);
+}
+
+.sliderRow input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--volume-thumb-size);
+  height: var(--volume-thumb-size);
+  margin-block-start: calc((var(--volume-track-size) - var(--volume-thumb-size)) / 2);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--volume-active);
+}
+
+.sliderRow input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--volume-thumb-size);
+  height: var(--volume-thumb-size);
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--volume-active);
+}
+
+.sliderRow input[type="range"]:focus-visible {
+  outline: 2px solid var(--volume-active);
+  outline-offset: 2px;
+}
+
+.sliderRow input[type="range"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  .sliderRow input[type="range"] {
+    --volume-active: Highlight;
+    --volume-inactive: GrayText;
+    forced-color-adjust: none;
+  }
 }
 
 .sliderRow output {
@@ -198,46 +269,6 @@
   font-weight: 750;
   color: #475569;
   font-variant-numeric: tabular-nums;
-}
-
-.testBox {
-  display: grid;
-  gap: 7px;
-  padding-top: 2px;
-}
-
-.testBox small {
-  font-size: 11px;
-  font-weight: 700;
-  color: #64748b;
-}
-
-.testGrid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.testBtn {
-  padding: 5px 9px;
-  border-radius: 999px;
-  border: 1px solid #dbe4f0;
-  background: #f8fafc;
-  color: #1e293b;
-  font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.testBtn:hover {
-  border-color: #0a84fe;
-  color: #0a84fe;
-  background: #eff6ff;
-}
-
-.testBtn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .note {

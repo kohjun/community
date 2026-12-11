@@ -1,3 +1,4 @@
+import type { GameGlyph } from "./game-glyphs";
 import { z } from "zod";
 
 export const SNAP_PANG_PRESETS = ["color", "object", "face", "random"] as const;
@@ -10,7 +11,9 @@ const LEGACY_SNAP_PANG_PRESETS: Record<string, SnapPangPreset> = {
   pokerface: "face",
 };
 export function normalizeSnapPangPreset(value: unknown): unknown {
-  return typeof value === "string" ? (LEGACY_SNAP_PANG_PRESETS[value] ?? value) : value;
+  return typeof value === "string" && Object.hasOwn(LEGACY_SNAP_PANG_PRESETS, value)
+    ? LEGACY_SNAP_PANG_PRESETS[value]
+    : value;
 }
 
 export const SNAP_PANG_ROUND_COUNTS = [3, 5, 7, 9] as const;
@@ -34,37 +37,37 @@ export const SNAP_PANG_PRESET_META: Record<
   }
 > = {
   color: {
-    title: "🎨 색깔 모드",
+    title: "색깔 모드",
     subtitle: "화면에 나온 색깔과 같은 물건을 주변에서 찾아 찍어요. 색이 비슷할수록 점수가 높아요.",
     badge: "얼굴 안 찍음 · 첫 만남 추천",
     cameraNote: "후면 카메라로 물건만 찍어요",
-    games: ["🎨 색깔 찾기"],
+    games: ["색깔 찾기"],
     usesFace: false,
   },
   object: {
-    title: "📦 물건 모드",
+    title: "물건 모드",
     subtitle:
-      "컵·휴대폰·가방처럼 제시된 물건을 카메라에 비추면 자동으로 찍혀요. 빨리 찾을수록 점수가 높아요.",
+      "컵·휴대폰·가방처럼 제시된 물건을 카메라가 인식하면 셔터를 눌러요. 빨리 제출할수록 점수가 높아요.",
     badge: "얼굴 안 찍음",
     cameraNote: "후면 카메라로 물건만 찍어요",
-    games: ["📦 물건 찾기"],
+    games: ["물건 찾기"],
     usesFace: false,
   },
   face: {
-    title: "😆 표정 모드",
+    title: "표정 모드",
     subtitle:
       "웃음 참기와 표정 릴레이를 번갈아 해요. 웃으면 폭탄이 터지고, 제시된 표정을 순서대로 지으면 성공이에요.",
     badge: "친한 모임 추천",
     cameraNote: "전면 카메라 · 얼굴은 내 기기에서만 분석해요",
-    games: ["💣 웃음 참기", "🎭 표정 릴레이"],
+    games: ["웃음 참기", "표정 릴레이"],
     usesFace: true,
   },
   random: {
-    title: "🎲 랜덤 모드",
+    title: "랜덤 모드",
     subtitle: "색깔·물건·웃음 참기·표정 릴레이 중 하나가 라운드마다 무작위로 나와요.",
     badge: "추천",
     cameraNote: "라운드마다 후면·전면 카메라를 바꿔 써요",
-    games: ["🎨 색깔 찾기", "📦 물건 찾기", "💣 웃음 참기", "🎭 표정 릴레이"],
+    games: ["색깔 찾기", "물건 찾기", "웃음 참기", "표정 릴레이"],
     usesFace: true,
   },
 };
@@ -113,9 +116,9 @@ export function snapPangRoundPlan(
 }
 
 export function snapPangSlotLabel(slot: SnapRoundSlot): string {
-  if (slot.kind === "color") return "🎨 색깔 찾기";
-  if (slot.kind === "object") return "📦 물건 찾기";
-  return slot.face === "face-copy" ? "🎭 표정 릴레이" : "💣 웃음 참기";
+  if (slot.kind === "color") return "색깔 찾기";
+  if (slot.kind === "object") return "물건 찾기";
+  return slot.face === "face-copy" ? "표정 릴레이" : "웃음 참기";
 }
 
 export type SnapPangSettings = {
@@ -145,9 +148,8 @@ export const snapPangSettingsFields = {
 /** Saved rooms may still carry a pre-split preset; read them as the closest current mode. */
 export function normalizeSnapPangSettings(settings: SnapPangSettings): SnapPangSettings {
   const preset = normalizeSnapPangPreset(settings.preset) as SnapPangPreset;
-  return preset === settings.preset
-    ? settings
-    : { ...settings, preset: SNAP_PANG_PRESETS.includes(preset) ? preset : "random" };
+  const supportedPreset = SNAP_PANG_PRESETS.includes(preset) ? preset : "random";
+  return supportedPreset === settings.preset ? settings : { ...settings, preset: supportedPreset };
 }
 
 export function snapPangSettingsFrom(config: {
@@ -197,13 +199,13 @@ export type SnapMission = SnapColorMission | SnapObjectMission | SnapFaceMission
 
 export const SNAP_EXPRESSION_LABELS: Record<
   SnapExpressionId,
-  { label: string; emoji: string; cue: string }
+  { label: string; icon: GameGlyph; cue: string }
 > = {
-  surprise: { label: "깜짝 놀람", emoji: "😮", cue: "입을 크게 벌리고 눈을 동그랗게!" },
-  wink: { label: "한쪽 윙크", emoji: "😉", cue: "한쪽 눈을 감고 살짝 미소!" },
-  angry: { label: "찌푸리기", emoji: "😠", cue: "눈썹을 가운데로 확 모아보세요!" },
-  happy: { label: "활짝 웃기", emoji: "😁", cue: "입꼬리를 끝까지 올려 활짝!" },
-  pucker: { label: "휘파람 입", emoji: "😗", cue: "입술을 동그랗게 쭉 모아보세요!" },
+  surprise: { label: "깜짝 놀람", icon: "surprise", cue: "입을 크게 벌리고 눈을 동그랗게!" },
+  wink: { label: "한쪽 윙크", icon: "wink", cue: "한쪽 눈을 감고 살짝 미소!" },
+  angry: { label: "찌푸리기", icon: "angry", cue: "눈썹을 가운데로 확 모아보세요!" },
+  happy: { label: "활짝 웃기", icon: "happy", cue: "입꼬리를 끝까지 올려 활짝!" },
+  pucker: { label: "휘파람 입", icon: "pucker", cue: "입술을 동그랗게 쭉 모아보세요!" },
 };
 
 export const SNAP_COLOR_BANK: readonly Omit<SnapColorMission, "kind">[] = [

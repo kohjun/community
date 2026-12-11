@@ -10,6 +10,7 @@ import {
 } from "@/domain/clocktower-game";
 import type { GameRoomView } from "@/domain/game-room";
 import {
+  clocktowerResultTimeoutMs,
   createClocktowerWorld,
   fastForwardClocktower,
   type ClocktowerMarbleSim,
@@ -23,86 +24,128 @@ import styles from "./clocktower-stage.module.css";
 
 type Send = (action: Record<string, unknown>, host?: boolean) => Promise<boolean> | void;
 
-interface ClocktowerStageProps {
+export function ClocktowerGameStage({
+  room,
+  game,
+  busy,
+  onAction,
+  onRefresh,
+}: {
   room: GameRoomView;
   game: ClocktowerView;
   busy: boolean;
   onAction: Send;
-}
+  onRefresh: () => void;
+}) {
+  const [showLabels, setShowLabels] = useState(false);
+  const audioSettings = useSoundSettings();
+  const muted = audioSettings.muted || !audioSettings.sfxEnabled;
+  const [hud, setHud] = useState<ClocktowerHudSnapshot | null>(null);
+  const submittedPhaseRef = useRef<string | null>(null);
+  const skipRef = useRef<AbortController | null>(null);
+  useEffect(() => () => skipRef.current?.abort(), [game.phaseId, game.stage]);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const refresh = useRef(onRefresh);
+  refresh.current = onRefresh;
 
-export function ClocktowerGameStage(props: ClocktowerStageProps) {
-  const { game } = props;
+  // A room update serializes a fresh entries array even when the race has not changed, so key the
+  // world on its content — otherwise every update would restart the running race.
+  const entrySnapshot = JSON.stringify(game.entries);
+  const rankingSnapshot = game.stage === "result" ? JSON.stringify(game.rankings) : null;
+  const world = useMemo(() => {
+    const w = createClocktowerWorld({
+      seed: game.seed,
+      entries: JSON.parse(entrySnapshot) as ClocktowerView["entries"],
+      courseStyle: game.settings.courseStyle,
+      winRule: game.settings.winRule,
+      pickCount: game.settings.pickCount,
+    });
+    if (rankingSnapshot) {
+      // Completed rooms can contain results recorded by a previous physics engine.
+      const rankings = JSON.parse(rankingSnapshot) as ClocktowerView["rankings"];
+      const marblesById = new Map(w.marbles.map((marble) => [marble.id, marble]));
+      for (const row of rankings) {
+        const marble = marblesById.get(row.entryId);
+        if (!marble) continue;
+        marble.finished = true;
+        marble.finishMs = row.finishMs;
+        w.finishOrder.push(marble);
+        w.elapsedMs = Math.max(w.elapsedMs, row.finishMs);
+      }
+      w.completed = true;
+    }
+    return w;
+  }, [
+    game.seed,
+    entrySnapshot,
+    game.settings.courseStyle,
+    game.settings.winRule,
+    game.settings.pickCount,
+    game.stage,
+    rankingSnapshot,
+  ]);
+
+  const worldRef = useRef(world);
+  worldRef.current = world;
+
+  // BGM follows the running stage; cues fire on real stage edges only, so re-entering a room that
+  // already shows the result never replays the fanfare.
   useGameAudio("clocktower", { active: game.stage === "running" });
   useEdge(
     `${game.phaseId}:${game.stage}`,
     () => {
-      if (game.stage === "running") clocktowerSfx.playStartChime();
-      if (game.stage === "result") {
-        if (game.settings.winRule === "last" || game.settings.winRule === "bottom-n")
+      if (game.stage === "running") {
+        clocktowerSfx.playStartChime();
+      } else if (game.stage === "result") {
+        if (game.settings.winRule === "last" || game.settings.winRule === "bottom-n") {
           juice.penalty();
-        else juice.win();
+        } else {
+          juice.win();
+        }
       }
     },
     () => {
       if (game.stage === "running") clocktowerSfx.playStartChime();
     },
   );
-  return <ClocktowerRound key={`${game.phaseId}:${game.stage}`} {...props} />;
-}
 
-function ClocktowerRound({ room, game, busy, onAction }: ClocktowerStageProps) {
-  const [showLabels, setShowLabels] = useState(true);
-  const audioSettings = useSoundSettings();
-  const muted = audioSettings.muted || !audioSettings.sfxEnabled;
-  const [hud, setHud] = useState<ClocktowerHudSnapshot | null>(null);
-  const submittedRef = useRef(false);
-  const skipRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 900px)").matches)
+      stageRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [game.stage]);
 
-  // A fresh network snapshot of the same round must not restart the local simulation.
-  const [world] = useState(() => {
-    const w = createClocktowerWorld({
-      seed: game.seed,
-      entries: game.entries,
-      courseStyle: game.settings.courseStyle,
-      winRule: game.settings.winRule,
-      pickCount: game.settings.pickCount,
-    });
-    if (game.stage === "result") {
-      const byId = new Map(w.marbles.map((marble) => [marble.id, marble]));
-      for (const row of game.rankings) {
-        const marble = byId.get(row.entryId);
-        if (!marble) continue;
-        marble.finished = true;
-        marble.finishMs = row.finishMs;
-        w.finishOrder.push(marble);
-      }
-      w.elapsedMs = w.finishOrder.at(-1)?.finishMs ?? 0;
-      w.gateOpened = true;
-      w.gateProgress = 1;
-      w.completed = true;
-    }
-    return w;
-  });
-
-  const worldRef = useRef(world);
-  useEffect(() => () => skipRef.current?.abort(), []);
+  // Refresh after the server's settlement deadline so every phone gets the result if the host left.
+  useEffect(() => {
+    if (game.stage !== "running" || game.startedAt === null) return;
+    const delay = Math.max(
+      0,
+      game.startedAt + clocktowerResultTimeoutMs(game.entries.length) - game.serverNow,
+    );
+    const timer = window.setTimeout(() => refresh.current(), delay + 250);
+    return () => window.clearTimeout(timer);
+  }, [game.serverNow, game.startedAt, game.stage, game.entries.length]);
 
   const submitFinalOrder = useCallback(
-    async (ordered: ClocktowerMarbleSim[]) => {
+    (ordered: ClocktowerMarbleSim[]) => {
       if (!room.isHost || game.stage !== "running") return;
-      if (submittedRef.current) return;
-      submittedRef.current = true;
-      const saved = await onAction(
-        {
-          action: "clocktower-complete",
-          revision: room.revision,
-          phaseId: game.phaseId,
-          orderedIds: ordered.map((m) => m.id),
-          finishTimesMs: ordered.map((m) => Math.max(0, Math.round(m.finishMs))),
-        },
-        true,
-      );
-      if (saved === false) submittedRef.current = false;
+      if (submittedPhaseRef.current === game.phaseId) return;
+      submittedPhaseRef.current = game.phaseId;
+      void Promise.resolve(
+        onAction(
+          {
+            action: "clocktower-complete",
+            revision: room.revision,
+            phaseId: game.phaseId,
+            orderedIds: ordered.map((m) => m.id),
+            finishTimesMs: ordered.map((m) => Math.max(0, Math.round(m.finishMs))),
+          },
+          true,
+        ),
+      ).then((accepted) => {
+        // Allow a retry when the server rejected the submission (e.g. a stale revision).
+        if (accepted === false && submittedPhaseRef.current === game.phaseId)
+          submittedPhaseRef.current = null;
+      });
     },
     [room.isHost, room.revision, game.stage, game.phaseId, onAction],
   );
@@ -131,11 +174,11 @@ function ClocktowerRound({ room, game, busy, onAction }: ClocktowerStageProps) {
   );
 
   return (
-    <div className={styles.wrap}>
+    <div className={styles.wrap} ref={stageRef}>
       {game.stage === "result" && (
         <section className={styles.resultSpotlight} aria-live="polite">
           <span className={styles.eyebrow}>
-            <Trophy size={13} aria-hidden="true" /> {courseMeta.label} · {ruleMeta.label} 결과 확정
+            <Trophy size={13} /> {courseMeta.label} · {ruleMeta.label} 결과 확정
           </span>
           <h3>{outcome.headline}</h3>
           <p>{outcome.subline}</p>
@@ -153,21 +196,22 @@ function ClocktowerRound({ room, game, busy, onAction }: ClocktowerStageProps) {
       )}
 
       <div className={styles.mainGrid}>
-        {/* 3D Clocktower Canvas */}
+        {/* 2.5D Clocktower Board */}
         <section
           className={styles.stageCard}
           data-juice-stage=""
-          aria-label="시계탑 드롭 3D 경기장"
+          data-result={game.stage === "result"}
+          aria-label="시계탑 드롭 경기장"
         >
           <div className={styles.canvasBox}>
             <div className={styles.hudTop}>
               <div className={styles.hudGroup}>
                 <span className={`${styles.hudBadge} ${styles.hudBadgeAccent}`}>
-                  <Trophy size={12} aria-hidden="true" /> {ruleMeta.shortLabel}
+                  <Trophy size={13} aria-hidden="true" /> {ruleMeta.shortLabel}
                 </span>
                 <span className={styles.hudBadge}>
-                  <Flag size={12} aria-hidden="true" /> {hud?.finishedCount ?? game.rankings.length}
-                  /{game.entries.length} 골인
+                  <Flag size={12} /> {hud?.finishedCount ?? game.rankings.length}/
+                  {game.entries.length} 골인
                 </span>
                 {hud && (
                   <span className={styles.hudBadge}>{(hud.elapsedMs / 1000).toFixed(1)}초</span>
@@ -184,43 +228,42 @@ function ClocktowerRound({ room, game, busy, onAction }: ClocktowerStageProps) {
                     setShowLabels((v) => !v);
                   }}
                 >
-                  <Tag size={12} aria-hidden="true" /> 이름표
+                  <Tag size={12} /> 이름표
                 </button>
                 <button
                   type="button"
-                  className={`${styles.iconBtn} ${styles.desktopAudioBtn}`}
+                  className={styles.iconBtn}
                   onClick={() => {
                     soundManager.unlockAudio();
                     soundManager.toggleMute();
                   }}
                   aria-label={muted ? "효과음 켜기" : "효과음 끄기"}
                 >
-                  {muted ? (
-                    <VolumeX size={14} aria-hidden="true" />
-                  ) : (
-                    <Volume2 size={14} aria-hidden="true" />
-                  )}
+                  {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
                 </button>
                 {room.isHost && game.stage === "running" && (
                   <button
                     type="button"
-                    className={`${styles.iconBtn} ${styles.iconBtnAccent}`}
+                    className={styles.iconBtn}
                     disabled={busy}
                     onClick={handleSkipToResult}
                   >
-                    <FastForward size={13} aria-hidden="true" /> 결과 바로 보기
+                    <FastForward size={13} /> 결과 바로 보기
                   </button>
                 )}
               </div>
             </div>
 
             {hud?.slowMoActive && game.stage === "running" && (
-              <div className={styles.slowMoBanner}>SLOW MOTION · 슬롯 진입!</div>
+              <div className={styles.slowMoBanner}>결승 구간 · 슬로 모션</div>
             )}
 
             {hud?.latestEvent && game.stage === "running" && (
               <div className={styles.commentaryBar} aria-live="polite">
-                <span className={styles.commentaryPill}>{hud.latestEvent.text}</span>
+                <span className={styles.commentaryPill}>
+                  <Flag size={13} aria-hidden="true" />
+                  {hud.latestEvent.text}
+                </span>
               </div>
             )}
 
@@ -307,13 +350,9 @@ function ClocktowerRound({ room, game, busy, onAction }: ClocktowerStageProps) {
           )}
 
           <p className={styles.statusNote}>
-            <Sparkles
-              size={13}
-              aria-hidden="true"
-              style={{ display: "inline", verticalAlign: "-2px" }}
-            />{" "}
-            같은 시드(<code>#{game.seed % 10000}</code>)로 방에 있는 모든 휴대폰이 똑같은 물리 역전
-            장면을 동시에 봐요.
+            <Sparkles size={13} style={{ display: "inline", verticalAlign: "-2px" }} /> 같은 시드(
+            <code>#{game.seed % 10000}</code>)로 방에 있는 모든 휴대폰이 똑같은 물리 역전 장면을
+            동시에 봐요.
           </p>
         </aside>
       </div>

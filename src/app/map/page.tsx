@@ -24,11 +24,20 @@ export default async function Page({
       : null;
   const selectedEvent = uuidSchema.safeParse(query.event);
   const selectedPlace = uuidSchema.safeParse(query.place);
-  const initial = await eventMapService(getDatabase()).list(actor, {});
+  const initial = await eventMapService(getDatabase()).list(actor, {
+    mode: "event",
+    openOnly: true,
+    eventId: selectedEvent.data,
+  });
+  const initialPin = selectedEvent.success
+    ? initial.events.find((event) => event.id === selectedEvent.data)
+    : selectedPlace.success
+      ? null
+      : initial.events[0];
   return (
     <EventMapCommunity
       initial={initial}
-      initialFocus={point?.success ? point.data : null}
+      initialFocus={point?.success ? point.data : (initialPin ?? null)}
       initialSelection={
         selectedEvent.success
           ? `event:${selectedEvent.data}`

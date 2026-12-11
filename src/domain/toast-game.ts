@@ -1,3 +1,4 @@
+import type { GameGlyph } from "./game-glyphs";
 export type ToastMode = "basic" | "target";
 export type ToastSettings = { mode: ToastMode; rounds: number; answerSeconds: number };
 export type ToastResult = {
@@ -49,7 +50,7 @@ export type ToastView = {
 export const TOAST_MODE_INFO = {
   basic: {
     title: "인원 맞히기",
-    emoji: "🥂",
+    icon: "toast",
     badge: "기본 · 처음이라면 추천",
     description: "질문자가 질문을 내고, 나를 포함해 몇 명이 건배할지 예상해요.",
     rules: "예상 인원이 딱 맞으면 질문자 +1점",
@@ -73,7 +74,7 @@ export const TOAST_MODE_INFO = {
   },
   target: {
     title: "목표 인원 맞추기",
-    emoji: "🎯",
+    icon: "target",
     badge: "심화 · 눈치 고수용",
     description: "질문자에게 비밀 목표 인원이 주어져요. 딱 그만큼 건배할 질문을 만들어요.",
     rules: "건배 인원이 목표와 같으면 질문자 +1점",
@@ -100,7 +101,7 @@ export const TOAST_MODE_INFO = {
   ToastMode,
   {
     title: string;
-    emoji: string;
+    icon: GameGlyph;
     badge: string;
     description: string;
     rules: string;

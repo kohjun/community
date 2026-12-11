@@ -267,9 +267,10 @@ export function DrawingGameStage({
   const taskRef = useRef<HTMLDivElement | null>(null);
   const guessesRef = useRef<HTMLUListElement | null>(null);
   useGameAudio("drawing", { active: !finished && game.stage !== "lobby" });
-  useEdge(game.phaseId, () => juice.flip({ pop: taskRef.current, gameId: "drawing" }));
+  useEdge(game.phaseId, () => juice.sig("page_turn", { pop: taskRef.current, gameId: "drawing" }));
   useEdge(drawingNow && !game.submitted && !game.paused, (next, prev) => {
-    if (next && !prev) juice.sli({ pop: taskRef.current, gameId: "drawing" });
+    if (next && !prev)
+      juice.sig("scribble", { pop: taskRef.current, haptic: 12, gameId: "drawing" });
   });
   useEdge(`${game.phaseId}:${game.submitted}`, (next, prev) => {
     if (next.split(":")[0] === prev.split(":")[0] && game.submitted)

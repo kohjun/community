@@ -160,13 +160,15 @@ test("home screen manifest and official logo icons are available without authent
     start_url: string;
     scope: string;
     theme_color: string;
+    background_color: string;
     icons: { src: string; sizes: string; type: string }[];
   };
   assert.match(manifest.name, /Sliper/);
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "/");
   assert.equal(manifest.scope, "/");
-  assert.equal(manifest.theme_color, "#0A84FE");
+  assert.equal(manifest.theme_color.toLowerCase(), "#0a84fe");
+  assert.equal(manifest.background_color.toLowerCase(), "#0a84fe");
   for (const size of [192, 512]) {
     const icon = manifest.icons.find((entry) => entry.sizes === `${size}x${size}`);
     assert.ok(icon);

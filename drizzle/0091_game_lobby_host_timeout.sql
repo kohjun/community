@@ -1,0 +1,1 @@
+ALTER TABLE "sliper"."game_rooms" ADD COLUMN "lobby_host_expires_at" timestamp with time zone DEFAULT now() + interval '5 minutes';

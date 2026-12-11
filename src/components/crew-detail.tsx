@@ -369,9 +369,8 @@ function CrewContributionForm({ store }: { store: CrewStore }) {
         </h2>
       </div>
       <p className="crew-form-note">
-        행사 주최자나 지정 담당자가 행사 종료 후 QR 참석 기록과 참가 전적을 확인해 등록합니다.
-        자신의 기여는 다른 행사 담당자가 확인해야 해요. 크루 운영 권한만으로 참가 기록을 만들 수는
-        없어요.
+        행사 주최자가 행사 종료 후 QR 참석 기록과 참가 전적을 확인해 등록합니다. 자신의 기여는 다른
+        행사 담당자가 확인해야 해요. 크루 운영 권한만으로 참가 기록을 만들 수는 없어요.
       </p>
       {!operatorEvents.length ? (
         <p className="crew-form-note">직접 담당하는 행사를 연결하면 기여를 확인할 수 있어요.</p>

@@ -1,7 +1,6 @@
 "use client";
 import { loginHref } from "@/domain/login-return";
 import { useRouter } from "next/navigation";
-import { flushSync } from "react-dom";
 import { useAdSenseContentGuard } from "./adsense-provider";
 import type { FeedQuery } from "@/domain/community";
 import { communityLocation } from "@/domain/community-location";
@@ -19,7 +18,6 @@ import {
   Home,
   List,
   Pencil,
-  Search,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +25,7 @@ import Link from "next/link";
 import { PostDetailContent } from "./post-detail-content";
 import dynamic from "next/dynamic";
 import { HomeSections } from "./home-sections";
+import { ExampleGallery } from "./example-gallery";
 import { CATEGORY_ICONS } from "./category-icons";
 import { CommunityCategoryMenu } from "./community-category-menu";
 import { useAudience } from "@/lib/audience";
@@ -150,8 +149,6 @@ export function SliperCommunity({
   );
   const [choosingRecruitment, setChoosingRecruitment] = useState(false);
   const [audience] = useAudience();
-  const [searchOpen, setSearchOpen] = useState(!!initialQuery.search);
-  const searchInput = useRef<HTMLInputElement>(null);
   const wide = useMediaQuery("(min-width: 1080px)");
   useEffect(() => {
     if (!initialComposeTopic) return;
@@ -315,7 +312,6 @@ export function SliperCommunity({
     filtered.length === 0;
   useAdSenseContentGuard(advertisingBlocked);
   const recruitmentCards = kind === "모집" && recruitmentLayout === "card";
-  const PostPreview = recruitmentCards ? CommunityRecruitmentCard : CommunityPostRow;
   const questionTab = storyBoard && kind === "이야기" && discussionType === "question";
   function writeForBoard() {
     if (meetupBoard === "lightning") {
@@ -491,6 +487,7 @@ export function SliperCommunity({
         본문으로 바로가기
       </a>
       <SiteHeader
+        mobileSlogan={!storyBoard}
         activeSection={
           view === "stories"
             ? "stories"
@@ -499,42 +496,17 @@ export function SliperCommunity({
               : "home"
         }
         search={
-          <>
-            <button
-              type="button"
-              className="sl-icon-button sl-search-toggle"
-              aria-label={searchOpen ? "검색 닫기" : "검색 열기"}
-              aria-expanded={searchOpen}
-              onClick={() => {
-                // Commit before focusing so mobile browsers open the keyboard within the tap.
-                flushSync(() => setSearchOpen(!searchOpen));
-                if (!searchOpen) searchInput.current?.focus();
-              }}
-            >
-              {searchOpen ? <X size={20} /> : <Search size={20} />}
-            </button>
-            <DynamicHeaderSearch
-              inputRef={searchInput}
-              open={searchOpen}
-              value={query}
-              ariaLabel="커뮤니티 검색"
-              onChange={(next) => {
-                setQuery(next);
-                if (view !== "stories") setView("home");
-              }}
-              onSubmitQuery={() => {
-                feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-              onSelectKeyword={(keyword) => {
-                setQuery(keyword);
-                if (view !== "stories") setView("home");
-                setSearchOpen(false);
-                requestAnimationFrame(() => {
-                  feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-                });
-              }}
-            />
-          </>
+          <DynamicHeaderSearch
+            value={query}
+            ariaLabel="커뮤니티 검색"
+            onChange={(next) => {
+              setQuery(next);
+              if (view !== "stories") setView("home");
+            }}
+            onSubmitQuery={() => {
+              feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+          />
         }
       />
 
@@ -561,7 +533,6 @@ export function SliperCommunity({
             bookmarked={store.bookmarked}
             busy={store.busy}
             canWrite={store.canWrite}
-            onAllRecruits={browseRecruitments}
           />
         )}
 
@@ -863,13 +834,22 @@ export function SliperCommunity({
                   글을 불러오는 중이에요.
                 </p>
               )}
+              {meetupBoard === "event" &&
+                view === "home" &&
+                category === "all" &&
+                !query &&
+                !discoveryActive &&
+                !store.loading &&
+                !store.feedError &&
+                (store.pagination?.page ?? 1) === 1 && <ExampleGallery kind="event" mobileSwipe />}
               {filtered.length ? (
                 recruitmentCards ? (
                   <div className="recruitment-card-grid">
                     {filtered.map((post) => (
-                      <PostPreview
+                      <CommunityRecruitmentCard
                         key={post.id}
                         post={post}
+                        showImage
                         busy={store.busy}
                         canWrite={store.canWrite}
                         onOpen={() => openPost(post)}
@@ -883,7 +863,7 @@ export function SliperCommunity({
                   <div className="post-list sl-post-list">
                     {filtered.map((post, index) => (
                       <Fragment key={post.id}>
-                        <PostPreview
+                        <CommunityPostRow
                           post={post}
                           busy={store.busy}
                           canWrite={store.canWrite}

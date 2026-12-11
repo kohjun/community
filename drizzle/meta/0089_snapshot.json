@@ -1,5 +1,5 @@
 {
-  "id": "80fd2130-190e-4e39-885d-510e8a8b689f",
+  "id": "eaf72042-a6e1-456d-80fa-e4d11dd5b598",
   "prevId": "76f999c9-c247-4900-a981-90e4a1637b6c",
   "version": "7",
   "dialect": "postgresql",
@@ -499,12 +499,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "mafia": {
-          "name": "mafia",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "drawing": {
           "name": "drawing",
           "type": "jsonb",
@@ -611,6 +605,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "mafia": {
+          "name": "mafia",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

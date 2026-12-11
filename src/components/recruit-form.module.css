@@ -124,6 +124,17 @@
   opacity: 0.45;
 }
 
+@media (pointer: coarse) {
+  .chip {
+    min-height: 48px;
+  }
+
+  .mini > .input {
+    min-height: 48px;
+    font-size: 1rem;
+  }
+}
+
 .chip:focus-visible,
 .day:focus-visible,
 .segment button:focus-visible {

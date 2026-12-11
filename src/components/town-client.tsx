@@ -334,7 +334,7 @@ export function TownClient() {
     if (voiceLive || next === null || prev === null || next <= prev) return;
     const last = view?.messages.at(-1);
     if (last && last.author !== view?.me)
-      soundManager.play("morph_pop", { intensity: 0.35, gameId: "town" });
+      soundManager.play("chat_ding", { intensity: 0.5, gameId: "town" });
   });
   useEdge(view ? view.players.length : null, (next, prev) => {
     if (!voiceLive && next !== null && prev !== null && next > prev)

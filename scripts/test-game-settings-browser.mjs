@@ -316,7 +316,9 @@ try {
   await join(3);
   assert.equal((await hostView()).readyCount, 3);
   await click(panel(hp).getByRole("button", { name: "설정 변경", exact: true }));
-  await panel(hp).getByRole("radio", { name: /목표 인원 맞추기/ }).check({ force: true });
+  await panel(hp)
+    .getByRole("radio", { name: /목표 인원 맞추기/ })
+    .check({ force: true });
   await panel(hp).getByLabel("게임방 설정 건배 라운드", { exact: true }).selectOption("3");
   await panel(hp).getByLabel("게임방 설정 건배 제한시간", { exact: true }).selectOption("60");
   await panel(hp).getByLabel("게임방 설정 참가 정원", { exact: true }).selectOption("4");

@@ -138,7 +138,6 @@ export function VerifiedEventReviews({ postId }: { postId: string }) {
             meetupType: data.meetupType ?? "event",
             qrVerified: Boolean(data.checkedAt),
           }}
-          source="page"
           onSubmitted={(updated) => setData(updated)}
         />
       )}

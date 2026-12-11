@@ -76,7 +76,7 @@ export function ToastSettingsFields({
         </label>
       </div>
       <small>
-        ⏱️ {capacity}명이 모두 참여하면 질문 {capacity * value.rounds}개, 길어야 약 {minutes}
+        {capacity}명이 모두 참여하면 질문 {capacity * value.rounds}개, 길어야 약 {minutes}
         분이에요. 누가 건배했는지는 끝까지 공개하지 않아요.
       </small>
     </>

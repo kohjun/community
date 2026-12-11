@@ -10,8 +10,8 @@ export interface BgmVoice {
   setIntensity(level: number): void;
 }
 
-/** Procedural loops are mixed with soft voices, so they get a fixed makeup gain. */
-const PROCEDURAL_MAKEUP = 3.2;
+/** Procedural loops are mixed with moderate voice peaks; this brings them to a clear background level. */
+const PROCEDURAL_MAKEUP = 2.2;
 const LOOKAHEAD_SEC = 0.22;
 const PUMP_INTERVAL_MS = 50;
 
@@ -109,10 +109,13 @@ export class ProceduralBgmVoice implements BgmVoice {
     let guard = 0;
     while (this.nextTime < horizon && guard++ < 24) {
       try {
+        const loopStep = this.step % (this.mood.stepsPerBar * this.mood.bars);
         this.mood.play({
           kit: this.kit,
           out: this.bus,
-          step: this.step % this.mood.loopSteps,
+          step: loopStep,
+          bar: Math.floor(loopStep / this.mood.stepsPerBar),
+          pos: loopStep % this.mood.stepsPerBar,
           time: this.nextTime,
           stepDur: this.stepDur,
           intensity: this.intensity,

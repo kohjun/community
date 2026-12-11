@@ -638,6 +638,13 @@
       "when": 1795960000000,
       "tag": "0090_clocktower_drop",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796051838148,
+      "tag": "0091_game_lobby_host_timeout",
+      "breakpoints": true
     }
   ]
 }

@@ -1,13 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { UserRound } from "lucide-react";
-import type { SiteNavigationOverride } from "@/domain/navigation";
+import { AUDIENCE_SWITCH_ENABLED, type SiteNavigationOverride } from "@/domain/navigation";
 import { NotificationBell } from "./notification-bell";
 import { SiteNavigation } from "./site-navigation";
 import { TestAccountControls } from "./test-account-controls";
 import { SliperMark } from "./sliper-mark";
 import { AudienceToggle } from "./audience-toggle";
-import { DynamicHeaderSearchLink } from "./dynamic-search-box";
+import { DynamicHeaderSearch } from "./dynamic-search-box";
 
 /** Brand mark and wordmark shared by header and footer. */
 export function SiteBrand({ mark = true }: { mark?: boolean }) {
@@ -27,35 +27,39 @@ export function SiteBrand({ mark = true }: { mark?: boolean }) {
  */
 export function SiteHeader({
   activeSection,
+  mobileSlogan = false,
   search,
 }: {
   activeSection?: SiteNavigationOverride;
+  mobileSlogan?: boolean;
   search?: ReactNode;
 }) {
   return (
-    <header className="sl-header">
+    <header className="sl-header" data-mobile-slogan={mobileSlogan || undefined}>
       <div className="sl-header__inner">
         <div className="sl-header__top">
           <div className="sl-header__brand">
             <SiteBrand mark />
             <span className="sl-header__slogan">일상에 예능 한 스푼</span>
           </div>
+          <div className="sl-header__search">{search ?? <DynamicHeaderSearch />}</div>
           <div className="sl-header__tools">
-            {search ?? <DynamicHeaderSearchLink />}
             <span className="sl-header__notifications">
               <NotificationBell />
             </span>
-            <Link
-              className="sl-icon-button sl-header__desktop-only"
-              href="/mypage"
-              aria-label="마이페이지"
-              title="마이페이지"
-            >
-              <UserRound size={19} aria-hidden="true" />
-            </Link>
-            <TestAccountControls fallbackLogin />
+            <div className="sl-header__desktop-only">
+              <Link
+                className="sl-icon-button"
+                href="/mypage"
+                aria-label="마이페이지"
+                title="마이페이지"
+              >
+                <UserRound size={19} aria-hidden="true" />
+              </Link>
+              <TestAccountControls fallbackLogin />
+            </div>
           </div>
-          <AudienceToggle />
+          {AUDIENCE_SWITCH_ENABLED && <AudienceToggle />}
         </div>
         <div className="sl-header__nav-row">
           <SiteNavigation {...(activeSection ? { activeSection } : {})} />

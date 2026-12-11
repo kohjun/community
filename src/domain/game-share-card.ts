@@ -1,4 +1,4 @@
-import { GAME_CATALOG } from "./game-catalog";
+import { CLOCKTOWER_TITLE, GAME_CATALOG } from "./game-catalog";
 import {
   CLOCKTOWER_COURSE_META,
   clocktowerOutcomeHeadline,
@@ -162,7 +162,7 @@ export function clocktowerShareSummary(
   const top = ordered.slice(0, 5);
   return {
     gameId: "clocktower",
-    gameName: "시계탑 드롭 3D",
+    gameName: CLOCKTOWER_TITLE,
     roomTitle,
     record: {
       kind: "clocktower",

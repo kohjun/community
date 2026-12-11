@@ -17,6 +17,13 @@ export const TOWER_TOP_Y = 23.0;
 export const FINISH_GATE_Y = -1.6;
 export const MARBLE_RADIUS = 0.4;
 export const BOTTOM_SLOWMO_Y = FINISH_GATE_Y + (TOWER_TOP_Y - FINISH_GATE_Y) * 0.15; // ~2.09
+/**
+ * Deadline for the original 2–30 marble courses. Larger draws need more time in the finish funnel.
+ */
+export const CLOCKTOWER_RESULT_TIMEOUT_MS = 45_000;
+export function clocktowerResultTimeoutMs(entryCount: number): number {
+  return entryCount > 30 ? 65_000 : CLOCKTOWER_RESULT_TIMEOUT_MS;
+}
 /** Hopper release gate bar (shared with the 2D renderer). */
 export const HOPPER_GATE_Y = 20.55;
 export const HOPPER_GATE_HALF_SPAN = 1.8;
@@ -277,12 +284,12 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
     // Lower side chutes toward the finish funnel
     { id: "low-l", x1: -5.4, y1: 5.3, x2: -3.0, y2: 4.05, thickness: 0.22, bounce: 0.45 },
     { id: "low-r", x1: 5.4, y1: 5.3, x2: 3.0, y2: 4.05, thickness: 0.22, bounce: 0.45 },
-    // Grand steel finish funnel leading into center gate (gap width = 2.04)
+    // Grand brass finish funnel leading into center gate (gap width = 2.04)
     { id: "funnel-l", x1: -5.4, y1: 2.25, x2: -1.02, y2: -0.9, thickness: 0.26, bounce: 0.32 },
     { id: "funnel-r", x1: 5.4, y1: 2.25, x2: 1.02, y2: -0.9, thickness: 0.26, bounce: 0.32 },
   ];
 
-  // Crisp metallic pinball pegs (distinct from glowing ring bumpers!)
+  // Crisp metallic brass pinball pegs (distinct from glowing ring bumpers!)
   const pegs: PegDef[] = [
     // Upper crown pin array
     { id: "p-u1", x: -2.6, y: 19.3, radius: 0.24, pulse: 0 },
@@ -325,7 +332,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 8,
             angularSpeed: -1.95 * speedMul,
             angle: 0.6,
-            color: "#82C5FF",
+            color: "#A7D4FF",
           },
           {
             id: "gear-c",
@@ -336,7 +343,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 9,
             angularSpeed: 2.2 * speedMul,
             angle: 0,
-            color: "#468FCC",
+            color: "#2365AA",
           },
         ]
       : [
@@ -360,7 +367,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 8,
             angularSpeed: -1.45 * speedMul,
             angle: 0.5,
-            color: "#82C5FF",
+            color: "#A7D4FF",
           },
           {
             id: "gear-low-l",
@@ -371,7 +378,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 7,
             angularSpeed: -1.75 * speedMul,
             angle: 0.3,
-            color: "#4CA3F7",
+            color: "#467FB8",
           },
           {
             id: "gear-low-r",
@@ -382,7 +389,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
             toothCount: 7,
             angularSpeed: 1.75 * speedMul,
             angle: 0.9,
-            color: "#60A5FA",
+            color: "#76B8F4",
           },
         ];
 
@@ -471,7 +478,7 @@ function buildCourseLayout(style: ClocktowerCourseStyle): {
           },
         ];
 
-  // Large glowing ring Bumpers (visually unmistakable vs metal pegs!)
+  // Large glowing ring Bumpers (visually unmistakable vs brass pegs!)
   const bumpers: BumperDef[] = [
     { id: "b-top-c", x: 0, y: 18.25, radius: 0.42, kick: 5.2, pulse: 0 },
     { id: "b-mid-c", x: 0, y: 8.55, radius: 0.56, kick: 5.8, pulse: 0 },
@@ -912,7 +919,7 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
         }
         const intensity = Math.min(1.15, Math.max(0.65, imp / 6.5));
         pushSfx(world, "bumper", intensity, m.hitCombo);
-        pushImpact(world, "bumper", b.x, b.y, "#65AEFF", intensity);
+        pushImpact(world, "bumper", b.x, b.y, "#3B8FE5", intensity);
       }
     }
 
@@ -971,7 +978,7 @@ export function stepClocktowerFixed(world: ClocktowerWorld): void {
           m.vy += Math.min(4.2, svy * 0.65);
           m.hitFlash = 1;
           pushEvent(world, "seesaw", `시소 반동! ${m.label} 공중 점프!`);
-          pushImpact(world, "seesaw", res.contactX, res.contactY, "#A8D4FC", 0.85);
+          pushImpact(world, "seesaw", res.contactX, res.contactY, "#6DB6FF", 0.85);
         }
       }
     }

@@ -33,7 +33,6 @@ export const MAFIA_ROLE_META: Record<
   {
     name: string;
     team: MafiaTeam;
-    emoji: string;
     headline: string;
     mission: string;
     nightPrompt: string;
@@ -43,46 +42,45 @@ export const MAFIA_ROLE_META: Record<
   mafia: {
     name: "마피아",
     team: "mafia",
-    emoji: "🕶️",
     headline: "어둠 속의 설계자",
-    mission: "정체를 숨기고 매일 밤 시민을 제거해 마피아 수가 시민 이상이 되게 만드세요.",
+    mission: "마피아 팀. 생존한 마피아 수가 나머지 생존자 수 이상이 되면 승리해요.",
     nightPrompt: "오늘 밤 제거할 대상을 선택하세요. 동료 마피아와 표를 맞출 수 있어요.",
     tone: "crimson",
   },
   police: {
     name: "경찰",
     team: "citizens",
-    emoji: "🕵️",
     headline: "진실의 추적자",
-    mission: "매일 밤 한 명을 조사해 마피아를 찾아내고 낮 토론에서 시민을 이끄세요.",
-    nightPrompt: "마피아로 의심되는 한 명을 선택하면 즉시 조사 결과를 확인할 수 있어요.",
+    mission: "시민 팀. 낮에는 조사 결과를 바탕으로 토론하고, 모든 마피아가 탈락하면 승리해요.",
+    nightPrompt:
+      "밤마다 본인 외의 생존자 한 명을 조사해요. 결과는 즉시 표시되고, 그날 다시 고를 수 없어요.",
     tone: "blue",
   },
   doctor: {
     name: "의사",
     team: "citizens",
-    emoji: "🩺",
     headline: "생명의 수호자",
-    mission: "매일 밤 마피아의 표적이 될 사람을 예측해 치료하세요. 연속 2박 같은 사람은 불가해요.",
-    nightPrompt: "오늘 밤 보호할 사람을 선택하세요. 마피아의 공격을 막아낼 수 있어요.",
+    mission:
+      "시민 팀. 밤에 보호한 사람이 마피아의 표적이면 공격을 막아요. 모든 마피아가 탈락하면 승리해요.",
+    nightPrompt:
+      "본인을 포함해 한 명을 보호할 수 있어요. 어젯밤 보호한 사람은 연속으로 고를 수 없어요.",
     tone: "emerald",
   },
   jester: {
     name: "광대",
     team: "jester",
-    emoji: "🃏",
     headline: "혼돈의 트릭스터",
-    mission: "어느 편도 아니에요! 낮 최종 투표로 내가 처형당하는 순간 단독 승리해요.",
-    nightPrompt: "밤에는 조용히 쉬며 내일 낮에 의심받을 완벽한 연기를 준비하세요.",
+    mission:
+      "개인 역할. 낮 최종 찬반 투표로 탈락하면 단독 승리해요. 밤에 습격당하면 승리하지 못해요.",
+    nightPrompt: "밤에 쓸 능력은 없어요. ‘밤 확인 완료’를 누르고 다음 낮을 기다려요.",
     tone: "amber",
   },
   citizen: {
     name: "시민",
     team: "citizens",
-    emoji: "🏘️",
     headline: "마을의 목격자",
-    mission: "말투와 투표 흐름을 읽고 토론과 투표로 모든 마피아를 찾아내세요.",
-    nightPrompt: "눈을 감고 기다리는 동안, 옆 사람이 눈치채지 못하게 ‘밤 확인’ 버튼을 눌러두세요.",
+    mission: "시민 팀. 토론과 투표로 마피아를 찾아내세요. 모든 마피아가 탈락하면 승리해요.",
+    nightPrompt: "밤에 쓸 능력은 없어요. ‘밤 확인 완료’를 누르고 다음 낮을 기다려요.",
     tone: "slate",
   },
 };

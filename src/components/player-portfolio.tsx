@@ -5,10 +5,8 @@ import { Award, BookOpen, CalendarDays, CheckCircle2, MapPin, Pin, Users } from 
 import type { PortfolioEvent, PortfolioTab, PortfolioView } from "@/domain/portfolio";
 import { portfolioPreferenceSchema } from "@/domain/portfolio";
 import { CATEGORIES, type CategorySlug } from "@/domain/categories";
-import { CREDIT_ROLES } from "@/domain/records";
 import { PLAYER_ROLE_LABELS } from "@/domain/player";
 import { appRequest, RequestError } from "@/lib/api-client";
-import { MyEventCredits } from "./event-credits";
 import { RecordPagination, recordDate } from "./record-list";
 const TAB_LABELS: Record<PortfolioTab, string> = {
   participation: "참가 경험",
@@ -97,7 +95,7 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
       page: 1,
     }),
     [category, setCategory] = useState<CategorySlug | "">(""),
-    [role, setRole] = useState(""),
+    role = "",
     [year, setYear] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
@@ -210,11 +208,6 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
               <small>주최자로 등록된 행사</small>
             </div>
             <div>
-              <span>수락한 제작 경력</span>
-              <strong>{data.summary.contributed}회</strong>
-              <small>역할이 여러 개여도 행사당 1회</small>
-            </div>
-            <div>
               <span>직접 만든 자료</span>
               <strong>{data.summary.createdRulebooks + data.summary.createdTemplates}개</strong>
               <small>
@@ -228,7 +221,7 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
               {data.summary.hostQrAttendeeCount} · 담당자 {data.summary.hostManagerAttendeeCount}) ·
               행사 만족도 {data.summary.hostAverageRating?.toFixed(1) ?? "미등록"}{" "}
               {data.summary.hostAverageRating !== null ? "점" : ""} · 인증 후기{" "}
-              {data.summary.hostReviewCount}개. 행사에 대한 평가이며 제작진 개인의 평점은 아니에요.
+              {data.summary.hostReviewCount}개. 행사에 대한 평가예요.
             </p>
           )}
           {data.featured.length > 0 && (
@@ -263,8 +256,8 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
                 <div>
                   <strong>로그인 회원에게 포트폴리오 공개</strong>
                   <p>
-                    완료 행사와 수락한 제작 경력을 다른 회원에게 보여줍니다. 참가 상세는 아래 참가
-                    전적 공개 설정도 함께 적용돼요.
+                    완료 행사를 다른 회원에게 보여줍니다. 참가 상세는 아래 참가 전적 공개 설정도
+                    함께 적용돼요.
                   </p>
                 </div>
                 <button
@@ -300,7 +293,6 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
           </div>
         </details>
       )}
-      {isMe && <MyEventCredits onChanged={() => setQuery((before) => ({ ...before }))} />}
       {error && (
         <p className="participation-error" role="alert">
           {error}
@@ -349,19 +341,6 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
             ))}
           </select>
         </label>
-        {query.tab === "creation" && (
-          <label>
-            제작 역할
-            <select value={role} onChange={(event) => setRole(event.target.value)}>
-              <option value="">모든 역할</option>
-              {["주최자", ...CREDIT_ROLES].map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         <label>
           활동 연도
           <input
@@ -424,7 +403,7 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
                   ? "참가 상세는 비공개로 설정되어 있어요"
                   : "아직 이 조건에 맞는 완료 기록이 없어요"}
               </h3>
-              <p>확인된 참가와 수락한 제작 경력만 표시합니다.</p>
+              <p>확인된 참가만 표시합니다.</p>
             </div>
           )}
           <RecordPagination

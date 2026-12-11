@@ -4,6 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDatabase } from "../db/client";
 import { gameAssets, gameRooms, gamePlayers } from "../db/game-room-schema";
+import { isGameLobbyHostExpired, type GameRoomView } from "../domain/game-room";
 import { gameService } from "./game-http";
 import type { GamePrincipal } from "./game-room-service";
 import { imageObjectStore } from "./image-storage";
@@ -65,9 +66,11 @@ export async function uploadGameAsset(request: Request, roomId: string, who: Gam
     token = randomUUID();
   await db.transaction(async (tx) => {
     const [room] = await tx.select().from(gameRooms).where(eq(gameRooms.id, roomId)).for("update");
+    const now = new Date();
     if (
       !room ||
-      room.expiresAt <= new Date() ||
+      room.expiresAt <= now ||
+      isGameLobbyHostExpired(room, now) ||
       room.phase !== view.phase ||
       (kind === "drawing" && room.drawing?.phaseId !== phaseId)
     )
@@ -101,7 +104,7 @@ export async function uploadGameAsset(request: Request, roomId: string, who: Gam
       contentType: storageKind === "post" ? "image/webp" : "video/mp4",
       byteSize: bytes.byteLength,
       lockToken: token,
-      leaseExpiresAt: new Date(Date.now() + 5 * 60_000),
+      leaseExpiresAt: new Date(now.getTime() + 5 * 60_000),
       expiresAt: room.expiresAt,
     });
   });
@@ -145,11 +148,16 @@ export async function readGameAsset(
     .where(and(eq(gameAssets.id, z.uuid().parse(id)), eq(gameAssets.roomId, roomId)));
   if (!asset || asset.expiresAt <= new Date())
     throw new AppError("NOT_FOUND", "사용 기간이 지난 게임 자료예요.");
-  const view = await gameService().read(roomId, who);
-  if (!canReadGameAsset(view, asset, who.identityHash)) {
+  let view: GameRoomView | null = await gameService()
+    .read(roomId, who)
+    .catch((error: unknown) => {
+      if (asset.runId && error instanceof AppError && error.code === "NOT_FOUND") return null;
+      throw error;
+    });
+  if (!view || !canReadGameAsset(view, asset, who.identityHash)) {
     if (!asset.runId) throw new AppError("NOT_FOUND", "지금 볼 수 있는 자료가 아니에요.");
-    const previous = await readGameRun(getDatabase(), roomId, asset.runId, who);
-    if (!canReadGameAsset(previous, asset, who.identityHash))
+    view = await readGameRun(getDatabase(), roomId, asset.runId, who);
+    if (!canReadGameAsset(view, asset, who.identityHash))
       throw new AppError("NOT_FOUND", "지금 볼 수 있는 자료가 아니에요.");
   }
   if (new URL(request.url).searchParams.get("status") === "1")

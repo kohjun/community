@@ -1,4 +1,5 @@
 "use client";
+
 import QRCode from "qrcode";
 import type { GameShareSummary } from "@/domain/game-share-card";
 

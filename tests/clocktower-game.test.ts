@@ -15,6 +15,7 @@ import { evaluateSwitchGameCompatibility } from "../src/domain/game-room-switch"
 import { extractGameShareSummary, isGameResultReady } from "../src/domain/game-share-card";
 import { getGameTutorial } from "../src/domain/game-tutorial";
 import {
+  CLOCKTOWER_RESULT_TIMEOUT_MS,
   FIXED_DT,
   createClocktowerWorld,
   fastForwardClocktower,
@@ -27,6 +28,7 @@ import {
   completeClocktower,
   newClocktower,
   startClocktower,
+  tickClocktower,
 } from "../src/server/clocktower-game";
 import type { GameRoomView } from "../src/domain/game-room";
 
@@ -39,7 +41,7 @@ function makeEntries(count: number): ClocktowerEntry[] {
   }));
 }
 
-describe("Clocktower Drop 3D domain & deterministic physics", () => {
+describe("Clocktower Drop domain & deterministic physics", () => {
   it("parses comma and newline roulette entries and caps at 100", () => {
     const parsed = parseClocktowerEntriesInput("김치찌개, 돈까스\n마라탕, ,  초밥 \n국밥");
     assert.deepEqual(parsed, ["김치찌개", "돈까스", "마라탕", "초밥", "국밥"]);
@@ -131,6 +133,52 @@ describe("Clocktower Drop 3D domain & deterministic physics", () => {
         stepClocktowerFixed(world);
       }
       assert.equal(world.completed, true, `classic 2-entry seed ${seed} must finish within 45s`);
+    }
+  });
+
+  it("settles an unattended room once at the deadline with the same result as the race", () => {
+    const state = newClocktower({ ...DEFAULT_CLOCKTOWER_SETTINGS, courseStyle: "chaos" });
+    startClocktower(
+      state,
+      [
+        { id: "p1", nickname: "민수" },
+        { id: "p2", nickname: "지연" },
+      ],
+      1000,
+      1,
+    );
+    const deadline = 1000 + CLOCKTOWER_RESULT_TIMEOUT_MS;
+    assert.equal(tickClocktower(state, deadline - 1), false);
+    assert.equal(tickClocktower(state, deadline), true);
+    const expected = runClocktowerToCompletion(
+      createClocktowerWorld({ seed: state.seed, entries: state.entries, ...state.settings }),
+    );
+    assert.deepEqual(
+      state.rankings.map((entry) => [entry.entryId, entry.finishMs]),
+      expected.map((marble) => [marble.id, marble.finishMs]),
+    );
+    assert.equal(tickClocktower(state, deadline + 1000), false);
+    assert.equal(state.finishedAt, deadline);
+  });
+
+  it("natural finishes land well before the server settle deadline", () => {
+    for (const style of CLOCKTOWER_COURSE_STYLES) {
+      for (const seed of [1, 7, 4242]) {
+        const world = createClocktowerWorld({
+          seed,
+          entries: makeEntries(30),
+          courseStyle: style,
+          winRule: "last",
+          pickCount: 1,
+        });
+        for (let i = 0; i < Math.ceil(60 / FIXED_DT) && !world.completed; i++) {
+          stepClocktowerFixed(world);
+        }
+        assert.ok(
+          world.completed && world.elapsedMs < CLOCKTOWER_RESULT_TIMEOUT_MS - 3000,
+          `${style} seed ${seed}: ${Math.round(world.elapsedMs)}ms`,
+        );
+      }
     }
   });
 
@@ -232,8 +280,10 @@ describe("Clocktower Drop 3D domain & deterministic physics", () => {
   });
 
   it("integrates with catalog, tutorial, switch-game, and 9:16 share summary", () => {
-    assert.ok(GAME_CATALOG.some((g) => g.id === "clocktower"));
-    assert.equal(getGameTutorial("clocktower").title, "시계탑 드롭 3D");
+    const catalog = GAME_CATALOG.find((game) => game.id === "clocktower");
+    assert.equal(catalog?.title, "시계탑 드롭");
+    assert.equal(catalog?.roomTitle, "시계탑 드롭");
+    assert.equal(getGameTutorial("clocktower").title, "시계탑 드롭");
 
     const compat = evaluateSwitchGameCompatibility("clocktower", {
       admittedCount: 2,
@@ -256,7 +306,7 @@ describe("Clocktower Drop 3D domain & deterministic physics", () => {
     completeClocktower(state, ["p2", "p1"], [11_000, 12_500], 13_500);
     const fakeRoom: GameRoomView = {
       id: "00000000-0000-0000-0000-000000000001",
-      title: "시계탑 드롭 3D",
+      title: "시계탑 드롭",
       gameType: "clocktower",
       clocktower: clocktowerView(state, 14_000),
       capacity: 8,
@@ -280,6 +330,8 @@ describe("Clocktower Drop 3D domain & deterministic physics", () => {
     assert.equal(isGameResultReady(fakeRoom), true);
     const share = extractGameShareSummary(fakeRoom, "https://sliper.kr");
     assert.equal(share.gameId, "clocktower");
+    assert.equal(share.gameName, "시계탑 드롭");
+    assert.equal(share.record.kind, "clocktower");
     assert.ok(share.headline.includes("민수"));
     assert.equal(share.shareUrl, "https://sliper.kr/games/clocktower");
   });

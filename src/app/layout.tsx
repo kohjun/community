@@ -43,7 +43,6 @@ import "./post-sharing.css";
 import "./unified-search.css";
 import "./crew.css";
 import "./event-records.css";
-import "./event-aftercare.css";
 import "./naver-event-map.css";
 import { PushOnboardingProvider } from "@/components/push-onboarding";
 import { SiteAdvertising } from "@/components/site-advertising";
@@ -53,9 +52,11 @@ import "./mobile-experience.css";
 import "./site-refresh.css";
 import { NotificationProvider } from "@/components/notification-bell";
 import { SessionProvider } from "@/components/session-provider";
-import { AnalyticsProvider } from "@/components/analytics-provider";
 import { PendingReviewPromptModal } from "@/components/pending-review-prompt-modal";
+import { AnalyticsProvider } from "@/components/analytics-provider";
 import { getObservabilityClientConfig } from "@/server/observability-config";
+import { SliperLaunchScreen } from "@/components/sliper-launch-screen";
+import { APPLE_STARTUP_IMAGES } from "@/lib/apple-startup-images";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -78,8 +79,19 @@ const siteMetadata: Metadata = {
     "여행부터 추리 게임, 예능 파티까지. 취향 맞는 사람들과 만드는 우리만의 예능 커뮤니티 Sliper.",
   robots: { index: false, follow: false },
   applicationName: "Sliper",
-  appleWebApp: { capable: true, title: "Sliper", statusBarStyle: "default" },
-  icons: { apple: "/images/sliper-icon-192.png" },
+  appleWebApp: {
+    capable: true,
+    title: "Sliper",
+    statusBarStyle: "default",
+    startupImage: APPLE_STARTUP_IMAGES.map(({ image, media }) => ({
+      url: `/pwa-launch/${image}`,
+      media,
+    })),
+  },
+  icons: {
+    icon: { url: "/images/sliper-icon-192.png", type: "image/png", sizes: "192x192" },
+    apple: "/images/sliper-icon-192.png",
+  },
 };
 
 export function generateMetadata(): Metadata {
@@ -101,10 +113,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <AdSenseHeadScript config={advertising} />
       </head>
       <body>
+        <SliperLaunchScreen />
         <SiteOperationsProvider value={readSiteOperations(process.env)}>
           <SessionProvider>
-            <AnalyticsProvider config={observability} />
             <PendingReviewPromptModal />
+            <AnalyticsProvider config={observability} />
             <PushOnboardingProvider>
               <NotificationProvider>
                 <ActivityDayTracker />

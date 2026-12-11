@@ -11,6 +11,8 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(origin + "/games/clocktower", { waitUntil: "networkidle", timeout: 120_000 });
+  await page.getByRole("button", { name: "전체 화면", exact: true }).click();
+  await page.getByRole("button", { name: "전체 화면 닫기", exact: true }).click();
   const input = page.getByLabel(/이름 또는 룰렛 항목/);
   const preview = page.getByLabel("등록된 구슬 미리보기");
   const rule = page.getByLabel("당첨 규칙");
@@ -32,6 +34,7 @@ try {
   await input.fill(next.join(", "));
   await preview.getByText("겨울", { exact: true }).waitFor();
   await rule.selectOption("first");
+  await page.locator("summary").filter({ hasText: /^코스/ }).click();
   await page.getByRole("button", { name: /혼돈의 기어/ }).click();
   await skip.click();
   await result.waitFor({ timeout: 90_000 });

@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import {
   readObservabilityConfig,
   sanitizeTelemetryUrl,
+  SENTRY_DATA_COLLECTION,
   scrubSensitiveStrings,
 } from "./domain/observability";
 
@@ -74,6 +75,7 @@ try {
       environment: config.sentryEnvironment,
       ...(config.sentryRelease ? { release: config.sentryRelease } : {}),
       tracesSampleRate: config.sentryTracesSampleRate,
+      dataCollection: SENTRY_DATA_COLLECTION,
       beforeSend(event) {
         return scrubClientEvent(event);
       },

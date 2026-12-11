@@ -19,6 +19,11 @@ import { loginHref } from "@/domain/login-return";
 import { PLAYER_ROLE_LABELS, type PlayerCard, type PlayerDirectoryView } from "@/domain/player";
 import { CATEGORIES } from "@/domain/categories";
 import { GAME_CATALOG } from "@/domain/game-catalog";
+import {
+  EVENT_RECRUITMENTS_HREF,
+  MEETUP_TYPE_LABELS,
+  type MeetupType,
+} from "@/domain/meetup-types";
 import { postPath } from "@/domain/post-sharing";
 import type { Audience } from "@/lib/audience";
 import { appRequest } from "@/lib/api-client";
@@ -28,6 +33,7 @@ import { useSavedGames } from "@/lib/saved-games";
 import { cn } from "@/lib/utils";
 import { GameCover } from "./game-cover";
 import { RecruitTrack } from "./home-stage";
+import { isJanuaryRecruitmentSample } from "@/demo/january-recruitments";
 
 const HOME_SECTION_LIMIT = 8;
 const categoryName = (slug: string) => CATEGORIES.find((c) => c.slug === slug)?.name ?? "";
@@ -94,7 +100,7 @@ function StoriesSection({
       action={<MoreLink href="/stories?sort=popular">이야기 전체 보기</MoreLink>}
     >
       {posts.length ? (
-        <div className="sl-section__grid">
+        <div className="sl-section__grid sl-section__grid--hide-scrollbar">
           {posts.slice(0, HOME_SECTION_LIMIT).map((post, index) => (
             <a
               key={post.id}
@@ -137,48 +143,56 @@ function StoriesSection({
 }
 
 function RecruitSection({
+  type,
   posts,
   onOpen,
   onSave,
   bookmarked,
   busy,
   canWrite,
-  onAll,
   tinted = false,
 }: {
+  type: MeetupType;
   posts: CommunityPost[];
   onOpen: (post: CommunityPost) => void;
   onSave: (id: string) => void;
   bookmarked: string[];
   busy: boolean;
   canWrite: boolean;
-  onAll: () => void;
   tinted?: boolean;
 }) {
-  const eventPosts = posts.filter((post) => post.meetupType !== "lightning");
-  const visible = (eventPosts.length ? eventPosts : posts).slice(0, HOME_SECTION_LIMIT);
+  const isEvent = type === "event";
+  const label = MEETUP_TYPE_LABELS[type];
+  const showingSamples = posts.some(isJanuaryRecruitmentSample);
   return (
     <Section
-      id="sl-section-recruits"
-      title="이벤트·행사"
-      description="미션 레이스, 추리 게임, 예능 파티 등 예정된 행사를 한눈에 보고 바로 신청하세요."
+      id={`sl-section-recruits-${type}`}
+      title={isEvent ? "예능 한 판, 주인공은 우리" : "슬쩍 나올 사람?"}
+      description={
+        showingSamples
+          ? "2027년 1월 모임을 가정한 모집글이에요."
+          : isEvent
+            ? "미션 레이스, 추리 게임, 예능 파티 등 예정된 행사를 살펴보세요."
+            : "번개·모임 · 시간과 취향이 맞는 사람들과 가볍게 만나요."
+      }
       tinted={tinted}
       action={
         <>
-          <Link className="sl-chip-link" href="/discover/saved">
-            <BellRing size={14} aria-hidden="true" />
-            조건 저장·모집 알림
-          </Link>
-          <button type="button" className="sl-pill-link" onClick={onAll}>
-            전체 이벤트 보기
-            <ArrowRight size={14} aria-hidden="true" />
-          </button>
+          {isEvent && (
+            <Link className="sl-chip-link" href="/discover/saved">
+              <BellRing size={14} aria-hidden="true" />
+              조건 저장·모집 알림
+            </Link>
+          )}
+          <MoreLink href={isEvent ? EVENT_RECRUITMENTS_HREF : "/lightning"}>
+            {label} 전체 보기
+          </MoreLink>
         </>
       }
     >
-      {visible.length ? (
+      {posts.length ? (
         <RecruitTrack
-          posts={visible}
+          posts={posts.slice(0, HOME_SECTION_LIMIT)}
           onOpen={onOpen}
           onSave={onSave}
           bookmarked={bookmarked}
@@ -186,9 +200,7 @@ function RecruitSection({
           canWrite={canWrite}
         />
       ) : (
-        <p className="sl-section__empty">
-          지금은 모집 중인 이벤트·행사가 없어요. 조건을 저장해두면 새 행사가 열릴 때 알려드려요.
-        </p>
+        <p className="sl-section__empty">지금 모집 중인 글이 없어요.</p>
       )}
     </Section>
   );
@@ -204,7 +216,7 @@ function GamesSection({ audience, tinted = false }: { audience: Audience; tinted
       tinted={tinted}
       action={<MoreLink href="/games">웹게임 전체 보기</MoreLink>}
     >
-      <div className="sl-section__grid">
+      <div className="sl-section__grid sl-section__grid--hide-scrollbar">
         {GAME_CATALOG.slice(0, HOME_SECTION_LIMIT).map((game) => {
           const isSaved = saved.includes(game.id);
           return (
@@ -392,10 +404,7 @@ function PlayersSection({ signedIn, tinted = false }: { signedIn: boolean; tinte
           ))}
         </div>
       ) : (
-        <p className="sl-section__empty">
-          아직 탐색을 공개한 플레이어가 없어요.{" "}
-          <Link href="/players">내 플레이어 프로필 공개하기</Link>
-        </p>
+        <p className="sl-section__empty">아직 공개된 플레이어가 없어요.</p>
       )}
     </Section>
   );
@@ -484,17 +493,15 @@ export function HomeSections({
   bookmarked,
   busy,
   canWrite,
-  onAllRecruits,
 }: {
   audience: Audience;
   stories: CommunityPost[];
-  recruitments: CommunityPost[];
+  recruitments: Record<MeetupType, CommunityPost[]>;
   onOpen: (post: CommunityPost) => void;
   onSave: (id: string) => void;
   bookmarked: string[];
   busy: boolean;
   canWrite: boolean;
-  onAllRecruits: () => void;
 }) {
   const sections =
     audience === "host"
@@ -505,17 +512,20 @@ export function HomeSections({
           <StoriesSection key="stories" posts={stories} onOpen={onOpen} tinted />,
         ]
       : [
-          <RecruitSection
-            key="recruits"
-            posts={recruitments}
-            onOpen={onOpen}
-            onSave={onSave}
-            bookmarked={bookmarked}
-            busy={busy}
-            canWrite={canWrite}
-            onAll={onAllRecruits}
-          />,
-          <StoriesSection key="stories" posts={stories} onOpen={onOpen} tinted />,
+          ...(["event", "lightning"] as const).map((type) => (
+            <RecruitSection
+              key={type}
+              type={type}
+              posts={recruitments[type]}
+              onOpen={onOpen}
+              onSave={onSave}
+              bookmarked={bookmarked}
+              busy={busy}
+              canWrite={canWrite}
+              tinted={type === "lightning"}
+            />
+          )),
+          <StoriesSection key="stories" posts={stories} onOpen={onOpen} />,
           <GamesSection key="games" audience={audience} />,
           <PlayersSection key="players" signedIn={canWrite} tinted />,
         ];

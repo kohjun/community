@@ -1,11 +1,14 @@
 "use client";
+
+import { GameMark } from "./party-game-marks";
+import type { GameGlyph } from "@/domain/game-glyphs";
 import { useId } from "react";
 import { Check } from "lucide-react";
 import styles from "./creative-games.module.css";
 
 export type GameModeCard<T extends string = string> = {
   id: T;
-  emoji: string;
+  icon: GameGlyph;
   title: string;
   badge: string;
   description: string;
@@ -64,8 +67,8 @@ export function GameModePicker<T extends string>({
                   className={styles.hiddenLabel}
                   onChange={() => onChange(m.id)}
                 />
-                <span className={styles.drawModeEmoji} aria-hidden="true">
-                  {m.emoji}
+                <span className={styles.drawModeIcon} aria-hidden="true">
+                  <GameMark name={m.icon} />
                 </span>
                 <span className={styles.drawModeBody}>
                   <span className={styles.drawModeTitle}>
@@ -95,14 +98,14 @@ export function GameModePlan({
   mode,
   note,
 }: {
-  mode: Pick<GameModeCard, "emoji" | "title" | "steps">;
+  mode: Pick<GameModeCard, "icon" | "title" | "steps">;
   note: string;
 }) {
   return (
     <section className={styles.drawPlan} aria-label={`${mode.title} 진행 순서`}>
       <header>
         <strong>
-          {mode.emoji} {mode.title}
+          <GameMark name={mode.icon} /> {mode.title}
           {topicParticle(mode.title)} 이렇게 진행돼요
         </strong>
         <span>{note}</span>

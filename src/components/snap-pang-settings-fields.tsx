@@ -27,7 +27,7 @@ export function SnapPangSettingsFields({
   // Random mode draws its order when the game starts, so the preview cannot name rounds yet.
   const plan =
     value.preset === "random"
-      ? Array.from({ length: value.rounds }, () => "🎲 랜덤")
+      ? Array.from({ length: value.rounds }, () => "랜덤")
       : snapPangRoundPlan(value.preset, value.rounds).map(snapPangSlotLabel);
 
   return (

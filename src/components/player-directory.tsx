@@ -6,6 +6,8 @@ import { Users, MapPin, ArrowUpRight, Thermometer } from "lucide-react";
 import { PLAYER_ROLES, PLAYER_ROLE_LABELS, type PlayerDirectoryView } from "@/domain/player";
 import { appRequest } from "@/lib/api-client";
 import { ParticipationShell } from "./participation-shell";
+import { ExampleGallery } from "./example-gallery";
+import { MemberAvatar } from "./member-avatar";
 export interface PlayerFilters {
   role: string;
   region: string;
@@ -147,9 +149,12 @@ export function PlayerDirectory({
             href={`/players/${player.publicId}`}
           >
             <div className="player-card-top">
-              <span className="player-avatar">
-                <Users size={24} />
-              </span>
+              <MemberAvatar
+                className="player-avatar"
+                nickname={player.nickname}
+                avatar={player.avatar}
+                fallback={<Users size={24} aria-hidden="true" />}
+              />
               <ArrowUpRight size={18} />
             </div>
             <h2>{player.nickname}</h2>
@@ -175,6 +180,9 @@ export function PlayerDirectory({
           </Link>
         ))}
       </section>
+      {!busy && !data.items.length && !appliedFilters.role && !appliedFilters.region && (
+        <ExampleGallery kind="player" />
+      )}
       {!data.items.length && (
         <section className="participation-card participation-empty">
           <Users size={32} />

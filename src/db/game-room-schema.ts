@@ -49,6 +49,9 @@ export const gameRooms = sliper
       round: integer("round").notNull().default(1),
       nextTicket: integer("next_ticket").notNull().default(1),
       startedAt: timestamp("started_at", { withTimezone: true }),
+      lobbyHostExpiresAt: timestamp("lobby_host_expires_at", { withTimezone: true }).default(
+        sql`now() + interval '5 minutes'`,
+      ),
       expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
       createdAt: stamp("created_at"),
     },

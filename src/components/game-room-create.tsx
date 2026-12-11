@@ -1,4 +1,5 @@
 "use client";
+
 import { SnapPangSettingsFields } from "./snap-pang-settings-fields";
 import { DEFAULT_SNAP_PANG_SETTINGS, type SnapPangSettings } from "@/domain/snap-pang";
 import { ClocktowerSettingsFields } from "./clocktower-settings-fields";
@@ -24,7 +25,14 @@ import { AuctionSettingsFields } from "./auction-settings-fields";
 import type { ToastMode } from "@/domain/toast-game";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+} from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -56,6 +64,7 @@ import {
 } from "@/domain/game-catalog";
 import catalog from "./game-catalog.module.css";
 import { useSavedGames } from "@/lib/saved-games";
+import { useGameAudio } from "@/lib/useGameAudio";
 export function GameRoomCreate() {
   const { session, ready } = useSession(),
     router = useRouter();
@@ -71,7 +80,9 @@ export function GameRoomCreate() {
   const setupHeading = useRef<HTMLHeadingElement>(null),
     catalogHeading = useRef<HTMLHeadingElement>(null),
     settingsHeading = useRef<HTMLHeadingElement>(null);
+  const gameCardLink = useRef<HTMLAnchorElement | null>(null);
   const selected = GAME_CATALOG.find((game) => game.id === gameType)!;
+  useGameAudio(showSetup ? gameType : null, { role: "solo", scope: "context" });
   const [savedGames, toggleSavedGame] = useSavedGames();
   const games = GAME_CATALOG.filter(
     (game) =>
@@ -82,7 +93,7 @@ export function GameRoomCreate() {
         .toLocaleLowerCase()
         .includes(query.trim().toLocaleLowerCase()),
   );
-  function reveal(target: typeof setupHeading) {
+  function reveal(target: { current: HTMLElement | null }) {
     requestAnimationFrame(() => {
       target.current?.focus({ preventScroll: true });
       target.current?.scrollIntoView({
@@ -93,7 +104,6 @@ export function GameRoomCreate() {
   }
   function chooseGame(id: CatalogGameId) {
     const next = GAME_CATALOG.find((game) => game.id === id)!;
-    trackEvent("web_game_selected", { gameType: id });
     setGameType(id);
     if (id === "mafia") {
       setCapacity((v) => Math.min(MAFIA_MAX_PLAYERS, Math.max(MAFIA_MIN_PLAYERS, v)));
@@ -114,6 +124,36 @@ export function GameRoomCreate() {
     setError("");
     setShowSetup(true);
     reveal(setupHeading);
+  }
+  function openGame(event: MouseEvent<HTMLAnchorElement>, id: CatalogGameId) {
+    if (busy) {
+      event.preventDefault();
+      return;
+    }
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    gameCardLink.current = event.currentTarget;
+    const url = new URL(window.location.href);
+    url.searchParams.set("game", id);
+    url.hash = "";
+    window.history.pushState({ sliperGameCatalog: true }, "", url);
+    trackEvent("web_game_selected", { gameType: id });
+    chooseGame(id);
+  }
+  function showCatalog() {
+    setShowSetup(false);
+    reveal(gameCardLink.current?.isConnected ? gameCardLink : catalogHeading);
+  }
+  function returnToCatalog() {
+    if (window.history.state?.sliperGameCatalog === true) {
+      window.history.back();
+      return;
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete("game");
+    window.history.pushState(null, "", url);
+    showCatalog();
   }
   const [snapPang, setSnapPang] = useState<SnapPangSettings>(DEFAULT_SNAP_PANG_SETTINGS);
   const [clocktower, setClocktower] = useState<ClocktowerSettings>(DEFAULT_CLOCKTOWER_SETTINGS);
@@ -154,11 +194,28 @@ export function GameRoomCreate() {
   const [wordCategory, setWordCategory] = useState<WordCategory>("food"),
     [wordMode, setWordMode] = useState<WordMode>("classic");
   const [fromTown, setFromTown] = useState(false);
-  useEffect(() => {
-    const query = new URLSearchParams(location.search);
+  const readCatalogLocation = useEffectEvent((initial: boolean) => {
+    if (window.location.pathname !== "/games") return;
+    const query = new URLSearchParams(window.location.search);
     setFromTown(query.get("from") === "town");
-    const id = query.get("game");
-    if (GAME_CATALOG.some((game) => game.id === id)) chooseGame(id as CatalogGameId);
+    const game = GAME_CATALOG.find(({ id }) => id === query.get("game"));
+    if (!game) {
+      if (showSetup) showCatalog();
+      return;
+    }
+    if (initial) trackEvent("web_game_selected", { gameType: game.id });
+    if (initial || game.id !== gameType) {
+      chooseGame(game.id);
+    } else if (!showSetup) {
+      setShowSetup(true);
+      reveal(setupHeading);
+    }
+  });
+  useEffect(() => {
+    readCatalogLocation(true);
+    const onHistoryChange = () => readCatalogLocation(false);
+    window.addEventListener("popstate", onHistoryChange);
+    return () => window.removeEventListener("popstate", onHistoryChange);
   }, []);
   const [recent, setRecent] = useState<{ id: string; title: string; phase: string }[]>([]);
   useEffect(() => {
@@ -315,16 +372,16 @@ export function GameRoomCreate() {
               <div className={catalog.cardBody}>
                 <span className={catalog.genre}>{game.genre}</span>
                 <h3>
-                  <button
-                    type="button"
+                  <a
+                    href={`/games?game=${game.id}${fromTown ? "&from=town" : ""}`}
                     className={catalog.cardAction}
-                    disabled={busy}
+                    aria-disabled={busy || undefined}
                     aria-label={`${game.title} 선택`}
                     aria-controls="game-setup"
-                    onClick={() => chooseGame(game.id)}
+                    onClick={(event) => openGame(event, game.id)}
                   >
                     {game.title}
-                  </button>
+                  </a>
                 </h3>
                 <p>{game.summary}</p>
                 <div className={catalog.tags}>
@@ -386,14 +443,7 @@ export function GameRoomCreate() {
       </section>
       {showSetup && (
         <section id="game-setup" className={catalog.setup} aria-labelledby="game-setup-heading">
-          <button
-            type="button"
-            className={catalog.back}
-            onClick={() => {
-              setShowSetup(false);
-              reveal(catalogHeading);
-            }}
-          >
+          <button type="button" className={catalog.back} onClick={returnToCatalog}>
             <ArrowLeft size={16} /> 다른 게임 고르기
           </button>
           <div className={catalog.detailGrid}>
@@ -737,24 +787,24 @@ export function GameRoomCreate() {
             {gameType === "clocktower"
               ? "모든 구슬은 서버 시드 기반 물리엔진으로 공정하게 낙하해요. 로그인 없이 1폰으로 바로 돌리거나 QR로 친구들과 동시에 관전할 수 있어요."
               : gameType === "snap-pang"
-              ? "모든 라운드는 카메라로 진행해요. 카메라 영상은 내 기기 안에서만 분석하며 서버로 전송하거나 저장하지 않아요."
-              : gameType === "drawing"
-                ? "그림은 게임 참가자끼리만 공유해요. 완료된 결과와 개인 자료는 종료 후 24시간 동안 볼 수 있어요."
-                : gameType === "clue"
-                  ? "현재 위치를 수집하지 않아요. 문제의 정답을 지도에서 선택해요. 개인 사진은 해당 게임 참가자만 볼 수 있어요."
-                  : gameType === "temperature"
-                    ? "상황과 제출 결과는 이 게임의 참가자와 진행자가 결과 화면에서 확인해요."
-                    : gameType === "toast"
-                      ? "건배 버튼은 질문에 대한 선택이에요. 음주는 자유이며 물이나 음료로도 함께할 수 있어요."
-                      : gameType === "mbti-intro"
-                        ? "참가자가 입력한 MBTI는 게임 종료 후 해당 게임 참가자들에게 공개돼요."
-                        : gameType === "auction"
-                          ? "게임 머니는 현금으로 교환할 수 없어요. 판매자는 음수 잔액으로 진행할 수 있고, 유찰이면 매입금을 환급해요."
-                          : gameType === "word-liar"
-                            ? "제시어를 직접 말하지 말고 특징이나 경험으로 설명해보세요. 실제 개인 MBTI는 입력하지 않아요."
-                            : gameType === "mafia"
-                              ? "게임이 비밀 역할을 나눠 주고 밤 행동과 낮 투표를 집계해요. 지목된 사람이 변론을 마치면 나머지 생존자가 처형 여부를 투표하고, 승리 조건을 충족하면 게임이 끝나요."
-                              : "호스트가 규칙을 직접 안내하는 대기실이에요. 자동 문제·점수·승패 집계는 제공하지 않아요."}
+                ? "모든 라운드는 카메라로 진행해요. 카메라 영상은 내 기기 안에서만 분석하며 서버로 전송하거나 저장하지 않아요."
+                : gameType === "drawing"
+                  ? "그림은 게임 참가자끼리만 공유해요. 완료된 결과와 개인 자료는 종료 후 24시간 동안 볼 수 있어요."
+                  : gameType === "clue"
+                    ? "현재 위치를 수집하지 않아요. 문제의 정답을 지도에서 선택해요. 개인 사진은 해당 게임 참가자만 볼 수 있어요."
+                    : gameType === "temperature"
+                      ? "상황과 제출 결과는 이 게임의 참가자와 진행자가 결과 화면에서 확인해요."
+                      : gameType === "toast"
+                        ? "건배 버튼은 질문에 대한 선택이에요. 음주는 자유이며 물이나 음료로도 함께할 수 있어요."
+                        : gameType === "mbti-intro"
+                          ? "참가자가 입력한 MBTI는 게임 종료 후 해당 게임 참가자들에게 공개돼요."
+                          : gameType === "auction"
+                            ? "게임 머니는 현금으로 교환할 수 없어요. 판매자는 음수 잔액으로 진행할 수 있고, 유찰이면 매입금을 환급해요."
+                            : gameType === "word-liar"
+                              ? "제시어를 직접 말하지 말고 특징이나 경험으로 설명해보세요. 실제 개인 MBTI는 입력하지 않아요."
+                              : gameType === "mafia"
+                                ? "게임이 비밀 역할을 나눠 주고 밤 행동과 낮 투표를 집계해요. 지목된 사람이 변론을 마치면 나머지 생존자가 처형 여부를 투표하고, 승리 조건을 충족하면 게임이 끝나요."
+                                : "호스트가 규칙을 직접 안내하는 대기실이에요. 자동 문제·점수·승패 집계는 제공하지 않아요."}
           </p>
         </section>
       )}

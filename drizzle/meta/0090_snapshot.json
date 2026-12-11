@@ -1,6 +1,6 @@
 {
-  "id": "092a4d41-024f-4121-bc5f-855bf3a6a584",
-  "prevId": "80fd2130-190e-4e39-885d-510e8a8b689f",
+  "id": "dc43eaea-1464-4531-a7ce-9e089825fd46",
+  "prevId": "eaf72042-a6e1-456d-80fa-e4d11dd5b598",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -499,18 +499,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "clocktower": {
-          "name": "clocktower",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mafia": {
-          "name": "mafia",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "drawing": {
           "name": "drawing",
           "type": "jsonb",
@@ -617,6 +605,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "mafia": {
+          "name": "mafia",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "clocktower": {
+          "name": "clocktower",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

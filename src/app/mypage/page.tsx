@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { currentActor } from "@/server/identity";
 import { communityService } from "@/server/community-service";
-import { eventAftercareService } from "@/server/event-aftercare-service";
 import { participationService } from "@/server/participation-service";
 import { getDatabase } from "@/db/client";
 import { ParticipationShell } from "@/components/participation-shell";
@@ -47,14 +46,11 @@ export default async function Page({
   }
   const database = getDatabase();
   if (section === "hosting") {
-    const [initial, initialAftercare] = await Promise.all([
-      participationService(database).managedEvents(actor),
-      eventAftercareService(database).list(actor, { scope: "hosting", view: "pending" }),
-    ]);
+    const initial = await participationService(database).managedEvents(actor);
     return (
       <ParticipationShell advertising={false} activeSection="management">
         <MyPageNavigation section={section} />
-        <ManagedEvents initial={initial} initialAftercare={initialAftercare} embedded />
+        <ManagedEvents initial={initial} embedded />
       </ParticipationShell>
     );
   }
@@ -67,9 +63,6 @@ export default async function Page({
       </ParticipationShell>
     );
   }
-  const [profile, initialAftercare] = await Promise.all([
-    communityService(database).me(actor),
-    eventAftercareService(database).list(actor, { scope: "all", view: "pending" }),
-  ]);
-  return <MyPage initial={profile} initialAftercare={initialAftercare} />;
+  const profile = await communityService(database).me(actor);
+  return <MyPage initial={profile} />;
 }
