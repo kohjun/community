@@ -2,7 +2,10 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { postHogRewriteDestinations } from "./src/domain/observability";
 import { WORKSPACE_REDIRECTS } from "./src/domain/workspace-navigation";
+
+const posthogDestinations = postHogRewriteDestinations(process.env);
 
 /**
  * Lists game audio files under `public/audio` (e.g. `bgm/clocktower.mp3`, `sfx/snap-pang/explosion.mp3`)
@@ -50,6 +53,19 @@ const nextConfig: NextConfig = {
     return [
       { source: "/crews", destination: "/players?tab=crews", permanent: true },
       ...WORKSPACE_REDIRECTS,
+    ];
+  },
+  // First-party PostHog ingest proxy restricted strictly to allowlisted PostHog Cloud hosts.
+  async rewrites() {
+    return [
+      {
+        source: "/ingest/static/:path*",
+        destination: `${posthogDestinations.assetsHost}/static/:path*`,
+      },
+      {
+        source: "/ingest/:path*",
+        destination: `${posthogDestinations.ingestHost}/:path*`,
+      },
     ];
   },
   async headers() {
