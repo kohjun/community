@@ -1,5 +1,6 @@
 import { TRACK_LENGTH, type Driver, type Gate } from "@/domain/racing-engine";
 import type { RaceRival } from "@/domain/racing-field";
+import type { StartingGrid } from "@/domain/racing-game";
 
 type Context = CanvasRenderingContext2D;
 type Paint = string | CanvasGradient;
@@ -364,6 +365,14 @@ function intersects(a: Box, b: Box) {
   );
 }
 
+// Keep a neighbour on its starting side while both cars follow the same line.
+function passingSide(grid: StartingGrid, index: number) {
+  const player = grid.find((s) => s.self);
+  const rival = grid.find((s) => s.index === index);
+  if (player && rival && player.lane !== rival.lane) return Math.sign(rival.lane - player.lane);
+  return index % 2 ? -1 : 1;
+}
+
 function drawRivals(
   ctx: Context,
   w: number,
@@ -373,6 +382,7 @@ function drawRivals(
   car: Driver,
   course: Gate[],
   rivals: readonly RaceRival[],
+  grid: StartingGrid,
 ) {
   const occupied: Box[] = [];
   // Match the sloping windscreen posts in cockpit(). Anchor a tag inside
@@ -411,7 +421,7 @@ function drawRivals(
     const p = project(depth);
     const close = 1 - smooth(cockpitView ? 9 : 2, cockpitView ? 32 : 16, z);
     const overlap = 1 - smooth(0.1, 0.75, Math.abs(rival.lane - car.lane));
-    const flank = rival.index % 2 ? -1 : 1;
+    const flank = passingSide(grid, rival.index);
     const lane = rival.lane + flank * 0.78 * close * overlap;
     const width = Math.min(p.unit * 0.57, h * 0.36, w * 0.24);
     const y = p.y;
@@ -504,6 +514,102 @@ function drawRivals(
   ctx.restore();
 }
 
+const ROW_SPACING = 8;
+
+// Frame the whole starting straight. The rear row stays just above the speedometer
+// and the camera moves higher as the number of rows grows.
+function gridPoint(w: number, h: number, rows: number, z: number): Section {
+  const pitch = [0, 0.22, 0.15, 0.12][rows - 1]!;
+  const front = 0.825 - (rows - 1) * pitch;
+  const y =
+    z > 0
+      ? 0.24 + ((front - 0.24) * 13) / (13 + z)
+      : front - (z * Math.max(pitch, 0.12)) / ROW_SPACING;
+  return { x: w / 2, y: y * h, unit: Math.min(w * 0.286, h * 0.79) * (y - 0.24) };
+}
+
+function drawGrid(
+  ctx: Context,
+  h: number,
+  project: (z: number, gridDepth?: number) => Section,
+  car: Driver,
+  grid: StartingGrid,
+  rivals: readonly RaceRival[],
+  launch: number,
+) {
+  const rows = Math.ceil(grid.length / 3);
+  const cap = h * [0.31, 0.215, 0.14, 0.105][rows - 1]!;
+  // These marks stay on the asphalt as the drivers move off.
+  for (let i = 0; i < 18; i++) {
+    for (let j = 0; j < 2; j++) {
+      const z = 11 + j * 0.9 - car.distance;
+      strip(
+        ctx,
+        project(z),
+        project(z + 0.9),
+        -1.5 + i / 6,
+        -1.5 + (i + 1) / 6,
+        (i + j) % 2 ? "#fff" : "#131c35",
+      );
+    }
+  }
+  const cars = launch ? [...grid].sort((a, b) => Number(a.self) - Number(b.self)) : grid;
+  for (const slot of cars) {
+    const depth = -slot.row * ROW_SPACING;
+    const box = project(depth - car.distance);
+    const other = rivals.find((r) => r.id === slot.id);
+    const offset = slot.self ? car.lane : (other?.lane ?? 0);
+    const dz = slot.self ? 0 : (other?.distance ?? car.distance) - car.distance;
+    const p = project(dz, depth);
+    const side = slot.self
+      ? 0
+      : passingSide(grid, slot.index) * 0.78 * (1 - smooth(0.1, 0.75, Math.abs(offset - car.lane)));
+    const x = p.x + p.unit * (slot.lane * (1 - launch) + (offset + side) * launch);
+    const normal = p.unit * (slot.self ? 0.65 : 0.57);
+    const width = Math.min(p.unit * 0.65, cap) * (1 - launch) + normal * launch;
+    const color = slot.self ? "#fe1d3d" : rivalColors[slot.index]!;
+    ctx.save();
+    if (launch < 0.5) {
+      ctx.globalAlpha = 1 - 2 * launch;
+      const bx = box.x + slot.lane * box.unit;
+      const half = Math.min(box.unit * 0.41, cap * 0.75);
+      ctx.strokeStyle = slot.self ? "#d5ff46" : "#f6faffab";
+      ctx.lineWidth = Math.max(1.5, h * 0.005);
+      ctx.beginPath();
+      ctx.moveTo(bx - half, box.y - width * 0.14);
+      ctx.lineTo(bx - half, box.y + 2);
+      ctx.lineTo(bx + half, box.y + 2);
+      ctx.lineTo(bx + half, box.y - width * 0.14);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = slot.self || other ? 1 : 1 - launch;
+    coupe(ctx, x, p.y, width, slot.self ? car : { velocity: 0, turbo: 0, steps: 0 }, color);
+    if (launch < 0.6) {
+      ctx.globalAlpha = 1 - launch / 0.6;
+      const size = Math.max(10, Math.min(17, h * (rows > 2 ? 0.03 : 0.037)));
+      ctx.font = `800 ${size}px system-ui,sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const chars = Array.from(slot.nickname);
+      const limit = Math.max(2, Math.floor((p.unit * 0.9 - 12) / size));
+      const label = slot.self
+        ? "나"
+        : chars.length > limit
+          ? chars.slice(0, limit - 1).join("") + "…"
+          : slot.nickname;
+      const lw = Math.min(p.unit * 0.94, ctx.measureText(label).width + 16);
+      const ly = p.y - width * 0.65 - size * 0.75 - 3;
+      ctx.fillStyle = slot.self ? "#d5ff46" : "#071832f5";
+      ctx.beginPath();
+      ctx.roundRect(x - lw / 2, ly - size * 0.71, lw, size * 1.42, 5);
+      ctx.fill();
+      ctx.fillStyle = slot.self ? "#09182d" : "#fff";
+      ctx.fillText(label, x, ly, lw - 6);
+    }
+    ctx.restore();
+  }
+}
+
 export function renderRace(
   ctx: Context,
   w: number,
@@ -513,9 +619,13 @@ export function renderRace(
   course: Gate[],
   reduced: boolean,
   rivals: readonly RaceRival[] = [],
+  grid: StartingGrid = [],
+  elapsed = -1,
 ) {
-  const cockpitView = camera === "cockpit";
-  const horizon = h * (cockpitView ? 0.43 : 0.355);
+  const cockpitView = camera === "cockpit" && (!grid.length || elapsed >= 0);
+  const launch =
+    !grid.length || cockpitView || (reduced && elapsed >= 0) ? 1 : smooth(0, 1100, elapsed);
+  const horizon = h * (cockpitView ? 0.43 : 0.24 + 0.115 * launch);
   const focal = Math.min(w * 0.76, h * (cockpitView ? 1.36 : 1.14));
   const height = cockpitView ? 1.55 : 4.05;
   const behind = cockpitView ? 0.7 : 9.4;
@@ -524,9 +634,18 @@ export function renderRace(
   const offset = car.lane * (cockpitView ? 1 : 0.46);
   // Project each road cross-section relative to the moving camera. A shorter
   // longitudinal scale keeps the next obstacle visible on small screens.
-  function project(z: number): Section {
+  function project(z: number, gridDepth = z): Section {
+    const start = launch < 1 ? gridPoint(w, h, Math.ceil(grid.length / 3), gridDepth) : null;
+    if (start && !launch) return start;
     const scale = focal / Math.max(0.5, behind + z * 0.54);
     const bend = z * 0.54 * (heading(car.distance + z * 0.6) - bearing);
+    if (start) {
+      return {
+        x: w / 2 + scale * (bend - offset * 3.55) * launch,
+        y: start.y * (1 - launch) + (0.355 * h + height * scale) * launch,
+        unit: start.unit * (1 - launch) + 3.55 * scale * launch,
+      };
+    }
     return {
       x: w / 2 + scale * (bend - offset * 3.55),
       y: horizon + height * scale,
@@ -546,7 +665,7 @@ export function renderRace(
   ctx.fillRect(0, horizon, Math.max(0, far.x), h);
   let prev = far;
   const first = Math.floor(car.distance / 4) * 4;
-  for (let dist = first + 240; dist >= first - 12; dist -= 4) {
+  for (let dist = first + 240; dist >= first - (launch < 1 ? 40 : 12); dist -= 4) {
     const z = dist - car.distance;
     const p = roadPoint(z);
     const alt = dist % 8 === 0;
@@ -570,7 +689,7 @@ export function renderRace(
     strip(ctx, prev, p, -1.56, 1.56, "#fffcdd");
     strip(ctx, prev, p, -1.5, 1.5, alt ? "#484863" : "#4c4b66");
     for (const s of [-1, 1]) {
-      if (alt) strip(ctx, prev, p, s * 0.48, s * 0.52, "#fff8d9");
+      if (alt && (launch === 1 || dist >= 8)) strip(ctx, prev, p, s * 0.48, s * 0.52, "#fff8d9");
       strip(ctx, prev, p, s * 1.36, s * 1.48, "#3d405b");
       const rail = (pos: Section) => ({ ...pos, y: pos.y - pos.unit * 0.14 });
       strip(ctx, rail(prev), rail(p), s * 1.82, s * 1.91, alt ? "#f15142" : "#fff7da");
@@ -655,7 +774,11 @@ export function renderRace(
     }
     for (const side of gate.barriers) barrier(ctx, project(z), side);
   }
-  if (rivals.length) drawRivals(ctx, w, h, cockpitView, project, car, course, rivals);
+  if (launch < 1) {
+    drawGrid(ctx, h, project, car, grid, rivals, launch);
+    return;
+  }
+  if (rivals.length) drawRivals(ctx, w, h, cockpitView, project, car, course, rivals, grid);
   if (cockpitView) cockpit(ctx, w, h, car);
   else {
     const player = project(0);

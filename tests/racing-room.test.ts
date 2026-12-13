@@ -63,7 +63,7 @@ async function startRoom() {
   const started = await service.host(id, host, { action: "start", revision: updated.revision });
   const race = started.racing!;
   assert.equal(race.stage, "racing");
-  assert.equal(race.startsAt, now + 5000);
+  assert.equal(race.startsAt, now + 10_000);
   assert.equal(race.endsAt, race.startsAt + 75000);
   assert.deepEqual((await service.connect(id, guest)).racing, race);
   return { id, host, guest, race };

@@ -1,3 +1,5 @@
+import { RACE_COUNTDOWN_SECONDS } from "./racing-game";
+
 export type CatalogGameId =
   | "clocktower"
   | "racing"
@@ -71,7 +73,7 @@ export const GAME_CATALOG: readonly CatalogGame[] = [
     format: "가로 화면 · 1인칭과 3인칭 · 완주 기록 순위",
     tags: ["자동차", "가로 모드", "기록 경쟁"],
     highlights: [
-      "휴대폰을 가로로 돌려요. 호스트가 게임을 시작하면 5초 뒤에 모두 출발해요.",
+      `휴대폰을 가로로 돌려요. 출발선에 한 줄에 최대 3대씩 서서 ${RACE_COUNTDOWN_SECONDS}초 카운트다운 후 함께 출발해요.`,
       "좌우 버튼이나 방향키, A·D 키로 운전해요. 시점 버튼이나 C 키로 1인칭과 3인칭을 전환해요.",
       "같은 코스를 가장 빨리 완주한 사람이 1위예요. 기록이 같으면 공동 순위예요.",
     ],

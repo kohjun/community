@@ -33,6 +33,7 @@ import { appRequest, RequestError } from "@/lib/api-client";
 import { connectGameRoom } from "@/lib/game-room-client";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useRacingFullscreen } from "@/lib/use-racing-fullscreen";
+import { RACE_COUNTDOWN_SECONDS } from "@/domain/racing-game";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { trackEvent } from "@/lib/analytics-client";
 import styles from "./game-room.module.css";
@@ -775,7 +776,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
               </button>
               <p className={styles.muted}>
                 {room.racing && me.ready
-                  ? "휴대폰을 가로로 돌려주세요. 호스트가 시작하면 5초 뒤에 출발해요."
+                  ? `휴대폰을 가로로 돌려주세요. 호스트가 시작하면 ${RACE_COUNTDOWN_SECONDS}초 카운트다운 후 출발해요.`
                   : me.ready
                     ? room.isHost
                       ? "다른 참가자도 준비를 마치면 게임을 시작할 수 있어요."

@@ -1,5 +1,6 @@
 "use client";
 import { SnapPangSettingsFields } from "./snap-pang-settings-fields";
+import { RACE_COUNTDOWN_SECONDS } from "@/domain/racing-game";
 import { SNAP_PANG_PRESET_META, snapPangSettingsFrom } from "@/domain/snap-pang";
 import { ClocktowerSettingsFields } from "./clocktower-settings-fields";
 import {
@@ -74,7 +75,9 @@ export function GameRoomSettingsPanel({
   const info = [
     `정원 ${config.capacity}명`,
     `최소 ${config.minPlayers}명`,
-    ...(config.gameType === "racing" ? ["가로 화면", "1.5km 기록 경쟁", "시작 5초 뒤 출발"] : []),
+    ...(config.gameType === "racing"
+      ? ["가로 화면", "1.5km 기록 경쟁", `${RACE_COUNTDOWN_SECONDS}초 카운트다운`]
+      : []),
     ...(config.gameType === "clocktower"
       ? [
           CLOCKTOWER_WIN_RULE_META[config.clocktowerWinRule].label,

@@ -1,6 +1,11 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { replayRace } from "../domain/racing-engine";
-import { rankRacers, type RacingState, type RacingView } from "../domain/racing-game";
+import {
+  RACE_COUNTDOWN_SECONDS,
+  rankRacers,
+  type RacingState,
+  type RacingView,
+} from "../domain/racing-game";
 import { AppError } from "./errors";
 
 export function newRacing(): RacingState {
@@ -14,7 +19,7 @@ export function startRacing(
 ): void {
   state.stage = "racing";
   state.seed = randomInt(1, 0x7fffffff);
-  state.startsAt = now + 5_000;
+  state.startsAt = now + RACE_COUNTDOWN_SECONDS * 1000;
   // Allow time for a final submission after the 60-second simulation.
   state.endsAt = state.startsAt + 75_000;
   state.roster = roster.map((player) => ({ ...player, timeMs: null, boosts: 0, hits: 0 }));

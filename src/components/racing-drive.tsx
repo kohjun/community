@@ -24,7 +24,12 @@ import {
 } from "@/domain/racing-engine";
 import { renderRace, type RaceCamera } from "@/lib/racing-scene";
 import { createRaceField } from "@/domain/racing-field";
-import type { RacingStanding } from "@/domain/racing-game";
+import {
+  makeStartingGrid,
+  raceCountdown,
+  RACE_COUNTDOWN_SECONDS,
+  type RacingStanding,
+} from "@/domain/racing-game";
 import { connectRace } from "@/lib/racing-live-client";
 import { soundManager, useSoundSettings } from "@/lib/soundManager";
 import styles from "./racing.module.css";
@@ -144,7 +149,7 @@ export function RacingDrive({
     speed: 0,
     meters: 0,
     time: 0,
-    count: 5,
+    count: RACE_COUNTDOWN_SECONDS,
     turbo: false,
     hit: false,
     boosts: 0,
@@ -204,6 +209,7 @@ export function RacingDrive({
     });
     resize.observe(target);
     const course = makeCourse(seed);
+    const grid = makeStartingGrid(settings().standings, self);
     const field = createRaceField(self, settings().standings, course);
     const live = connectRace(roomId, host, runId, field.update);
     const car = newDriver();
@@ -226,12 +232,12 @@ export function RacingDrive({
       const active = !minimized && !upright.matches && !document.hidden;
       // The room clock keeps running while the standings or another tab is open.
       const elapsed = now - raceStart;
-      const count = Math.max(0, Math.ceil(-elapsed / 1000));
+      const count = raceCountdown(elapsed);
       if (active && count !== lastCount) {
         soundManager.play(count ? "countdown_beep" : "start_chime");
         lastCount = count;
       }
-      const steps = Math.min(MAX_STEPS, Math.floor(elapsed / STEP_MS));
+      const steps = Math.max(0, Math.min(MAX_STEPS, Math.floor(elapsed / STEP_MS)));
       const direction = active ? (Array.from(keys.values()).at(-1) ?? "0") : "0";
       const before = car.steps;
       if (active && elapsed >= 0 && steps - car.steps <= 3 && car.timeMs === null) drove = true;
@@ -251,7 +257,7 @@ export function RacingDrive({
           /* Memory-only mode. */
         }
       }
-      live.send(inputs, now, car.timeMs !== null);
+      live.send(count ? "" : inputs, now, car.timeMs !== null);
       if (car.timeMs !== null) {
         if (drove) {
           soundManager.play("fanfare_win");
@@ -269,7 +275,18 @@ export function RacingDrive({
           distance: oldDistance + (car.distance - oldDistance) * mix,
         };
         const { rivals, rank } = field.sample(now, elapsed, preview.distance, standings);
-        renderRace(ctx!, width, height, camera, preview, course, reduced.matches, rivals);
+        renderRace(
+          ctx!,
+          width,
+          height,
+          camera,
+          preview,
+          course,
+          reduced.matches,
+          rivals,
+          grid,
+          elapsed,
+        );
         if (now - lastHud >= 50) {
           lastHud = now;
           setHud({
@@ -320,10 +337,19 @@ export function RacingDrive({
         ref={canvas}
         role="img"
         aria-label={
-          camera === "chase" ? "3인칭 추격 시점의 해안도로" : "1인칭 운전석 시점의 해안도로"
+          hud.count
+            ? `출발선에 정차한 차량 ${standings.length}대`
+            : camera === "chase"
+              ? "3인칭 추격 시점의 해안도로"
+              : "1인칭 운전석 시점의 해안도로"
         }
       />
-      <div className={styles.hud} inert={unavailable}>
+      <div
+        className={styles.hud}
+        data-grid-size={hud.count ? standings.length : undefined}
+        data-race-countdown={hud.count}
+        inert={unavailable}
+      >
         <div className={styles.top}>
           <div
             className={styles.time}
@@ -383,11 +409,11 @@ export function RacingDrive({
             <Trophy aria-hidden="true" size={20} />
           </button>
         </div>
-        <div className={styles.count} aria-live="polite">
+        {hud.count > 0 && <span className={styles.hint}>좌우로 이동해 파란 가속판을 밟으세요</span>}
+        <div className={styles.count} aria-live="polite" aria-atomic="true">
           {hud.count > 0 ? (
             <>
-              <strong>{hud.count}</strong>
-              <span>좌우로 이동해 파란 가속판을 밟으세요</span>
+              <strong aria-label={`출발까지 ${hud.count}초`}>{hud.count}</strong>
             </>
           ) : hud.time < 660 ? (
             <strong>GO!</strong>
@@ -429,6 +455,7 @@ export function RacingDrive({
       </div>
       <div className={styles.portrait} inert={unavailable}>
         <RotatePrompt />
+        {hud.count > 0 && <span>출발까지 {hud.count}초</span>}
         <button type="button" className={styles.secondary} onClick={onMinimize}>
           게임방 보기
         </button>

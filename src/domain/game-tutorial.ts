@@ -1,6 +1,7 @@
 import { AUCTION_GUIDE } from "./auction-game";
 import { creativeTutorial } from "./creative-tutorial";
 import { CLOCKTOWER_TITLE, RACING_TITLE } from "./game-catalog";
+import { RACE_COUNTDOWN_SECONDS } from "./racing-game";
 import { TEMPERATURE_MODE_INFO, type TemperatureMode } from "./temperature-game";
 import { TOAST_MODE_INFO, type ToastMode } from "./toast-game";
 import type { WordMode } from "./word-liar";
@@ -495,7 +496,7 @@ const racingTutorial: GameTutorialCopy = {
   player: [
     {
       title: "가로로 잡고 준비해요",
-      body: "닉네임을 저장한 뒤 휴대폰을 가로로 돌려요. 호스트가 게임을 시작하면 5초 뒤에 모두 출발해요.",
+      body: `닉네임을 저장하고 휴대폰을 가로로 돌려요. 출발선에 3대씩 줄을 서고 ${RACE_COUNTDOWN_SECONDS}초 카운트다운이 끝나면 모두 출발해요.`,
       action: "닉네임 저장 → 가로 화면 확인 → 준비 완료",
     },
     {
@@ -518,7 +519,7 @@ const racingTutorial: GameTutorialCopy = {
     commonHost,
     {
       title: "모두 가로로 돌렸는지 확인해요",
-      body: "휴대폰은 가로 화면에서 운전할 수 있어요. 모두 준비를 마치면 게임을 시작해요. 출발까지 5초가 주어져요.",
+      body: `모두 가로 화면으로 준비하면 게임을 시작해요. ${RACE_COUNTDOWN_SECONDS}초 뒤 모든 줄이 동시에 출발하고, 주행 거리는 모두 같아요.`,
       action: "가로 화면과 준비 인원 확인 → 게임 시작",
     },
     {

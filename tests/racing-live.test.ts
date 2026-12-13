@@ -22,7 +22,7 @@ const run = {
 
 type Message = Record<string, unknown>;
 async function gateway(t: TestContext, maxConnections = 128) {
-  let now = startsAt - 5000;
+  let now = startsAt - 10_000;
   const store: InkStore = {
     async listen() {
       return async () => {};
