@@ -403,7 +403,7 @@ try {
   assert.equal(repeated.viewer.id, initial.viewer.id);
   ok("all browsers enter playing together and refresh preserves the seat");
   await roomInfo.getByRole("button", { name: "이번 라운드 종료", exact: true }).click();
-  await roomInfo.getByRole("button", { name: "다음 라운드 준비", exact: true }).click();
+  await roomInfo.getByRole("button", { name: "같은 게임 다음 라운드 준비", exact: true }).click();
   await roomInfo.waitFor({ state: "hidden" });
   await b.getByRole("heading", { name: "함께할 준비" }).waitFor();
   await a.getByRole("button", { name: "방 나가기", exact: true }).click();
