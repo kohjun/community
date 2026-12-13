@@ -9,6 +9,7 @@ import {
   Copy,
   Download,
   Gamepad2,
+  QrCode,
   RefreshCw,
   Share2,
   Shuffle,
@@ -272,8 +273,8 @@ function ResultHub({
       {isGuest ? (
         <aside className={styles.bridgeCard} aria-label="슬리퍼 회원 시작 안내">
           <div className={styles.bridgeBody}>
-            <span className={styles.bridgePill}>
-              <Zap size={12} aria-hidden="true" />
+            <span className={styles.bridgeLabel}>
+              <QrCode size={16} aria-hidden="true" />
               방금 QR로 들어오신 게스트님께
             </span>
             <h3>{personalBridgeHeadline}</h3>
@@ -283,15 +284,15 @@ function ResultHub({
             </p>
             <ul className={styles.bridgePerks}>
               <li>
-                <Gamepad2 size={13} aria-hidden="true" />
+                <Gamepad2 size={17} aria-hidden="true" />
                 직접 QR 게임방 개설
               </li>
               <li>
-                <Bookmark size={13} aria-hidden="true" />
+                <Bookmark size={17} aria-hidden="true" />
                 자주 쓰는 웹게임 찜 저장
               </li>
               <li>
-                <BellRing size={13} aria-hidden="true" />
+                <BellRing size={17} aria-hidden="true" />
                 주말 번개·모임 알림
               </li>
             </ul>

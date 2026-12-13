@@ -183,6 +183,29 @@
 .time span {
   font-size: 13px;
 }
+.time span {
+  min-width: 4.4em;
+  text-align: center;
+  white-space: nowrap;
+}
+.route {
+  position: relative;
+}
+.route i {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  transform: translate(-50%, -50%);
+}
+.route .mine {
+  background: var(--signal);
+  width: 11px;
+  height: 11px;
+}
 .time small,
 .speed small {
   font-size: 12px;
@@ -428,9 +451,18 @@
   }
 }
 @media (max-width: 750px) {
-  .top .camera svg,
-  .time span {
+  .top .camera svg {
     display: none;
+  }
+  .time {
+    flex-direction: column-reverse;
+    gap: 0;
+    line-height: 1.1;
+    padding-block: 5px;
+  }
+  .time b {
+    text-align: center;
+    font-size: 14px;
   }
   .time,
   .progress {

@@ -23,6 +23,9 @@ import {
   type Steering,
 } from "@/domain/racing-engine";
 import { renderRace, type RaceCamera } from "@/lib/racing-scene";
+import { createRaceField } from "@/domain/racing-field";
+import type { RacingStanding } from "@/domain/racing-game";
+import { connectRace } from "@/lib/racing-live-client";
 import { soundManager, useSoundSettings } from "@/lib/soundManager";
 import styles from "./racing.module.css";
 
@@ -103,7 +106,10 @@ function RotatePrompt() {
 
 type DriveProps = ReturnType<typeof useRaceCamera> & {
   runId: string;
-  playerCount: number;
+  roomId: string;
+  self: string;
+  host: boolean;
+  standings: readonly RacingStanding[];
   raceStart: number;
   onMissed: () => void;
   seed: number;
@@ -115,7 +121,10 @@ type DriveProps = ReturnType<typeof useRaceCamera> & {
 
 export function RacingDrive({
   runId,
-  playerCount,
+  roomId,
+  self,
+  host,
+  standings,
   raceStart,
   onMissed,
   seed,
@@ -139,8 +148,10 @@ export function RacingDrive({
     turbo: false,
     hit: false,
     boosts: 0,
+    rank: null as number | null,
+    rivals: [] as { id: string; distance: number }[],
   });
-  const settings = useEffectEvent(() => ({ camera, minimized, raceStart }));
+  const settings = useEffectEvent(() => ({ camera, minimized, raceStart, standings }));
   const miss = useEffectEvent(onMissed);
   const toggleCamera = useEffectEvent(() => change(camera === "cockpit" ? "chase" : "cockpit"));
   const finish = useEffectEvent(onFinish);
@@ -193,6 +204,8 @@ export function RacingDrive({
     });
     resize.observe(target);
     const course = makeCourse(seed);
+    const field = createRaceField(self, settings().standings, course);
+    const live = connectRace(roomId, host, runId, field.update);
     const car = newDriver();
     let inputs = "";
     const saveKey = "sliper:racing:" + runId;
@@ -209,7 +222,7 @@ export function RacingDrive({
     let oldLane = 0,
       oldDistance = 0;
     function animate(now: number) {
-      const { camera, minimized, raceStart } = settings();
+      const { camera, minimized, raceStart, standings } = settings();
       const active = !minimized && !upright.matches && !document.hidden;
       // The room clock keeps running while the standings or another tab is open.
       const elapsed = now - raceStart;
@@ -238,6 +251,7 @@ export function RacingDrive({
           /* Memory-only mode. */
         }
       }
+      live.send(inputs, now, car.timeMs !== null);
       if (car.timeMs !== null) {
         if (drove) {
           soundManager.play("fanfare_win");
@@ -254,7 +268,8 @@ export function RacingDrive({
           lane: oldLane + (car.lane - oldLane) * mix,
           distance: oldDistance + (car.distance - oldDistance) * mix,
         };
-        renderRace(ctx!, width, height, camera, preview, course, reduced.matches);
+        const { rivals, rank } = field.sample(now, elapsed, preview.distance, standings);
+        renderRace(ctx!, width, height, camera, preview, course, reduced.matches, rivals);
         if (now - lastHud >= 50) {
           lastHud = now;
           setHud({
@@ -265,6 +280,8 @@ export function RacingDrive({
             turbo: !!car.turbo,
             hit: !!car.impact,
             boosts: car.boosts,
+            rank,
+            rivals,
           });
         }
       }
@@ -278,6 +295,7 @@ export function RacingDrive({
     frame = requestAnimationFrame(animate);
     return () => {
       cancelAnimationFrame(frame);
+      live.close();
       resize.disconnect();
       window.removeEventListener("keydown", keydown);
       window.removeEventListener("keyup", keyup);
@@ -286,7 +304,7 @@ export function RacingDrive({
       upright.removeEventListener("change", reset);
       reset();
     };
-  }, [seed, runId, fullscreen]);
+  }, [seed, runId, roomId, host, self, fullscreen]);
 
   return (
     <dialog
@@ -307,18 +325,42 @@ export function RacingDrive({
       />
       <div className={styles.hud} inert={unavailable}>
         <div className={styles.top}>
-          <div className={styles.time}>
+          <div
+            className={styles.time}
+            data-live-rivals={hud.rivals.length}
+            data-race-rank={hud.rank ?? ""}
+          >
             <b>
               {(hud.time / 1000).toFixed(2)}
               <small> 초</small>
             </b>
-            <span>{playerCount}명 출전</span>
+            <span aria-label="실시간 순위">
+              {hud.count
+                ? standings.length + "명 출전"
+                : hud.rank
+                  ? hud.rank + "위 / " + standings.length
+                  : "연결 중"}
+            </span>
           </div>
           <div className={styles.progress}>
             <span>
               <Flag aria-hidden="true" size={15} /> {TRACK_LENGTH - hud.meters} m
             </span>
-            <progress aria-label="주행 거리" max={TRACK_LENGTH} value={hud.meters} />
+            <div className={styles.route}>
+              <progress aria-label="주행 거리" max={TRACK_LENGTH} value={hud.meters} />
+              {hud.rivals.map((rival) => (
+                <i
+                  key={rival.id}
+                  aria-hidden="true"
+                  style={{ left: (rival.distance / TRACK_LENGTH) * 100 + "%" }}
+                />
+              ))}
+              <i
+                aria-hidden="true"
+                className={styles.mine}
+                style={{ left: (hud.meters / TRACK_LENGTH) * 100 + "%" }}
+              />
+            </div>
           </div>
           <CameraPicker camera={camera} change={change} />
           <SoundButton />

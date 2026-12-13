@@ -111,12 +111,15 @@ export function RacingGameStage({
 
   return (
     <section ref={panel} className={styles.results}>
-      {driving && (
+      {driving && me && (
         <RacingDrive
           {...camera}
           fullscreen={fullscreen}
           runId={game.runId}
-          playerCount={game.standings.length}
+          roomId={room.id}
+          self={me.id}
+          host={room.isHost}
+          standings={game.standings}
           raceStart={raceStart}
           onMissed={() => setMissed(true)}
           seed={game.seed}
