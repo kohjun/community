@@ -74,21 +74,31 @@ const bundle = await build({
   format: "iife",
   platform: "browser",
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"development"' },
+  define: { "process.env.NODE_ENV": '"development"', "process.env": "{}" },
   plugins: [
     {
       name: "next-fixture-boundary",
       setup(builder) {
-        builder.onResolve({ filter: /^next\/(link|navigation)$/ }, ({ path }) => ({
+        // Next's development bundle references a Node-only build size utility.
+        builder.onResolve({ filter: /^next\/dist\/compiled\/gzip-size$/ }, ({ path }) => ({
+          path,
+          namespace: "next-build-only",
+        }));
+        builder.onLoad({ filter: /.*/, namespace: "next-build-only" }, () => ({
+          contents: "export const sync=()=>0",
+        }));
+        builder.onResolve({ filter: /^next\/(link|navigation|image)$/ }, ({ path }) => ({
           path,
           namespace: "fixture",
         }));
         builder.onLoad({ filter: /.*/, namespace: "fixture" }, ({ path }) => ({
           loader: "tsx",
           contents:
-            path === "next/link"
-              ? "export default function Link({href,children,...p}){return <a href={href} {...p}>{children}</a>}"
-              : "export function usePathname(){return location.pathname}export function useRouter(){return {push:href=>location.assign(href),refresh(){}}}",
+            path === "next/image"
+              ? "export default function Image({fill,quality,priority,unoptimized,preload,...p}){return <img {...p}/>}"
+              : path === "next/link"
+                ? "export default function Link({href,children,...p}){return <a href={href} {...p}>{children}</a>}"
+                : "export function usePathname(){return location.pathname}export function useRouter(){return {push:href=>location.assign(href),refresh(){}}}",
           resolveDir: process.cwd(),
         }));
       },
@@ -207,7 +217,7 @@ const server = http.createServer(async (req, res) => {
     }
     res.setHeader("Content-Type", "text/html;charset=utf-8");
     res.end(
-      '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/fixture.css"><style>*{box-sizing:border-box}body{margin:0;background:#f9fafc;font-family:Pretendard,Arial,sans-serif;padding:24px}#root{max-width:1000px;margin:auto}button,input,select{font-family:inherit}.dialog-overlay{position:fixed;inset:0;background:#10243c55;z-index:100}.dialog-content{z-index:101}.dialog-close{position:absolute;top:12px;right:12px;border:0;background:#f3f6fa;width:36px;height:36px;border-radius:50%}@media(max-width:700px){body{padding:16px}}</style></head><body><div id="root"></div><script src="/fixture.js"></script></body></html>',
+      '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="/fixture.css"><style>*{box-sizing:border-box}body{margin:0;background:#f9fafc;font-family:Pretendard,Arial,sans-serif;padding:24px}#root{max-width:1000px;margin:auto}button,input,select{font-family:inherit}.dialog-overlay{position:fixed;inset:0;background:#10243c55;z-index:100}.dialog-content{z-index:101}.dialog-close{position:absolute;top:12px;right:12px;border:0;background:#f3f6fa;width:36px;height:36px;border-radius:50%}@media(max-width:700px){body{padding:16px}}body:has([data-game-phase]){padding:0}</style></head><body><div id="root"></div><script src="/fixture.js"></script></body></html>',
     );
   } catch (e) {
     const code = e.code ?? "VALIDATION",
@@ -238,8 +248,8 @@ try {
   hp.on("pageerror", (e) => browserErrors.push(e.message));
   hp.on("dialog", (d) => d.accept());
   await hp.goto(`${origin}/games`);
-  await hp.getByRole("button", { name: "자유 게임 대기실 선택", exact: true }).waitFor();
-  await hp.getByRole("button", { name: "자유 게임 대기실 선택", exact: true }).click();
+  await hp.getByRole("link", { name: "자유 게임 대기실 선택", exact: true }).waitFor();
+  await hp.getByRole("link", { name: "자유 게임 대기실 선택", exact: true }).click();
   await hp.getByLabel("방 이름").fill("브라우저 통합 게임");
   await hp.getByLabel("참가 정원").selectOption("2");
   await hp.screenshot({ path: `${artifact}/create-desktop.png`, fullPage: true });
@@ -343,6 +353,10 @@ try {
   ok("nickname and readiness update host live; mobile has no horizontal overflow");
   await hp.setViewportSize({ width: 393, height: 740 });
   await b.setViewportSize({ width: 320, height: 600 });
+  const mobileSession = await a.context().newCDPSession(a);
+  await mobileSession.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { top: 24, bottom: 48, bottomMax: 48 },
+  });
   for (const p of [a, b]) await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await hp.getByRole("button", { name: "게임 시작", exact: true }).click();
   for (const p of [hp, a, b]) {
@@ -350,9 +364,26 @@ try {
     await stage.getByRole("heading", { name: "라운드 1 진행 중" }).waitFor();
     await p.waitForFunction(() => scrollY <= 1 && document.activeElement?.tagName === "H1");
     const box = await stage.boundingBox();
-    assert.ok(box && box.y >= 0 && box.y + box.height <= p.viewportSize().height);
+    assert.ok(
+      box &&
+        box.height > 0 &&
+        box.y >= 0 &&
+        box.y + box.height <= p.viewportSize().height - (p === a ? 48 : 0),
+    );
     assert.equal(await p.getByRole("heading", { name: "이번 라운드 플레이어" }).isVisible(), false);
   }
+  for (const viewport of [
+    { width: 844, height: 390 },
+    { width: 393, height: 530 },
+    { width: 393, height: 851 },
+  ]) {
+    await a.setViewportSize(viewport);
+    await a.getByRole("button", { name: "방 정보", exact: true }).waitFor();
+    await a.screenshot({ path: `${artifact}/game-${viewport.width}x${viewport.height}.png` });
+    const room = await a.locator('[data-game-phase="playing"]').boundingBox();
+    assert.ok(room && room.height > 0 && room.y + room.height <= viewport.height - 48);
+  }
+  ok("audio controls and gameplay share a viewport after rotation and browser bar resizing");
   await c.getByRole("heading", { name: "다음 라운드를 기다려요" }).waitFor();
   assert.equal(await c.locator('[data-game-phase="playing"]').count(), 0);
   await hp.getByRole("button", { name: "방 정보", exact: true }).click();

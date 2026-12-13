@@ -110,7 +110,7 @@ export function ClocktowerGameStage({
   );
 
   useEffect(() => {
-    if (window.matchMedia("(max-width: 900px)").matches)
+    if (game.stage === "running" || window.matchMedia("(max-width: 900px)").matches)
       stageRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [game.stage]);
 

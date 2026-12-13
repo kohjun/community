@@ -63,7 +63,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     [attempt, setAttempt] = useState(0);
   const [myMbti, setMyMbti] = useState<Mbti | "">("");
   const [switchOpen, setSwitchOpen] = useState(false);
-  const narrow = useMediaQuery("(max-width: 720px)");
+  const narrow = useMediaQuery("(max-width: 720px), (max-width: 1024px) and (max-height: 540px)");
   const playHeading = useRef<HTMLHeadingElement>(null);
   const playContent = useRef<HTMLDivElement>(null);
   const [actionsTarget, setActionsTarget] = useState<HTMLDivElement | null>(null);
@@ -87,6 +87,28 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
   const roundNumber = room?.round;
   const turn = room?.temperature?.turn ?? room?.toast?.turn;
 
+  // Some in-app browsers resize only the visual viewport when the keyboard opens.
+  // Leave pinch zoom and ordinary browser toolbar changes to the browser.
+  useEffect(() => {
+    const page = playContent.current?.closest("main");
+    const viewport = window.visualViewport;
+    if (!mobilePlay || !page || !viewport) return;
+    function resize() {
+      if (!page || !viewport) return;
+      if (viewport.scale === 1 && viewport.height < window.innerHeight - 1) {
+        page.style.setProperty("--game-visible-height", `${viewport.height}px`);
+      } else {
+        page.style.removeProperty("--game-visible-height");
+      }
+    }
+    resize();
+    viewport.addEventListener("resize", resize);
+    return () => {
+      viewport.removeEventListener("resize", resize);
+      page.style.removeProperty("--game-visible-height");
+    };
+  }, [mobilePlay]);
+
   useEffect(() => {
     if (!mobilePlay) return;
     const frame = requestAnimationFrame(() => {
@@ -101,6 +123,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     if (editing?.matches("input, select, textarea") && playContent.current.contains(editing))
       return;
     playContent.current.scrollTop = 0;
+    if (playContent.current.parentElement) playContent.current.parentElement.scrollTop = 0;
   }, [mobilePlay, roundStep, roundNumber, turn]);
   const current = useRef<GameRoomView | null>(null),
     mounted = useRef(false),

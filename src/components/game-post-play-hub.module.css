@@ -130,6 +130,9 @@
 .shareCard .miniPosterBtn,
 .previewPlaceholder,
 .previewDialog:global(.dialog-content) {
+  --preview-top: env(safe-area-inset-top, 0px);
+  --preview-bottom: env(safe-area-inset-bottom, 0px);
+  --preview-height: calc(100dvh - var(--preview-top) - var(--preview-bottom));
   font-family:
     Pretendard,
     -apple-system,
@@ -345,12 +348,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  top: 50%;
+  top: calc(var(--preview-top) + var(--preview-height) / 2);
   left: 50%;
   bottom: auto;
   transform: translate(-50%, -50%);
   width: min(420px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
+  max-height: calc(var(--preview-height) - 24px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 16px;
@@ -389,7 +392,10 @@
 
 .previewImage {
   justify-self: center;
-  max-inline-size: max(150px, calc((100dvh - var(--preview-controls, 210px)) * 9 / 16));
+  max-inline-size: max(
+    120px,
+    calc((var(--preview-height) - var(--preview-controls, 210px)) * 9 / 16)
+  );
 }
 
 .previewDialog:has([role="alert"], [role="status"]) {
@@ -435,6 +441,28 @@
 .shareCard .shareActions button:hover:not(:disabled),
 .previewDialog .shareActions button:hover:not(:disabled) {
   text-decoration: underline;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .shareCard .miniPosterBtn {
+    max-inline-size: clamp(84px, 32dvh, 144px);
+  }
+  .previewDialog:global(.dialog-content) {
+    width: min(
+      548px,
+      calc(100% - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
+    );
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .previewImage {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    max-inline-size: min(25vw, calc((var(--preview-height) - 60px) * 9 / 16));
+  }
+  .previewDialog > :is(h2, p, .shareActions) {
+    grid-column: 2;
+  }
 }
 
 @media (max-width: 720px) {

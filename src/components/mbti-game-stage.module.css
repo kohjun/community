@@ -248,7 +248,9 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.stage .primary {
+.stage .primary,
+.actions .primary,
+.guess .primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -268,7 +270,16 @@
 }
 .guess {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+}
+
+@container (min-height: 1px) {
+  .guess {
+    padding-top: 0;
+    border-top: 0;
+    gap: 6px;
+  }
 }
 .guess label {
   display: grid;

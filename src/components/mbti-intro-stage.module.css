@@ -182,7 +182,8 @@
   background: var(--sl-paper);
   color: #8797ab;
 }
-.stage button {
+.stage button,
+button.primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -193,7 +194,8 @@
   font-size: 13px;
   font-weight: 650;
 }
-.stage .primary {
+.stage .primary,
+button.primary {
   background: #0a84fe;
   color: #fff;
   border: 1px solid #0a84fe;

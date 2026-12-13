@@ -538,9 +538,6 @@
   .frame p {
     font-size: 13px;
   }
-  .guess {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
   .guess .button {
     padding: 10px 13px;
   }
@@ -595,8 +592,8 @@
 }
 @media (max-width: 640px) {
   .submitBar {
-    position: sticky;
-    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    position: var(--game-dock-position, sticky);
+    bottom: var(--game-dock-bottom, calc(72px + env(safe-area-inset-bottom, 0px)));
     background: rgba(255, 255, 255, 0.98);
     padding: 12px;
     border: 1px solid #e5eaf0;
@@ -632,7 +629,8 @@
   block-size: 1.125rem;
   accent-color: #0a84fe;
 }
-.mode .hiddenLabel {
+.mode .hiddenLabel,
+.clueChoices input.hiddenLabel {
   inline-size: 1px;
   block-size: 1px;
   min-block-size: 0;
@@ -1199,8 +1197,11 @@
 
 /* Submit / guess bar stays reachable above the phone's bottom navigation. */
 .dgDock {
-  position: sticky;
-  bottom: calc(var(--mobile-nav-height, 0px) + var(--mobile-safe-bottom, 0px) + 10px);
+  position: var(--game-dock-position, sticky);
+  bottom: var(
+    --game-dock-bottom,
+    calc(var(--mobile-nav-height, 0px) + var(--mobile-safe-bottom, 0px) + 10px)
+  );
   z-index: 6;
   display: grid;
   padding: 8px;
@@ -1644,6 +1645,7 @@
 }
 
 .clueChoices label {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;

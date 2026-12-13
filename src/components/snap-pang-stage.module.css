@@ -153,13 +153,22 @@
 /* Camera rounds: the live camera fills a taller play area and the 3D stage becomes a thumbnail. */
 .viewport[data-camera="true"] {
   height: min(68vh, 600px);
-  min-height: 400px;
+  height: min(68dvh, 600px);
+  min-height: 320px;
   background: #0f172a;
 }
 
 @media (max-width: 520px) {
   .viewport[data-camera="true"] {
     height: min(66vh, 560px);
+    height: min(66dvh, 560px);
+  }
+}
+
+@container (min-height: 390px) {
+  .viewport[data-camera="true"] {
+    max-height: calc(100cqh - 112px);
+    min-height: min(320px, calc(100cqh - 90px));
   }
 }
 
@@ -1080,7 +1089,8 @@
   inset: 0;
   z-index: 8;
   display: grid;
-  place-content: center;
+  place-content: safe center;
+  overflow-y: auto;
   justify-items: center;
   gap: 8px;
   padding: 24px;

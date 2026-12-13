@@ -144,6 +144,13 @@ export function ClocktowerStandalone() {
   const stageCardRef = useRef<HTMLElement | null>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement | null>(null);
   const isFullscreen = nativeFullscreen || expanded;
+  const standingsReady = Boolean(hud?.liveStandings.length);
+
+  // The running HUD and the standings change the board's position after a draw starts.
+  useEffect(() => {
+    if (!run || runState !== "running" || isFullscreen || !standingsReady) return;
+    stageCardRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [run, runState, isFullscreen, standingsReady]);
 
   useEffect(() => {
     const syncFullscreen = () =>
@@ -242,12 +249,6 @@ export function ClocktowerStandalone() {
     setRankings([]);
     setHud(null);
     clocktowerSfx.playStartChime();
-    stageCardRef.current?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: no-preference)").matches
-        ? "smooth"
-        : "instant",
-      block: "nearest",
-    });
     trackEvent("web_game_selected", {
       gameType: "clocktower",
     });
@@ -311,7 +312,7 @@ export function ClocktowerStandalone() {
   const ruleMeta = CLOCKTOWER_WIN_RULE_META[applied.winRule];
 
   return (
-    <div className={styles.standaloneScreen}>
+    <div className={styles.standaloneScreen} data-running={runState === "running"}>
       <div className={styles.topBar}>
         <Link href="/games" className={styles.backLink}>
           <ArrowLeft size={16} aria-hidden="true" /> 전체 웹게임

@@ -18,6 +18,22 @@
   overflow: hidden;
 }
 
+/* Let the race align with the visible top edge when play starts. */
+:global(html):has(.standaloneScreen[data-running="true"]),
+:global(html):has(.wrap .stageCard[data-result="false"]) {
+  scroll-padding-block: 0;
+}
+
+:global(body):has(.standaloneScreen[data-running="true"]) :global(.sl-header),
+:global(body):has(.wrap .stageCard[data-result="false"]) :global(.sl-header) {
+  position: static;
+}
+
+:global(body):has(.standaloneScreen[data-running="true"]) :global(.mobile-app-nav),
+:global(body):has(.wrap .stageCard[data-result="false"]) :global(.mobile-app-nav) {
+  display: none;
+}
+
 .wrap {
   display: grid;
   gap: 16px;
@@ -26,7 +42,7 @@
 .standaloneScreen {
   max-width: 1080px;
   margin: 0 auto;
-  padding: 10px 0 64px;
+  padding: 10px env(safe-area-inset-right, 0px) 64px env(safe-area-inset-left, 0px);
   display: grid;
   gap: 18px;
 }
@@ -167,18 +183,50 @@
   z-index: 1600;
 }
 
-.stageCard:is(:fullscreen, [data-expanded="true"]) .canvasBox {
-  height: 100%;
+.standaloneScreen[data-running="true"] .stageCard:not(:fullscreen, [data-expanded="true"]),
+.wrap .stageCard[data-result="false"] {
+  scroll-margin-block: max(8px, env(safe-area-inset-top, 0px)) 8px;
+  height: min(
+    800px,
+    calc(
+      100dvh - max(8px, env(safe-area-inset-top, 0px)) -
+        max(16px, env(safe-area-inset-bottom, 0px) + 8px)
+    )
+  );
 }
 
+/* The room's scroll pane is the nearest size container. CSS Modules scope names per file. */
+@container (min-height: 1px) {
+  .wrap .stageCard[data-result="false"] {
+    height: max(176px, calc(100cqh - 8px));
+    scroll-margin-block: 0;
+  }
+}
+
+:is(.standaloneScreen[data-running="true"], .wrap) .stageCard:not([data-result="true"]) .canvasBox,
+.stageCard:is(:fullscreen, [data-expanded="true"]) .canvasBox {
+  height: 100%;
+  overflow-y: auto;
+}
+
+:is(.standaloneScreen[data-running="true"], .wrap)
+  .stageCard:not([data-result="true"])
+  :is(.boardShell, .boardCanvasWrap),
 .stageCard:is(:fullscreen, [data-expanded="true"]) :is(.boardShell, .boardCanvasWrap) {
   flex: 1;
   height: auto;
   min-height: 0;
 }
 
+.stageCard .canvasBox .boardShell {
+  min-block-size: 112px;
+}
+
 .slotBay {
+  max-block-size: 40%;
+  overflow-y: auto;
   display: grid;
+  grid-auto-rows: max-content;
   flex: none;
   gap: 6px;
   padding: 8px;
@@ -271,6 +319,9 @@
   transform: translateX(-50%);
   z-index: 8;
   width: min(90%, 340px);
+  max-block-size: calc(100% - 24px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
   padding: 12px 14px;
   border-radius: 14px;
   display: grid;
@@ -662,6 +713,8 @@
 }
 
 .standingsList {
+  /* Reordering live ranks above the board must not move the viewport. */
+  overflow-anchor: none;
   display: grid;
   gap: 7px;
   max-height: 310px;
@@ -879,12 +932,13 @@
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .stageCard:is(:fullscreen, [data-expanded="true"]) .boardShell {
+  .stageCard .boardShell {
     flex-direction: row;
   }
 
-  .stageCard:is(:fullscreen, [data-expanded="true"]) .slotBay {
+  .stageCard .slotBay {
     width: min(30%, 180px);
+    max-block-size: none;
     align-content: start;
     grid-template-columns: minmax(0, 1fr) !important;
     overflow: auto;
@@ -892,7 +946,7 @@
     border-left: 1px solid var(--clock-line);
   }
 
-  .stageCard:is(:fullscreen, [data-expanded="true"]) .slotCell {
+  .stageCard .slotCell {
     min-height: 0;
   }
 }
