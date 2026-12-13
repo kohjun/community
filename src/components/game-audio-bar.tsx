@@ -8,6 +8,7 @@ import styles from "./game-audio-bar.module.css";
 const SOUNDTRACK_NAMES: Record<string, string | undefined> = {
   lobby: "대기실",
   clocktower: "시계탑 드롭",
+  racing: "코스트 러시",
   "snap-pang": "스냅 팡",
   "mafia-night": "마피아 · 밤",
   "mafia-day": "마피아 · 낮",
@@ -91,7 +92,12 @@ export function GameAudioBar() {
   const effectiveSilent = settings.muted || (!settings.bgmEnabled && !settings.sfxEnabled);
 
   return (
-    <div ref={wrapRef} className={styles.barWrap} aria-label="웹게임 사운드 설정">
+    <div
+      ref={wrapRef}
+      className={styles.barWrap}
+      data-game-audio-bar="layout"
+      aria-label="웹게임 사운드 설정"
+    >
       <div className={styles.pillGroup}>
         <button
           type="button"

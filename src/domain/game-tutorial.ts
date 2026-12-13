@@ -1,11 +1,12 @@
 import { AUCTION_GUIDE } from "./auction-game";
 import { creativeTutorial } from "./creative-tutorial";
-import { CLOCKTOWER_TITLE } from "./game-catalog";
+import { CLOCKTOWER_TITLE, RACING_TITLE } from "./game-catalog";
 import { TEMPERATURE_MODE_INFO, type TemperatureMode } from "./temperature-game";
 import { TOAST_MODE_INFO, type ToastMode } from "./toast-game";
 import type { WordMode } from "./word-liar";
 export type TutorialGame =
   | "clocktower"
+  | "racing"
   | "snap-pang"
   | "mafia"
   | "mbti-intro"
@@ -486,6 +487,59 @@ const mafiaTutorial: GameTutorialCopy = {
     },
   ],
 };
+const racingTutorial: GameTutorialCopy = {
+  title: RACING_TITLE,
+  summary: "같은 해안도로를 각자 운전하고 완주 기록으로 순위를 겨뤄요.",
+  goal: "1.5km를 가장 짧은 시간에 달리면 우승해요.",
+  facts: ["2~12명", "가로 화면", "자동 가속"],
+  player: [
+    {
+      title: "가로로 잡고 준비해요",
+      body: "닉네임을 저장한 뒤 휴대폰을 가로로 돌려요. 호스트가 게임을 시작하면 5초 뒤에 모두 출발해요.",
+      action: "닉네임 저장 → 가로 화면 확인 → 준비 완료",
+    },
+    {
+      title: "좌우로 운전해요",
+      body: "차는 자동으로 가속해요. 주황색 장애물에 부딪히면 속도가 떨어지고 파란 가속판을 밟으면 빨라져요.",
+      action: "화면의 좌우 버튼 또는 키보드의 좌우 방향키, A·D 키로 조작",
+    },
+    {
+      title: "시점을 바꿔요",
+      body: "1인칭 운전석 시점은 운전자의 눈높이에서 도로를 보여줘요. 3인칭 추격 시점은 차 뒤에서 내 차와 도로를 함께 보여줘요.",
+      action: "시점 버튼 또는 C 키로 전환",
+    },
+    {
+      title: "기록을 확인해요",
+      body: "결승선을 통과하면 내 기록이 정해져요. 다른 참가자까지 달리고 나면 최종 순위를 확인해요.",
+      action: "결승선 통과 → 기록과 순위 확인",
+    },
+  ],
+  host: [
+    commonHost,
+    {
+      title: "모두 가로로 돌렸는지 확인해요",
+      body: "휴대폰은 가로 화면에서 운전할 수 있어요. 모두 준비를 마치면 게임을 시작해요. 출발까지 5초가 주어져요.",
+      action: "가로 화면과 준비 인원 확인 → 게임 시작",
+    },
+    {
+      title: "순위표를 함께 봐요",
+      body: "모두 완주하거나 제한 시간이 지나면 순위가 확정돼요. 결과 카드를 저장하거나 같은 멤버로 다시 달릴 수 있어요.",
+      action: "최종 순위 확인 → 결과 카드 저장 또는 다시 도전",
+    },
+  ],
+  finish: "완주 시간이 같으면 공동 순위예요. 제한 시간 안에 완주하지 못하면 순위에서 제외돼요.",
+  tips: [
+    "가속판을 지나면 다음 파란 가속판이 어느 쪽에 있는지 살펴보세요.",
+    "게임방에서는 화면을 세로로 돌려도 시간이 흘러요. 출발 전에 회전 잠금을 해제하세요.",
+  ],
+  questions: [
+    {
+      question: "친구와 같이 달리려면 어떻게 하나요?",
+      answer:
+        "한 명이 방을 만들고 나머지는 각자 휴대폰으로 QR 코드나 링크를 열어요. 호스트도 ‘플레이어로 참가’를 누를 수 있어요. 참가자가 2명 이상이면 함께 달릴 수 있어요.",
+    },
+  ],
+};
 const clocktowerTutorial: GameTutorialCopy = {
   title: CLOCKTOWER_TITLE,
   summary: "구슬이 톱니바퀴·무게 시소·뒤집히는 바가지를 지나 결승점까지 달려요.",
@@ -549,6 +603,7 @@ export function getGameTutorial(
   variant?: string,
 ): GameTutorialCopy {
   if (game === "clocktower") return clocktowerTutorial;
+  if (game === "racing") return racingTutorial;
   if (game === "snap-pang") return snapPang;
   if (game === "mafia") return mafiaTutorial;
   if (game === "drawing" || game === "clue") return creativeTutorial(game, variant);

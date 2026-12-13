@@ -108,6 +108,7 @@ export const SOUND_EVENT_KEYS: readonly SoundEventKey[] = [
 /** Procedural (Web Audio) background loop moods. Each maps to a pattern in `audio/bgmMoods.ts`. */
 export type BgmMoodId =
   | "clockwork"
+  | "synthwave"
   | "arcade"
   | "noir-night"
   | "noir-day"
@@ -165,6 +166,9 @@ export const GAME_AUDIO_CONFIG: Record<string, GameAudioEntry> = {
   clocktower: {
     bgm: { key: "clocktower", mood: "clockwork", volume: 0.42, fadeInMs: 900, fadeOutMs: 600 },
     sfx: {},
+  },
+  racing: {
+    bgm: { key: "racing", mood: "synthwave", volume: 0.4, fadeInMs: 600 },
   },
   "snap-pang": {
     bgm: { key: "snap-pang", mood: "arcade", volume: 0.42, fadeInMs: 700 },

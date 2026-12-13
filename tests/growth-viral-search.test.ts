@@ -45,6 +45,45 @@ function baseRoom(overrides: Partial<GameRoomView> = {}): GameRoomView {
   };
 }
 
+test("racing cards keep shared ranks, millisecond times and unranked drivers separate", () => {
+  const room = baseRoom();
+  room.gameType = "racing";
+  room.racing = {
+    stage: "result",
+    runId: randomUUID(),
+    seed: 731,
+    startsAt: 5000,
+    endsAt: 80000,
+    serverNow: 80000,
+    standings: room.players.map(({ id, nickname }, i) => ({
+      id,
+      nickname: nickname!,
+      rank: i < 2 ? 1 : null,
+      timeMs: i < 2 ? 30521 : null,
+      boosts: 3,
+      hits: 1,
+    })),
+  };
+  assert.equal(isGameResultReady(room), true);
+  const summary = extractGameShareSummary(room);
+  assert.equal(summary.record.kind, "racing");
+  assert.equal(summary.shareUrl, "https://sliper.kr/games?game=racing");
+  assert.equal(summary.headline, "공동 1위 2명");
+  assert.deepEqual(
+    summary.podium.map((row) => row.rank),
+    [1, 1],
+  );
+  assert.equal(summary.playerCount, 3);
+  assert.deepEqual(summary.myHighlight, { nickname: "민수", rank: 1, metric: "30.521초" });
+  assert.ok(!JSON.stringify(summary).includes(room.racing.runId));
+
+  room.viewer.id = "p3";
+  const dnf = extractGameShareSummary(room);
+  assert.deepEqual(dnf.myHighlight, { nickname: "현우", rank: null, metric: "미완주" });
+  room.racing.standings = room.racing.standings.map((r) => ({ ...r, timeMs: null, rank: null }));
+  assert.equal(extractGameShareSummary(room).headline, "완주 기록 없음");
+});
+
 test("extractGameShareSummary supports snap-pang, auction and word-liar without leaking room UUIDs", () => {
   const lobbyRoom = baseRoom({ phase: "lobby" });
   assert.equal(isGameResultReady(lobbyRoom), false);

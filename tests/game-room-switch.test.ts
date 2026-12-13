@@ -6,6 +6,8 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import type { Database } from "../src/db/connection";
 import { profiles } from "../src/db/schema";
+import { GAME_CATALOG } from "../src/domain/game-catalog";
+import { getGameTutorial } from "../src/domain/game-tutorial";
 import {
   defaultAuctionRoundsForCount,
   defaultDrawingModeForCount,
@@ -96,6 +98,27 @@ test("a player's room refresh commits clocktower results after the deadline with
   });
   assert.deepEqual(delayed.clocktower?.rankings, finished.clocktower?.rankings);
   assert.equal(delayed.revision, finished.revision);
+});
+
+test("the racing catalog, driving guide and switch eligibility agree on the game", () => {
+  const game = GAME_CATALOG.find((g) => g.id === "racing");
+  assert.equal(game?.title, "코스트 러시");
+  assert.match(game.players, /2~12명/);
+  const guide = getGameTutorial("racing");
+  assert.doesNotMatch(JSON.stringify([game, guide]), /혼자 연습|컴퓨터 차량|1폰/);
+  assert.equal(guide.title, game.title);
+  assert.ok(
+    guide.player.some(({ action }) => action.includes("시점 버튼") && action.includes("C 키")),
+  );
+  for (const admittedCount of [1, 2, 12, 13]) {
+    const options = evaluateSwitchGameCompatibility("racing", {
+      admittedCount,
+      allOnlineWithNicknames: true,
+      hostWaiting: false,
+    });
+    assert.equal(options.canSwitch, admittedCount <= 12);
+    assert.equal(options.canStartImmediately, admittedCount === 2 || admittedCount === 12);
+  }
 });
 
 test("evaluateSwitchGameCompatibility enforces capacity bounds, immediate start eligibility and smart defaults", () => {

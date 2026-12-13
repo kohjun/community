@@ -1,5 +1,6 @@
 export type CatalogGameId =
   | "clocktower"
+  | "racing"
   | "snap-pang"
   | "mafia"
   | "mbti-intro"
@@ -13,6 +14,7 @@ export type CatalogGameId =
 export const GAME_GENRES = [
   "전체",
   "추첨·룰렛",
+  "레이싱",
   "카메라·3D 파티",
   "아이스브레이킹",
   "심리·추리",
@@ -36,6 +38,7 @@ export type CatalogGame = {
   highlights: readonly string[];
 };
 export const CLOCKTOWER_TITLE = "시계탑 드롭";
+export const RACING_TITLE = "코스트 러시";
 
 // Public, static discovery metadata. Game rules and secret round data stay on the server.
 export const GAME_CATALOG: readonly CatalogGame[] = [
@@ -54,6 +57,23 @@ export const GAME_CATALOG: readonly CatalogGame[] = [
       "톱니바퀴·무게 반응 시소·가득 차면 와르르 뒤집히는 틸트 바가지가 연쇄 역전을 만들어요.",
       "1등 당첨·꼴등 당첨·상위/하위 N명·전체 순위표까지 벌칙·메뉴·내기에 범용으로 써요.",
       "게임방이나 로그인 없는 1폰 추첨에서 이름·메뉴·벌칙을 최대 100개까지 직접 넣을 수 있어요.",
+    ],
+  },
+  {
+    id: "racing",
+    title: RACING_TITLE,
+    roomTitle: RACING_TITLE,
+    genre: "레이싱",
+    eyebrow: "COAST RUSH",
+    summary: "친구들과 동시에 출발해 각자 휴대폰으로 1.5km 해안도로를 달려요.",
+    hook: "주황색 장애물을 피하고 파란 가속판을 밟아 친구들의 기록을 앞질러요.",
+    players: "2~12명 · 각자 휴대폰으로 참가",
+    format: "가로 화면 · 1인칭과 3인칭 · 완주 기록 순위",
+    tags: ["자동차", "가로 모드", "기록 경쟁"],
+    highlights: [
+      "휴대폰을 가로로 돌려요. 호스트가 게임을 시작하면 5초 뒤에 모두 출발해요.",
+      "좌우 버튼이나 방향키, A·D 키로 운전해요. 시점 버튼이나 C 키로 1인칭과 3인칭을 전환해요.",
+      "같은 코스를 가장 빨리 완주한 사람이 1위예요. 기록이 같으면 공동 순위예요.",
     ],
   },
   {

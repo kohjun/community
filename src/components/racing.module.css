@@ -1,0 +1,474 @@
+:global(body):has(.drive[open]) {
+  overflow: hidden;
+}
+:global(body):has(.drive[open]) :global(.sl-header),
+:global(body):has(.drive[open]) :global(.sl-footer),
+:global(body):has(.drive[open]) :global(.mobile-app-nav),
+:global(body):has(.drive[open]) :global([data-game-audio-bar="layout"]) {
+  display: none;
+}
+.drive,
+.results {
+  --ink: #0b1836;
+  --glass: #081936d9;
+  --signal: #d5ff46;
+  --edge: 1px solid #deedff4d;
+  --gutter: clamp(12px, 3vmin, 36px);
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  word-break: keep-all;
+}
+.drive {
+  position: fixed;
+  z-index: 1600;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: var(--ink);
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+.banner {
+  background:
+    linear-gradient(90deg, #061332f2 0%, #0d2043bb 30%, #04122a10 75%),
+    url(/images/game-covers/racing.webp) center 57% / cover,
+    var(--ink);
+}
+.camera,
+.top,
+.bottom,
+.board header,
+.board h2,
+.time,
+.progress span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.board header,
+.top,
+.bottom {
+  justify-content: space-between;
+}
+.icon,
+.secondary,
+.primary,
+.steer,
+.camera button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 15px;
+  background: var(--glass);
+  border: var(--edge);
+  border-radius: 14px;
+  color: white;
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+:is(.drive, .results) :focus-visible {
+  outline: 3px solid #ffff96;
+  outline-offset: 3px;
+}
+.icon {
+  width: 44px;
+  padding: 0;
+}
+.primary {
+  background: var(--signal);
+  color: #101d34;
+  border: none;
+  box-shadow: 0 4px 0 #95b719;
+  padding-inline: 24px;
+  min-height: 48px;
+  font-size: 16px;
+}
+.primary:active,
+.secondary:active,
+.icon:active,
+.steer:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.primary:disabled {
+  opacity: 0.75;
+}
+.banner p,
+.rotate p {
+  color: #f3f8ff;
+  font-size: clamp(14px, 2.2vmin, 20px);
+  line-height: 1.6;
+  margin: 0;
+  text-wrap: pretty;
+}
+.banner > span {
+  font-size: clamp(13px, 2vmin, 22px);
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  color: var(--signal);
+}
+.camera {
+  gap: 2px;
+  border: var(--edge);
+  border-radius: 14px;
+  background: var(--glass);
+  padding: 2px;
+}
+.camera svg {
+  margin-inline: 7px;
+}
+.camera button {
+  border: 0;
+  background: transparent;
+  border-radius: 11px;
+  padding-inline: 11px;
+}
+.camera button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+.drive {
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.drive canvas,
+.hud,
+.unavailable,
+.portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hud {
+  display: flex;
+  justify-content: space-between;
+  flex-direction: column;
+  padding: max(10px, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
+    max(var(--gutter), env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+}
+.top {
+  gap: clamp(5px, 1vw, 14px);
+}
+.time,
+.progress,
+.speed,
+.count span {
+  background: var(--glass);
+  border: var(--edge);
+  border-radius: 14px;
+  padding: 7px 15px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.time b {
+  font-size: clamp(18px, 3vmin, 32px);
+  min-width: 4.25em;
+  font-style: italic;
+}
+.time small,
+.time span {
+  font-size: 13px;
+}
+.time small,
+.speed small {
+  font-size: 12px;
+  color: #e7f4ff;
+  font-weight: 700;
+}
+.time span,
+.speed span {
+  color: var(--signal);
+}
+.progress {
+  flex: 1;
+  max-width: 38vw;
+  margin-inline: auto;
+  padding-block: 5px 9px;
+}
+.progress span {
+  justify-content: center;
+  gap: 5px;
+}
+.progress progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border: 0;
+  overflow: hidden;
+  margin-top: 3px;
+  border-radius: 10px;
+  background: #ffffff3d;
+  color: var(--signal);
+}
+.progress progress::-webkit-progress-bar {
+  background: transparent;
+}
+.progress progress::-webkit-progress-value {
+  background: var(--signal);
+}
+.progress progress::-moz-progress-bar {
+  background: var(--signal);
+}
+.bottom {
+  position: relative;
+}
+.steer {
+  width: clamp(92px, 15vw, 190px);
+  height: clamp(58px, 18vmin, 124px);
+  border: 2px solid #ffffffc9;
+  border-radius: 26px;
+  background: #0b193acc;
+  box-shadow: inset 0 -5px 0 #060f2990;
+  touch-action: none;
+}
+.steer:active {
+  color: var(--ink);
+  background: var(--signal);
+}
+.steer svg {
+  width: 60%;
+  height: 65%;
+  stroke-width: 3;
+}
+.speed {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-block: 4px;
+  line-height: 1.25;
+}
+.speed strong {
+  font-size: clamp(23px, 4vmin, 46px);
+  font-style: italic;
+}
+.speed span {
+  font-size: clamp(12px, 1.8vmin, 17px);
+}
+.speed[data-effect="boost"] {
+  background: #0048cd;
+}
+.speed[data-effect="hit"] {
+  background: #a52216;
+}
+.count,
+.unavailable,
+.rotate,
+.portrait {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.count {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.count strong {
+  color: var(--signal);
+  font:
+    italic 1000 clamp(58px, 18vmin, 140px)/1 Arial,
+    sans-serif;
+  text-shadow:
+    0 6px 0 #142046,
+    0 1px 15px #142046;
+  -webkit-text-stroke: 2px #142046;
+}
+.unavailable,
+.portrait {
+  background: #071431e8;
+  padding: 16px;
+}
+.rotate strong {
+  color: white;
+  font-size: 23px;
+}
+.portrait {
+  display: none;
+}
+.rotate svg {
+  transform: rotate(-65deg);
+  color: var(--signal);
+}
+.results {
+  display: grid;
+  gap: 12px;
+  scroll-margin-top: 132px;
+}
+.banner {
+  background-color: var(--ink);
+  border-radius: 20px;
+  padding: clamp(18px, 4vmin, 36px);
+}
+.banner h2 {
+  margin: 6px 0;
+  color: white;
+  font-weight: 900;
+  font-size: clamp(24px, 4.5vmin, 42px);
+  letter-spacing: -0.035em;
+  text-shadow: 0 2px 8px #101c45;
+}
+.banner p {
+  font-size: 14px;
+  text-shadow: 0 1px 4px var(--ink);
+}
+.banner button {
+  margin-top: 14px;
+}
+.board {
+  color: #132242;
+  background: #fff;
+  border: 1px solid #dbe4ef;
+  border-radius: 20px;
+  padding: clamp(12px, 3vmin, 28px);
+  min-width: 0;
+  container-type: inline-size;
+}
+.board header {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.board h2 {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--ink);
+  margin: 0;
+}
+.board header span,
+.board p,
+.board small {
+  color: #52617d;
+  font-size: 13px;
+}
+.board p {
+  margin: 12px 0 0;
+}
+.board ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.board li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  font-size: 15px;
+  border-radius: 12px;
+}
+.board strong {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.board em {
+  display: inline-block;
+  margin-inline-start: 6px;
+  font-style: normal;
+  color: white;
+  font-size: 12px;
+  background: #1763e8;
+  border-radius: 8px;
+  padding: 2px 5px;
+}
+.board li[data-self="true"] {
+  color: #0949bc;
+  background: #e8f3ff;
+}
+.board li span {
+  font-weight: 800;
+  grid-column: 4;
+}
+@container (width < 440px) {
+  .board li {
+    grid-template-columns: 35px 1fr auto;
+    gap: 2px 7px;
+    padding: 8px;
+    font-size: 14px;
+  }
+  .board small {
+    grid-row: 2;
+    grid-column: 2/-1;
+    font-size: 12px;
+  }
+  .board li span {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .board li {
+    padding-block: 5px;
+  }
+}
+@media (max-width: 720px) {
+  .results {
+    scroll-margin-top: 0;
+  }
+}
+@media (max-width: 750px) {
+  .top .camera svg,
+  .time span {
+    display: none;
+  }
+  .time,
+  .progress {
+    padding-inline: 8px;
+  }
+  .top .camera button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .top .camera {
+    gap: 0;
+  }
+}
+@media (max-width: 530px) {
+  .top .progress {
+    display: none;
+  }
+  .time {
+    margin-right: auto;
+  }
+  .steer {
+    width: 72px;
+  }
+  .speed {
+    padding-inline: 8px;
+  }
+}
+@media (orientation: portrait) {
+  .portrait {
+    display: flex;
+  }
+  .rotate strong {
+    font-size: 19px;
+  }
+  .rotate p {
+    font-size: 14px;
+  }
+  .hud {
+    display: none;
+  }
+}

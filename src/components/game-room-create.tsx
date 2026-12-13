@@ -112,7 +112,7 @@ export function GameRoomCreate() {
     } else if (id === "clocktower") {
       setCapacity((v) => Math.min(30, Math.max(2, v)));
       setMinPlayers(2);
-    } else if (id === "drawing" || id === "clue" || id === "snap-pang") {
+    } else if (id === "drawing" || id === "clue" || id === "snap-pang" || id === "racing") {
       const min = id === "drawing" ? DRAWING_MODES[creative.drawingMode].minimum : 2;
       setCapacity((v) => Math.min(12, Math.max(min, v)));
       setMinPlayers(min);
@@ -171,13 +171,17 @@ export function GameRoomCreate() {
         : gameType === "clue" ||
             gameType === "lobby" ||
             gameType === "snap-pang" ||
+            gameType === "racing" ||
             gameType === "clocktower"
           ? 2
           : 3;
   const maximum =
     gameType === "mafia"
       ? MAFIA_MAX_PLAYERS
-      : gameType === "drawing" || gameType === "clue" || gameType === "snap-pang"
+      : gameType === "drawing" ||
+          gameType === "clue" ||
+          gameType === "snap-pang" ||
+          gameType === "racing"
         ? 12
         : 30;
   const changeCreative = (next: Partial<CreativeOptions>) => {
@@ -805,7 +809,9 @@ export function GameRoomCreate() {
                               ? "제시어를 직접 말하지 말고 특징이나 경험으로 설명해보세요. 실제 개인 MBTI는 입력하지 않아요."
                               : gameType === "mafia"
                                 ? "게임이 비밀 역할을 나눠 주고 밤 행동과 낮 투표를 집계해요. 지목된 사람이 변론을 마치면 나머지 생존자가 처형 여부를 투표하고, 승리 조건을 충족하면 게임이 끝나요."
-                                : "호스트가 규칙을 직접 안내하는 대기실이에요. 자동 문제·점수·승패 집계는 제공하지 않아요."}
+                                : gameType === "racing"
+                                  ? "링크나 QR 코드로 친구를 초대하세요. 각자 휴대폰으로 운전하고 완주 기록으로 순위를 정해요."
+                                  : "호스트가 규칙을 직접 안내하는 대기실이에요. 자동 문제·점수·승패 집계는 제공하지 않아요."}
           </p>
         </section>
       )}

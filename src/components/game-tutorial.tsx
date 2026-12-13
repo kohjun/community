@@ -140,6 +140,15 @@ const TOAST_EXAMPLES: Record<ToastMode, FlowExample> = {
 
 type FlowExample = { items: { tag: string; text: string }[]; note: string };
 function flowExample(game: TutorialGame, variant?: string): FlowExample | null {
+  if (game === "racing")
+    return {
+      items: [
+        { tag: "왼쪽", text: "파란 가속판이 왼쪽에 있어요. 왼쪽 버튼이나 A 키로 이동해요." },
+        { tag: "오른쪽", text: "앞에 주황색 장애물이 보여요. 오른쪽 버튼이나 D 키로 피해요." },
+        { tag: "결승선", text: "가람 32.540초, 나래 32.540초, 다온 33.210초로 완주했어요." },
+      ],
+      note: "가람과 나래는 공동 1위, 다온은 3위예요.",
+    };
   if (game === "drawing")
     return DRAWING_EXAMPLES[
       variant && variant in DRAWING_EXAMPLES ? (variant as DrawingMode) : "mix"

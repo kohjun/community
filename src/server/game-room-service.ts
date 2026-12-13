@@ -1,6 +1,7 @@
 import { snapPangSettingsFrom } from "../domain/snap-pang";
 import { clocktowerSettingsFrom } from "../domain/clocktower-game";
 import { CLOCKTOWER_TITLE } from "../domain/game-catalog";
+import { newRacing, startRacing, submitRace, tickRacing, racingView } from "./racing-game";
 import {
   newClocktower,
   startClocktower,
@@ -139,6 +140,7 @@ import { AppError, requireActor } from "./errors";
 import { enforceRequestLimit } from "./request-limits";
 type Room = typeof gameRooms.$inferSelect;
 type Player = typeof gamePlayers.$inferSelect;
+const TWO_PLAYER_GAMES = ["lobby", "drawing", "clue", "snap-pang", "clocktower", "racing"];
 export type GamePrincipal = { identityHash: string; networkHash: string; actor: string | null };
 export function gameRoomService(
   db: Database,
@@ -330,6 +332,10 @@ export function gameRoomService(
       if (renewedLobby) {
         room.lobbyHostExpiresAt = new Date(lobbyDeadline);
       }
+      if (room.phase === "playing" && room.racing && tickRacing(room.racing, now.getTime())) {
+        room.phase = "finished";
+        changed();
+      }
       if (
         room.phase === "playing" &&
         room.clocktower &&
@@ -425,6 +431,7 @@ export function gameRoomService(
             minPlayers: room.minPlayers,
             snapPang: room.snapPang,
             clocktower: room.clocktower,
+            racing: room.racing,
             mafia: room.mafia,
             drawing: room.drawing,
             clue: room.clue,
@@ -492,6 +499,10 @@ export function gameRoomService(
         clocktower:
           room.clocktower && (host || me?.status === "admitted") && room.phase !== "closed"
             ? clocktowerView(room.clocktower, now.getTime())
+            : null,
+        racing:
+          room.racing && (host || me?.status === "admitted") && room.phase !== "closed"
+            ? racingView(room.racing, now.getTime())
             : null,
         mafia:
           room.mafia && (host || me?.status === "admitted") && room.phase !== "closed"
@@ -613,7 +624,7 @@ export function gameRoomService(
       const hostId = await active(db, actor);
       const value = createGameRoomSchema.parse(input);
       if (
-        !["lobby", "drawing", "clue", "snap-pang", "clocktower"].includes(value.gameType) &&
+        !TWO_PLAYER_GAMES.includes(value.gameType) &&
         (value.minPlayers < 3 || value.capacity < 3)
       )
         throw new AppError("VALIDATION", "이 게임은 최소 3명으로 설정해주세요.");
@@ -630,6 +641,7 @@ export function gameRoomService(
             value.gameType === "snap-pang" ? newSnapPang(snapPangSettingsFrom(value)) : null,
           clocktower:
             value.gameType === "clocktower" ? newClocktower(clocktowerSettingsFrom(value)) : null,
+          racing: value.gameType === "racing" ? newRacing() : null,
           mafia: value.gameType === "mafia" ? newMafia(mafiaSettingsFrom(value)) : null,
           drawing: value.gameType === "drawing" ? newDrawing(drawingSettingsFrom(value)) : null,
           clue: value.gameType === "clue" ? newClue(clueSettingsFrom(value)) : null,
@@ -755,6 +767,12 @@ export function gameRoomService(
         }
         if (room.phase === "closed") throw new AppError("CONFLICT", "종료된 게임방이에요.");
         await limit(tx, room.id, who.identityHash, 50, now);
+        if (value.action === "racing-finish") {
+          if (!room.racing || me.status !== "admitted")
+            throw new AppError("FORBIDDEN", "코스트 러시 참가자만 기록을 제출할 수 있어요.");
+          if (submitRace(room.racing, me.id, value, now.getTime())) changed();
+          return;
+        }
         if (
           value.action === "snap-color" ||
           value.action === "snap-object" ||
@@ -1023,7 +1041,7 @@ export function gameRoomService(
             );
           const joined = players.filter((p) => p.status === "admitted").length;
           if (
-            !["lobby", "drawing", "clue", "snap-pang", "clocktower"].includes(config.gameType) &&
+            !TWO_PLAYER_GAMES.includes(config.gameType) &&
             (config.capacity < 3 || config.minPlayers < 3)
           )
             throw new AppError("VALIDATION", "이 게임은 최소 3명으로 설정해주세요.");
@@ -1255,6 +1273,12 @@ export function gameRoomService(
               joined.map((p) => ({ id: p.id, nickname: p.nickname! })),
               now.getTime(),
             );
+          if (room.racing)
+            startRacing(
+              room.racing,
+              joined.map((p) => ({ id: p.id, nickname: p.nickname! })),
+              now.getTime(),
+            );
           if (room.mafia)
             startMafia(
               room.mafia,
@@ -1321,6 +1345,7 @@ export function gameRoomService(
             throw new AppError("CONFLICT", "진행 중인 라운드가 없어요.");
           if (room.snapPang) abortSnapPang(room.snapPang, now.getTime());
           if (room.clocktower) abortClocktower(room.clocktower, now.getTime());
+          if (room.racing) room.racing.stage = "result";
           if (room.mafia) abortMafia(room.mafia, now.getTime());
           if (room.drawing) {
             room.drawing.stage = "aborted";
@@ -1346,6 +1371,7 @@ export function gameRoomService(
             throw new AppError("CONFLICT", "라운드를 종료한 후 다음 게임을 준비해주세요.");
           if (room.snapPang) room.snapPang = newSnapPang(room.snapPang.settings);
           if (room.clocktower) room.clocktower = newClocktower(room.clocktower.settings);
+          if (room.racing) room.racing = newRacing();
           if (room.mafia) room.mafia = newMafia(room.mafia.settings);
           if (room.drawing) room.drawing = newDrawing(room.drawing.settings);
           if (room.clue) room.clue = newClue(room.clue.settings);
@@ -1402,6 +1428,7 @@ export function gameRoomService(
           room.expiresAt = new Date(now.getTime() + GAME_ROOM_TTL_MS);
           room.snapPang = null;
           room.clocktower = null;
+          room.racing = null;
           room.mafia = null;
           room.drawing = null;
           room.clue = null;
@@ -1416,6 +1443,8 @@ export function gameRoomService(
               ...SWITCH_GAME_DEFAULTS.clocktower,
               customEntries: [...SWITCH_GAME_DEFAULTS.clocktower.customEntries],
             });
+          } else if (value.gameType === "racing") {
+            room.racing = newRacing();
           } else if (value.gameType === "snap-pang") {
             room.snapPang = newSnapPang({ ...SWITCH_GAME_DEFAULTS.snapPang });
           } else if (value.gameType === "mafia") {
@@ -1453,6 +1482,7 @@ export function gameRoomService(
           if (value.startImmediately && compat.canStartImmediately) {
             const roster = joined.map((p) => ({ id: p.id, nickname: p.nickname! }));
             if (room.clocktower) startClocktower(room.clocktower, roster, now.getTime());
+            if (room.racing) startRacing(room.racing, roster, now.getTime());
             if (room.snapPang) startSnapPang(room.snapPang, roster, now.getTime());
             if (room.mafia) startMafia(room.mafia, roster, now.getTime());
             if (room.drawing) startDrawing(room.drawing, roster, now.getTime());
@@ -1521,6 +1551,7 @@ export function gameRoomService(
             abortSnapPang(room.snapPang, now.getTime());
           if (room.clocktower && room.phase === "playing")
             abortClocktower(room.clocktower, now.getTime());
+          if (room.racing && room.phase === "playing") room.racing.stage = "result";
           if (room.mafia && room.phase === "playing") abortMafia(room.mafia, now.getTime());
           if (room.temperature && room.phase === "playing") abortTemperature(room.temperature);
           if (room.toast && room.phase === "playing") abortToast(room.toast);

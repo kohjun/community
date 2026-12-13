@@ -1,6 +1,7 @@
 "use client";
 import { SnapPangStage } from "./snap-pang-stage";
 import { ClocktowerGameStage } from "./clocktower-game-stage";
+import dynamic from "next/dynamic";
 import { MafiaGameStage } from "./mafia-game-stage";
 import { DrawingGameStage } from "./drawing-game-stage";
 import { ClueGameStage } from "./clue-game-stage";
@@ -31,6 +32,7 @@ import type { SwitchableGameId } from "@/domain/game-room-switch";
 import { appRequest, RequestError } from "@/lib/api-client";
 import { connectGameRoom } from "@/lib/game-room-client";
 import { useMediaQuery } from "@/lib/use-media-query";
+import { useRacingFullscreen } from "@/lib/use-racing-fullscreen";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { trackEvent } from "@/lib/analytics-client";
 import styles from "./game-room.module.css";
@@ -47,6 +49,11 @@ import { useEdge, useGameAudio } from "@/lib/useGameAudio";
 import { JuiceLayer } from "./juice-layer";
 import { GameRoundActionsTarget } from "./game-round-layout";
 import { GamePostPlayHub } from "./game-post-play-hub";
+// Keep the lobby's fullscreen session mounted while the race chunk loads.
+const RacingGameStage = dynamic(
+  () => import("./racing-game-stage").then((mod) => mod.RacingGameStage),
+  { loading: () => null },
+);
 const phases = {
   lobby: "함께 준비해요",
   playing: "게임 진행 중",
@@ -63,6 +70,15 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     [attempt, setAttempt] = useState(0);
   const [myMbti, setMyMbti] = useState<Mbti | "">("");
   const [switchOpen, setSwitchOpen] = useState(false);
+  const [raceStart, setRaceStart] = useState(0);
+  const raceScreen = useRacingFullscreen();
+  const racingParticipant =
+    room?.viewer.status === "admitted" &&
+    ((room.phase === "lobby" && room.racing?.stage === "lobby" && room.viewer.ready) ||
+      (room.phase === "playing" && room.racing?.stage === "racing"));
+  useEffect(() => {
+    if (!busy && !racingParticipant) raceScreen.exit();
+  }, [busy, racingParticipant, raceScreen]);
   const narrow = useMediaQuery("(max-width: 720px), (max-width: 1024px) and (max-height: 540px)");
   const playHeading = useRef<HTMLHeadingElement>(null);
   const playContent = useRef<HTMLDivElement>(null);
@@ -73,6 +89,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     (room.isHost || room.viewer.status === "admitted");
   const mobilePlay = playView && narrow === true;
   const roundStep =
+    room?.racing?.stage ??
     room?.clocktower?.stage ??
     room?.mafia?.stage ??
     room?.snapPang?.stage ??
@@ -158,6 +175,14 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
         current.current.settingsVersion !== view.settingsVersion
       ) {
         setNotice("호스트가 게임방 설정을 변경했어요. 준비 상태는 그대로 유지돼요.");
+      }
+      // Anchor the server clock on receipt, before the race bundle loads.
+      // New snapshots can catch up after sleep, but can't rewind a driver.
+      if (view.racing?.stage === "racing") {
+        const estimate = performance.now() + view.racing.startsAt - view.racing.serverNow;
+        const last = current.current?.racing;
+        const continuing = last?.stage === "racing" && last.runId === view.racing.runId;
+        setRaceStart((previous) => (continuing ? Math.min(estimate, previous) : estimate));
       }
       current.current = view;
       setRoom(view);
@@ -731,7 +756,10 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                   editing.current ||
                   (room.gameType === "mbti-intro" && !room.mbtiIntro?.myMbti)
                 }
-                onClick={() => void act({ action: "ready", ready: !me.ready })}
+                onClick={() => {
+                  if (room.racing && !me.ready) void raceScreen.enter();
+                  void act({ action: "ready", ready: !me.ready });
+                }}
               >
                 {me.ready ? (
                   <>
@@ -746,11 +774,13 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                 )}
               </button>
               <p className={styles.muted}>
-                {me.ready
-                  ? room.isHost
-                    ? "다른 참가자도 준비를 마치면 게임을 시작할 수 있어요."
-                    : "호스트가 시작하면 게임 화면으로 함께 이동해요."
-                  : "닉네임을 저장하고 준비 버튼을 눌러주세요."}
+                {room.racing && me.ready
+                  ? "휴대폰을 가로로 돌려주세요. 호스트가 시작하면 5초 뒤에 출발해요."
+                  : me.ready
+                    ? room.isHost
+                      ? "다른 참가자도 준비를 마치면 게임을 시작할 수 있어요."
+                      : "호스트가 시작하면 게임 화면으로 함께 이동해요."
+                    : "닉네임을 저장하고 준비 버튼을 눌러주세요."}
               </p>
             </>
           ) : (
@@ -789,6 +819,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                 className={styles.primary}
                 disabled={busy || !room.canStart}
                 onClick={() => {
+                  if (room.racing && me.status === "admitted") void raceScreen.enter();
                   void act({ action: "start", revision: room.revision }, true).then((ok) => {
                     if (ok) trackEvent("web_game_started", { gameType: room.gameType ?? "lobby" });
                   });
@@ -940,6 +971,18 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
             className={styles.playContent}
             data-game-phase={playView ? room.phase : undefined}
           >
+            {room.racing && room.racing.stage !== "lobby" && (
+              <RacingGameStage
+                key={room.racing.runId}
+                raceStart={raceStart}
+                fullscreen={raceScreen}
+                room={room}
+                game={room.racing}
+                busy={busy}
+                onAction={act}
+                onRefresh={refreshGame}
+              />
+            )}
             {room.clocktower && room.clocktower.stage !== "lobby" && (
               <ClocktowerGameStage
                 room={room}
@@ -1049,6 +1092,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
               !room.drawing &&
               !room.clue &&
               !room.clocktower &&
+              !room.racing &&
               !room.mafia &&
               !room.snapPang && (
                 <section className={`${styles.card} ${styles.gameStage}`}>
@@ -1082,6 +1126,8 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
           busy={busy}
           onSwitch={async (gameType: SwitchableGameId, startImmediately: boolean) => {
             const fromGame = room.gameType ?? "lobby";
+            if (gameType === "racing" && startImmediately && me.status === "admitted")
+              void raceScreen.enter();
             const ok = await act(
               {
                 action: "switch-game",

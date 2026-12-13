@@ -7,6 +7,7 @@ import { DEFAULT_TEMPERATURE_SETTINGS } from "./temperature-game";
 
 export const SWITCHABLE_GAME_IDS = [
   "clocktower",
+  "racing",
   "snap-pang",
   "mafia",
   "drawing",
@@ -37,7 +38,7 @@ export function switchGameBounds(gameId: SwitchableGameId): {
   if (gameId === "mafia") {
     return { minPlayers: MAFIA_MIN_PLAYERS, maxPlayers: MAFIA_MAX_PLAYERS };
   }
-  if (gameId === "snap-pang" || gameId === "drawing" || gameId === "clue") {
+  if (gameId === "snap-pang" || gameId === "drawing" || gameId === "clue" || gameId === "racing") {
     return { minPlayers: 2, maxPlayers: SNAP_PANG_MAX_PLAYERS };
   }
   if (gameId === "lobby" || gameId === "clocktower") {

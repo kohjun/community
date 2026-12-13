@@ -50,6 +50,7 @@ export function GameRoomSettingsPanel({
         : config.gameType === "clue" ||
             config.gameType === "lobby" ||
             config.gameType === "snap-pang" ||
+            config.gameType === "racing" ||
             config.gameType === "clocktower"
           ? 2
           : 3;
@@ -58,6 +59,7 @@ export function GameRoomSettingsPanel({
       ? MAFIA_MAX_PLAYERS
       : config.gameType === "drawing" ||
           config.gameType === "clue" ||
+          config.gameType === "racing" ||
           config.gameType === "snap-pang"
         ? 12
         : 30;
@@ -72,6 +74,7 @@ export function GameRoomSettingsPanel({
   const info = [
     `정원 ${config.capacity}명`,
     `최소 ${config.minPlayers}명`,
+    ...(config.gameType === "racing" ? ["가로 화면", "1.5km 기록 경쟁", "시작 5초 뒤 출발"] : []),
     ...(config.gameType === "clocktower"
       ? [
           CLOCKTOWER_WIN_RULE_META[config.clocktowerWinRule].label,

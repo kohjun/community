@@ -8,6 +8,7 @@ import { midiToHz, type SynthKit, type ToneSpec } from "./synthKit";
  * | mood         | game          | genre                         | meter / tempo |
  * |--------------|---------------|-------------------------------|---------------|
  * | clockwork    | Clocktower    | music-box waltz, tick-tock    | 3/4 · 138     |
+ * | synthwave    | Coast Rush    | pulsing bass, synth arpeggios | 4/4 · 156     |
  * | arcade       | Snap Pang     | 8-bit chiptune                | 4/4 · 132     |
  * | noir-night   | Mafia (night) | dark drone, bells, heartbeat  | 4/4 · 56      |
  * | noir-day     | Mafia (day)   | thriller string ostinato      | 4/4 · 112     |
@@ -498,6 +499,40 @@ const clockwork: BgmMood = {
   },
 };
 
+const synthwave: BgmMood = {
+  genre: "신스웨이브",
+  bpm: 156,
+  stepsPerBeat: 4,
+  stepsPerBar: 16,
+  bars: 8,
+  cutoff: 7200,
+  play(s) {
+    const [root, ...chord] = (
+      [
+        [40, 55, 59, 64],
+        [36, 55, 60, 64],
+        [43, 55, 59, 62],
+        [38, 57, 62, 66],
+      ] as const
+    )[s.bar % 4]!;
+    if (s.pos === 0) sawPad(s, chord, s.stepDur * 16, 0.014);
+    if (s.pos % 4 === 0) kick(s, 0.13);
+    if (s.pos % 8 === 4) clap(s, 0.055);
+    if (s.pos % 4 === 2) chick(s, 0.03);
+    if (s.pos % 2 === 0) {
+      const bass = root + (s.pos % 8 === 6 ? 12 : 0);
+      tone(s, s.time, bass, s.stepDur * 1.8, "sawtooth", 0.085, {
+        filter: { type: "lowpass", freq: 730, freqEnd: 260 },
+      });
+    }
+    const pattern = s.bar < 4 ? [0, 1, 2, 1] : [2, 0, 1, 2];
+    if (s.pos % 4 === 1 || (s.intensity > 0.5 && s.pos % 4 === 3)) {
+      const note = chord[pattern[Math.floor(s.pos / 4)]!]!;
+      tone(s, s.time, note + 12, s.stepDur * 2.7, "triangle", 0.052);
+    }
+  },
+};
+
 /** Snap Pang: bright 8-bit chiptune — square lead, octave square bass, chip drums. */
 const arcade: BgmMood = {
   genre: "8비트 칩튠",
@@ -856,6 +891,7 @@ const lobby: BgmMood = {
 
 export const BGM_MOODS: Readonly<Record<BgmMoodId, BgmMood>> = {
   clockwork,
+  synthwave,
   arcade,
   "noir-night": noirNight,
   "noir-day": noirDay,

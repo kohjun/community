@@ -1,5 +1,7 @@
 "use client";
+
 import QRCode from "qrcode";
+import { GAME_GLYPHS } from "@/domain/game-glyphs";
 import type { GameShareSummary } from "@/domain/game-share-card";
 
 // Lay out in phone-sized units, then rasterize once at 3x for the shared PNG.
@@ -161,6 +163,24 @@ function drawPoster(ctx: Context, s: GameShareSummary, art: HTMLImageElement | n
     for (let i = 0; i < 36; i++) rect(ctx, i * 10, y + (i % 2) * 10, 10, 10, color);
   }
   switch (r.kind) {
+    case "racing": {
+      picture();
+      lettering(s.gameName, 180, 181, 43, 322, -0.055, PAPER, INK, 4);
+      rect(ctx, 0, 220, 360, 114, INK);
+      strip(220, PAPER);
+      ctx.save();
+      ctx.translate(LEFT - 2, 264);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#42D9FF";
+      ctx.stroke(new Path2D(GAME_GLYPHS.flag));
+      ctx.restore();
+      text(ctx, s.headline, LEFT + 30, 276, 174, 20, 700, PAPER);
+      text(ctx, best, RIGHT, 276, 104, 20, 700, "#42D9FF", "right");
+      text(ctx, s.subline, LEFT, 308, WIDTH, 13, 600, LINE);
+      break;
+    }
     case "clocktower": {
       picture();
       ctx.save();
@@ -360,6 +380,7 @@ function drawRoster(ctx: Context, s: GameShareSummary) {
     !["mbti-intro", "liar", "mafia", "lobby"].includes(record.kind) &&
     !(record.kind === "drawing" && !record.scored);
   const labels = {
+    racing: "완주 시간",
     clocktower: "도착 시간",
     auction: "최종 자산",
     mafia: "역할 · 생존 여부",

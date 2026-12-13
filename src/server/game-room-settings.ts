@@ -71,7 +71,9 @@ export function roomSettings(room: Room) {
                         ? "word-liar"
                         : room.mbti
                           ? "mbti"
-                          : "lobby",
+                          : room.racing
+                            ? "racing"
+                            : "lobby",
     ...(room.temperature
       ? {
           temperatureMode: room.temperature.settings.mode,
