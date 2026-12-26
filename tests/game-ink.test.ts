@@ -10,7 +10,13 @@ import {
   type InkAuthority,
   type InkStore,
 } from "../src/server/game-ink-core";
-import { replayInk, type InkEvent } from "../src/domain/game-ink";
+import {
+  INK_PALETTE,
+  inkCommand,
+  replayInk,
+  shapePoints,
+  type InkEvent,
+} from "../src/domain/game-ink";
 const secret = randomBytes(32).toString("hex"),
   origin = "https://sliper.test";
 function memory() {
@@ -123,6 +129,61 @@ test("ink replay preserves segmented strokes and implements undo and clear", () 
   assert.equal(a.points.length, 2);
   assert.equal(replayInk([...events, { seq: 5, command: { op: "clear" } }]).length, 0);
 });
+test("ink palette includes old colours and the eraser while rejecting arbitrary paint values", () => {
+  const colours = Object.values(INK_PALETTE);
+  assert.equal(new Set(colours).size, 12);
+  for (const colour of [
+    ...colours,
+    "#111827",
+    "#0A84FE",
+    "#ef4444",
+    "#f59e0b",
+    "#22c55e",
+    "#8b5cf6",
+    "#ffffff",
+  ]) {
+    assert.ok(inkCommand.safeParse({ ...stroke(), colour }).success, colour);
+  }
+  for (const colour of ["#123456", "none", "url(#other)"]) {
+    assert.equal(inkCommand.safeParse({ ...stroke(), colour }).success, false);
+  }
+});
+test("shape tools preserve endpoints and collapse zero-size drags into a line or a dot", () => {
+  assert.deepEqual(shapePoints("line", [1, 0], [0, 1]), [
+    [1, 0],
+    [0, 1],
+  ]);
+  assert.deepEqual(shapePoints("rectangle", [1, 1], [0, 0]), [
+    [1, 1],
+    [0, 1],
+    [0, 0],
+    [1, 0],
+    [1, 1],
+  ]);
+  for (const shape of ["line", "rectangle", "ellipse"] as const) {
+    assert.deepEqual(shapePoints(shape, [0, 0], [0, 0]), [[0, 0]]);
+    assert.deepEqual(shapePoints(shape, [0, 0], [0, 1]), [
+      [0, 0],
+      [0, 1],
+    ]);
+  }
+});
+test("an ellipse fits its drag bounds, replays as one closed stroke and undoes in one step", () => {
+  const points = shapePoints("ellipse", [1, 0.75], [0, 0.25]);
+  assert.deepEqual(points.at(-1), points[0]);
+  assert.ok(points.length > 4);
+  for (const [x, y] of points) {
+    assert.ok(Math.abs(((x - 0.5) / 0.5) ** 2 + ((y - 0.5) / 0.25) ** 2 - 1) < 1e-9);
+  }
+  const first = stroke();
+  const ellipse = inkCommand.parse({ ...stroke(), colour: INK_PALETTE.노랑, width: 30, points });
+  const events = [
+    { seq: 1, command: first },
+    { seq: 2, command: ellipse },
+  ];
+  assert.deepEqual(replayInk(events), [first, ellipse]);
+  assert.deepEqual(replayInk([...events, { seq: 3, command: { op: "undo" } }]), [first]);
+});
 test("private canvases stay private, valid readers get live events and reconnect snapshots, duplicate sequence is idempotent", async (t) => {
   const mem = memory(),
     roomId = randomUUID(),
@@ -153,16 +214,23 @@ test("private canvases stay private, valid readers get live events and reconnect
   const p = await peer(url, a, artist),
     q = await peer(url, a, reader),
     x = await peer(url, a, outsider);
-  const command = stroke();
+  const command = {
+    ...stroke(),
+    colour: INK_PALETTE.갈색,
+    points: shapePoints("ellipse", [0, 0], [1, 1]),
+  };
   p.socket.send(JSON.stringify({ type: "ink", canvas, seq: 1, command }));
   await p.wait((v) => v.type === "ack" && v.seq === 1);
-  await q.wait((v) => v.type === "ink");
+  const received = await q.wait((v) => v.type === "ink");
+  assert.deepEqual(received.event.command, command);
   assert.ok(!x.messages.some((v) => v.type === "ink"));
   p.socket.send(JSON.stringify({ type: "ink", canvas, seq: 1, command }));
   await new Promise((r) => setTimeout(r, 25));
   assert.equal((await mem.store.events(roomId, canvas)).length, 1);
   const rejoined = await peer(url, a, reader);
-  assert.equal(rejoined.messages.find((m) => m.type === "snapshot")!.events.length, 1);
+  assert.deepEqual(rejoined.messages.find((m) => m.type === "snapshot")!.events, [
+    { seq: 1, command },
+  ]);
   const closed = once(q.socket, "close");
   q.socket.send(JSON.stringify({ type: "ink", canvas, seq: 2, command: stroke() }));
   const [code] = await closed;

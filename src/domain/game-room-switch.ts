@@ -1,6 +1,6 @@
 import { GAME_CATALOG, type CatalogGameId } from "./game-catalog";
 import { DEFAULT_CLOCKTOWER_SETTINGS } from "./clocktower-game";
-import { DRAWING_MODES } from "./creative-games";
+import { DEFAULT_DRAWING_CHOICES, DEFAULT_DRAWING_HINTS, DRAWING_MODES } from "./creative-games";
 import { DEFAULT_MAFIA_SETTINGS, MAFIA_MAX_PLAYERS, MAFIA_MIN_PLAYERS } from "./mafia-game";
 import { DEFAULT_SNAP_PANG_SETTINGS, SNAP_PANG_MAX_PLAYERS } from "./snap-pang";
 import { DEFAULT_TEMPERATURE_SETTINGS } from "./temperature-game";
@@ -75,7 +75,13 @@ export const SWITCH_GAME_DEFAULTS = {
   auction: { initialMoney: 1000, bidSeconds: 60 as const },
   mbtiIntroMaxRounds: 5,
   wordLiar: { category: "food" as const, mode: "classic" as const },
-  drawing: { sets: 1, seconds: 45 as const, scored: true },
+  drawing: {
+    sets: 1,
+    seconds: 45 as const,
+    scored: true,
+    choices: DEFAULT_DRAWING_CHOICES,
+    hints: DEFAULT_DRAWING_HINTS,
+  },
   clue: { mode: "photo" as const, rounds: 5, seconds: 60 as const, source: "basic" as const },
 } as const;
 

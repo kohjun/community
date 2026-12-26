@@ -1,5 +1,8 @@
 "use client";
 import {
+  DEFAULT_DRAWING_CHOICES,
+  DEFAULT_DRAWING_HINTS,
+  DRAWING_CHOICE_SECONDS,
   DRAWING_MODES,
   DRAWING_MODE_ORDER,
   CLUE_MODES,
@@ -16,6 +19,8 @@ export const DEFAULT_CREATIVE_OPTIONS = {
   drawingSets: 1,
   drawingSeconds: 45,
   drawingScored: true,
+  drawingChoices: DEFAULT_DRAWING_CHOICES,
+  drawingHints: DEFAULT_DRAWING_HINTS,
   clueMode: "photo",
   clueRounds: 5,
   clueSeconds: 60,
@@ -49,16 +54,25 @@ export function CreativeSettingsFields({
           legend="어떤 방식으로 놀까요?"
           modes={DRAWING_MODE_ORDER.map((id) => ({ id, ...DRAWING_MODES[id] }))}
           value={value.drawingMode}
-          note={mode.scoring}
+          note={
+            value.drawingMode === "live"
+              ? value.drawingScored
+                ? "첫 정답 2점 · 그림 1점"
+                : "점수 없이"
+              : mode.scoring
+          }
           disabled={disabled}
-          onChange={(id) =>
+          onChange={(id) => {
+            const minimum = DRAWING_MODES[id].minimum;
             onChange({
               drawingMode: id,
-              minPlayers: Math.max(value.minPlayers, DRAWING_MODES[id].minimum),
-            })
-          }
+              capacity: Math.max(value.capacity, minimum),
+              minPlayers:
+                value.minPlayers === mode.minimum ? minimum : Math.max(value.minPlayers, minimum),
+            });
+          }}
         />
-        <div className={styles.fields}>
+        <div className={`${styles.fields} ${styles.drawFields}`}>
           <label>
             몇 바퀴 할까요?
             <select
@@ -97,6 +111,50 @@ export function CreativeSettingsFields({
             </select>
           </label>
         </div>
+        {value.drawingMode === "live" && (
+          <div className={`${styles.fields} ${styles.drawFields}`}>
+            <label>
+              제시어 후보
+              <select
+                name="drawingChoices"
+                aria-label="제시어 후보"
+                disabled={disabled}
+                value={value.drawingChoices}
+                onChange={(e) => onChange({ drawingChoices: Number(e.target.value) })}
+              >
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>
+                    {n === 1 ? "1개 · 바로 시작" : `${n}개 중 선택`}
+                  </option>
+                ))}
+              </select>
+              <small className={styles.muted}>
+                {value.drawingChoices > 1
+                  ? `그리기 전에 ${DRAWING_CHOICE_SECONDS}초 동안 골라요.`
+                  : "무작위 단어로 바로 그려요."}
+              </small>
+            </label>
+            <label>
+              자동 힌트
+              <select
+                name="drawingHints"
+                aria-label="자동 힌트"
+                disabled={disabled}
+                value={value.drawingHints}
+                onChange={(e) => onChange({ drawingHints: Number(e.target.value) })}
+              >
+                <option value={0}>끄기</option>
+                <option value={1}>글자 수</option>
+                <option value={2}>글자 수 + 초성</option>
+              </select>
+              <small className={styles.muted}>
+                {value.drawingHints === 0
+                  ? "그림만 보고 맞혀요."
+                  : `시작 ${value.drawingSeconds / 3}초 뒤 글자 수${value.drawingHints === 2 ? `, ${(value.drawingSeconds * 2) / 3}초 뒤 초성` : ""} 공개`}
+              </small>
+            </label>
+          </div>
+        )}
         {value.drawingMode !== "relay" && (
           <GameSettingSwitch
             label="점수를 매기고 우승자를 정해요"
@@ -114,6 +172,7 @@ export function CreativeSettingsFields({
               value.capacity,
               value.drawingSeconds,
               value.drawingSets,
+              value.drawingChoices,
             )}
             분
           </strong>

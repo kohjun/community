@@ -39,6 +39,8 @@ export function roomSettings(room: Room) {
           drawingSets: room.drawing.settings.sets,
           drawingSeconds: room.drawing.settings.seconds,
           drawingScored: room.drawing.settings.scored,
+          drawingChoices: room.drawing.settings.choices ?? 1,
+          drawingHints: room.drawing.settings.hints ?? 0,
         }
       : {}),
     ...(room.clue

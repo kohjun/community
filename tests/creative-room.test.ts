@@ -79,6 +79,79 @@ test("a host can play with three guests and settings keep every ready flag", asy
   assert.equal(fresh.drawing, null);
   assert.equal(fresh.players.length, 0);
 });
+test("live room settings, private word choice, hints and scores survive database round trips", async () => {
+  const host = person(owner),
+    guest = person();
+  const { id } = await service.create(owner, {
+    gameType: "drawing",
+    title: "둘이서 그림 맞히기",
+    drawingMode: "live",
+    capacity: 2,
+    minPlayers: 2,
+  });
+  const hostSeat = await join(id, host, "정원", true);
+  await join(id, guest, "산들");
+  const lobby = await service.read(id, host);
+  assert.equal(lobby.settings?.drawingChoices, 3);
+  assert.equal(lobby.settings?.drawingHints, 2);
+  const edited = await service.host(id, host, {
+    action: "settings",
+    settingsVersion: lobby.settingsVersion,
+    settings: { ...lobby.settings, drawingChoices: 5, drawingHints: 1, drawingSeconds: 30 },
+  });
+  assert.notEqual(edited.settingsVersion, lobby.settingsVersion);
+  assert.equal(edited.readyCount, 2);
+  assert.equal(edited.settings?.drawingChoices, 5);
+  assert.equal(edited.settings?.drawingHints, 1);
+  const started = await service.host(id, host, { action: "start", revision: edited.revision });
+  assert.equal(started.drawing?.stage, "choose");
+  const [artist, guesser] =
+    started.drawing!.artistId === hostSeat.viewer.id ? [host, guest] : [guest, host];
+  const mine = await service.read(id, artist);
+  const { runId, phaseId, wordChoices } = mine.drawing!;
+  assert.equal(wordChoices.length, 5);
+  assert.throws(() => requireGameUpload(mine, "drawing", phaseId));
+  const waiting = await service.read(id, guesser);
+  assert.deepEqual(waiting.drawing?.wordChoices, []);
+  assert.equal(waiting.drawing?.liveCanvasId, null);
+  const select = { action: "drawing-choose", choice: 4, runId, phaseId };
+  await assert.rejects(service.player(id, guesser, select), { code: "FORBIDDEN" });
+  now = new Date(now.getTime() + 4000);
+  const live = await service.player(id, artist, select);
+  const answer = wordChoices[4]!;
+  assert.equal(live.drawing?.assignment?.prompt, answer);
+  assert.equal(live.drawing?.endsAt, now.getTime() + 30000);
+  assert.doesNotThrow(() => requireGameUpload(live, "drawing", live.drawing!.phaseId));
+  await assert.rejects(service.player(id, artist, select), { code: "CONFLICT" });
+  const fresh = await service.read(id, guesser);
+  assert.equal(fresh.drawing?.assignment, null);
+  assert.equal(fresh.drawing?.hint, null);
+  assert.equal(fresh.drawing?.nextHintAt, now.getTime() + 10000);
+  now = new Date(now.getTime() + 21000);
+  const later = await service.read(id, guesser);
+  assert.deepEqual(later.drawing?.hint, { length: answer.length, initials: null });
+  const guess = { action: "drawing-guess", runId, phaseId: live.drawing!.phaseId };
+  const near = await service.player(id, guesser, { ...guess, text: answer + "요" });
+  assert.equal(near.drawing?.guesses[0]?.near, true);
+  assert.equal((await service.read(id, artist)).drawing?.guesses[0]?.near, undefined);
+  now = new Date(now.getTime() + 1100);
+  const judged = await service.player(id, guesser, { ...guess, text: answer });
+  assert.equal(judged.drawing?.stage, "judging");
+  assert.equal(judged.drawing?.guesses.at(-1)?.accepted, true);
+  now = new Date(now.getTime() + 10000);
+  const review = (await service.read(id, guesser)).drawing!;
+  assert.equal(review.stage, "review");
+  assert.equal(review.revealed[0]?.winner, waiting.viewer.id);
+  assert.equal(review.revealed[0]?.prompt, answer);
+  assert.deepEqual(review.roster.map((p) => p.score).sort(), [1, 2]);
+  now = new Date(now.getTime() + 15000);
+  const next = (await service.read(id, guesser)).drawing!;
+  assert.equal(next.stage, "choose");
+  assert.equal(next.wordChoices.length, 5);
+  assert.ok(next.wordChoices.every((word) => !wordChoices.includes(word)));
+  now = new Date(now.getTime() + 10000);
+  assert.equal((await service.read(id, guesser)).drawing?.assignment?.prompt, next.wordChoices[0]);
+});
 test("drawing image IDs are bound to the submitting room, participant and phase", async () => {
   const host = person(owner),
     players = [host, person(), person(), person()];

@@ -831,6 +831,7 @@ export function gameRoomService(
           return;
         }
         if (
+          value.action === "drawing-choose" ||
           value.action === "drawing-text" ||
           value.action === "drawing-image" ||
           value.action === "drawing-guess" ||
@@ -1494,9 +1495,7 @@ export function gameRoomService(
           } else if (value.gameType === "drawing") {
             room.drawing = newDrawing({
               mode: drawingMode,
-              sets: SWITCH_GAME_DEFAULTS.drawing.sets,
-              seconds: SWITCH_GAME_DEFAULTS.drawing.seconds,
-              scored: SWITCH_GAME_DEFAULTS.drawing.scored,
+              ...SWITCH_GAME_DEFAULTS.drawing,
             });
           } else if (value.gameType === "clue") {
             room.clue = newClue({ ...SWITCH_GAME_DEFAULTS.clue });

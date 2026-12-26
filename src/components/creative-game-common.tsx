@@ -23,15 +23,17 @@ export function CreativeClock({
   /** Optional last-seconds audio cue (presentation only; the timer logic is unchanged). */
   countdownCue?: { gameId: string; from?: number; onCue?: (secondsLeft: number) => void } | null;
 }) {
-  const [now, setNow] = useState(Date.now()),
-    offset = serverNow - Date.now();
+  const [clock, setClock] = useState({ serverNow, elapsed: 0 });
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 250);
+    if (endsAt === null || paused) return;
+    const receivedAt = Date.now();
+    const timer = setInterval(() => setClock({ serverNow, elapsed: Date.now() - receivedAt }), 250);
     return () => clearInterval(timer);
-  }, []);
-  const [delta, setDelta] = useState(offset);
-  useEffect(() => setDelta(serverNow - Date.now()), [serverNow]);
-  const seconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now - delta) / 1000));
+  }, [serverNow, endsAt, paused]);
+  // Start each snapshot at the exact server time, before the first local tick.
+  const elapsed = clock.serverNow === serverNow ? clock.elapsed : 0;
+  const seconds =
+    endsAt === null ? null : Math.max(0, Math.ceil((endsAt - serverNow - elapsed) / 1000));
   useCountdownCue(seconds, {
     active: !!countdownCue && !paused && seconds !== null,
     from: countdownCue?.from ?? 5,
@@ -49,7 +51,7 @@ export function CreativeClock({
   }, [seconds, paused, onExpired]);
   return (
     <span className={styles.clock} data-urgent={seconds !== null && seconds <= 10}>
-      <Clock3 size={15} />
+      <Clock3 size={15} aria-hidden="true" />
       {paused ? "잠시 쉬는 중" : seconds === null ? "결과 감상" : `${seconds}초`}
     </span>
   );

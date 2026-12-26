@@ -114,6 +114,14 @@ export function GameRoomSettingsPanel({
           DRAWING_MODES[config.drawingMode].title,
           `${config.drawingSets}바퀴`,
           `${config.drawingSeconds}초`,
+          ...(config.drawingMode === "live"
+            ? [
+                config.drawingChoices === 1
+                  ? "제시어 자동 배정"
+                  : `제시어 ${config.drawingChoices}개 중 선택`,
+                ["힌트 끔", "글자 수 힌트", "글자 수·초성 힌트"][config.drawingHints],
+              ]
+            : []),
         ]
       : []),
     ...(config.gameType === "clue"
