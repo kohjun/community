@@ -140,6 +140,15 @@ const TOAST_EXAMPLES: Record<ToastMode, FlowExample> = {
 
 type FlowExample = { items: { tag: string; text: string }[]; note: string };
 function flowExample(game: TutorialGame, variant?: string): FlowExample | null {
+  if (game === "ice-brawl")
+    return {
+      items: [
+        { tag: "돌진", text: "가람이 빙판 끝에 있는 나래를 밀어 물에 빠뜨렸어요." },
+        { tag: "득점", text: "가람은 1점을 얻고, 나래는 잠시 뒤 빙판으로 돌아와요." },
+        { tag: "종료", text: "둘 다 3점이에요. 가람은 한 번, 나래는 두 번 물에 빠졌어요." },
+      ],
+      note: "물에 덜 빠진 가람이 1위예요. 빠진 횟수도 같다면 공동 1위예요.",
+    };
   if (game === "racing")
     return {
       items: [

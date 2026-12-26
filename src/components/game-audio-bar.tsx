@@ -9,6 +9,7 @@ const SOUNDTRACK_NAMES: Record<string, string | undefined> = {
   lobby: "대기실",
   clocktower: "시계탑 드롭",
   racing: "코스트 러시",
+  "ice-brawl": "빙판 대난투",
   "snap-pang": "스냅 팡",
   "mafia-night": "마피아 · 밤",
   "mafia-day": "마피아 · 낮",

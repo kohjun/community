@@ -12,6 +12,7 @@ import type { GameRoomView } from "./game-room";
 export type GameRecord =
   | { kind: "clocktower"; times: number[]; picked: boolean[]; finish: string }
   | { kind: "racing" }
+  | { kind: "ice-brawl" }
   | { kind: "snap-pang"; rounds: number; peaks: number[] }
   | { kind: "mafia"; day: number; alive: number }
   | { kind: "auction"; sold: number; unsold: number }
@@ -53,6 +54,7 @@ export function resolveRoomGameId(room: GameRoomView): string {
   if (room.gameType) return room.gameType;
   if (room.clocktower) return "clocktower";
   if (room.racing) return "racing";
+  if (room.iceBrawl) return "ice-brawl";
   if (room.snapPang) return "snap-pang";
   if (room.mafia) return "mafia";
   if (room.drawing) return "drawing";
@@ -73,6 +75,7 @@ export function isGameResultReady(room: GameRoomView | null | undefined): boolea
   return (
     room.clocktower?.stage === "result" ||
     room.racing?.stage === "result" ||
+    room.iceBrawl?.stage === "result" ||
     room.snapPang?.stage === "result" ||
     room.mafia?.stage === "result" ||
     room.auction?.stage === "result" ||
@@ -209,6 +212,27 @@ export function extractGameShareSummary(
       room.title,
       viewerId,
     );
+
+  if (room.iceBrawl) {
+    const { standings, interrupted } = room.iceBrawl;
+    const rows = interrupted
+      ? []
+      : standings.map(({ id, nickname, rank, score, falls }) => ({
+          rank,
+          nickname,
+          metric: `${score}점 · ${falls}회`,
+          isViewer: id === viewerId,
+        }));
+    return {
+      ...base,
+      record: { kind: "ice-brawl" },
+      headline: interrupted ? "경기 중단" : leaders(rows, "우승"),
+      subline: `${standings.length}명 개인전 · 동점이면 물에 덜 빠진 순`,
+      podium: rows.slice(0, 5),
+      myHighlight: findViewerHighlight(rows, null),
+      playerCount: standings.length,
+    };
+  }
 
   if (room.racing) {
     const { standings } = room.racing;

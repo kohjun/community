@@ -1,6 +1,7 @@
 "use client";
 import { SnapPangSettingsFields } from "./snap-pang-settings-fields";
 import { RACE_COUNTDOWN_SECONDS } from "@/domain/racing-game";
+import { ICE_COUNTDOWN_SECONDS, ICE_DURATION_MS } from "@/domain/ice-brawl";
 import { SNAP_PANG_PRESET_META, snapPangSettingsFrom } from "@/domain/snap-pang";
 import { ClocktowerSettingsFields } from "./clocktower-settings-fields";
 import {
@@ -52,6 +53,7 @@ export function GameRoomSettingsPanel({
             config.gameType === "lobby" ||
             config.gameType === "snap-pang" ||
             config.gameType === "racing" ||
+            config.gameType === "ice-brawl" ||
             config.gameType === "clocktower"
           ? 2
           : 3;
@@ -61,6 +63,7 @@ export function GameRoomSettingsPanel({
       : config.gameType === "drawing" ||
           config.gameType === "clue" ||
           config.gameType === "racing" ||
+          config.gameType === "ice-brawl" ||
           config.gameType === "snap-pang"
         ? 12
         : 30;
@@ -75,6 +78,13 @@ export function GameRoomSettingsPanel({
   const info = [
     `정원 ${config.capacity}명`,
     `최소 ${config.minPlayers}명`,
+    ...(config.gameType === "ice-brawl"
+      ? [
+          "가로 화면",
+          `${ICE_DURATION_MS / 60000}분 개인전`,
+          `${ICE_COUNTDOWN_SECONDS}초 카운트다운`,
+        ]
+      : []),
     ...(config.gameType === "racing"
       ? ["가로 화면", "1.5km 기록 경쟁", `${RACE_COUNTDOWN_SECONDS}초 카운트다운`]
       : []),

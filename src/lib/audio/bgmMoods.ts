@@ -533,6 +533,35 @@ const synthwave: BgmMood = {
   },
 };
 
+// Ice Brawl: mallets on a bouncing compound-meter bass, with a woodblock answer.
+const iceRink: BgmMood = {
+  genre: "빙판 마림바 스윙",
+  bpm: 154,
+  stepsPerBeat: 3,
+  stepsPerBar: 6,
+  bars: 8,
+  cutoff: 7200,
+  play(s) {
+    const root = [43, 43, 48, 45, 47, 40, 45, 38][s.bar]!;
+    const phrase = [
+      [79, 74, 83], [81, 0, 74], [76, 84, 79], [0, 81, 76],
+      [78, 74, 83], [86, 0, 79], [81, 76, 84], [78, 81, 0],
+    ][s.bar]!;
+    if (s.pos === 0 || s.pos === 3) {
+      tone(s, s.time, root + (s.pos ? 7 : 0), 0.23, "triangle", 0.092);
+      if (!s.pos) chipKick(s, 0.085);
+    }
+    const slot = [0, 2, 4].indexOf(s.pos);
+    const note = phrase[slot];
+    if (note) {
+      tone(s, s.time, note, 0.19, "sine", 0.066);
+      tone(s, s.time, note + 24, 0.05, "sine", 0.014);
+    }
+    if (s.pos === 5 || (s.pos === 1 && s.bar % 2)) woodblock(s, s.pos === 5, 0.033);
+    if (s.intensity > 0.5 && s.pos === 3) chick(s, 0.038);
+  },
+};
+
 /** Snap Pang: bright 8-bit chiptune — square lead, octave square bass, chip drums. */
 const arcade: BgmMood = {
   genre: "8비트 칩튠",
@@ -892,6 +921,7 @@ const lobby: BgmMood = {
 export const BGM_MOODS: Readonly<Record<BgmMoodId, BgmMood>> = {
   clockwork,
   synthwave,
+  "ice-rink": iceRink,
   arcade,
   "noir-night": noirNight,
   "noir-day": noirDay,

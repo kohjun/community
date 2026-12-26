@@ -3,6 +3,13 @@ import { clocktowerSettingsFrom } from "../domain/clocktower-game";
 import { CLOCKTOWER_TITLE } from "../domain/game-catalog";
 import { newRacing, startRacing, submitRace, tickRacing, racingView } from "./racing-game";
 import {
+  newIceBrawl,
+  startIceBrawl,
+  finishIceBrawl,
+  iceBrawlView,
+  type ReadIceRecord,
+} from "./ice-brawl-game";
+import {
   newClocktower,
   startClocktower,
   settleClocktower,
@@ -140,7 +147,15 @@ import { AppError, requireActor } from "./errors";
 import { enforceRequestLimit } from "./request-limits";
 type Room = typeof gameRooms.$inferSelect;
 type Player = typeof gamePlayers.$inferSelect;
-const TWO_PLAYER_GAMES = ["lobby", "drawing", "clue", "snap-pang", "clocktower", "racing"];
+const TWO_PLAYER_GAMES = [
+  "lobby",
+  "drawing",
+  "clue",
+  "snap-pang",
+  "clocktower",
+  "racing",
+  "ice-brawl",
+];
 export type GamePrincipal = { identityHash: string; networkHash: string; actor: string | null };
 export function gameRoomService(
   db: Database,
@@ -149,6 +164,7 @@ export function gameRoomService(
     wake?: (id: string) => Promise<void>;
     finalizeDrawing?: FinalizeDrawing;
     drawingAuthority?: (authority: InkAuthority) => Promise<void>;
+    readIceRecord?: ReadIceRecord;
   } = {},
 ) {
   const clock = options.now ?? (() => new Date());
@@ -338,6 +354,14 @@ export function gameRoomService(
       }
       if (
         room.phase === "playing" &&
+        room.iceBrawl &&
+        (await finishIceBrawl(room.iceBrawl, now.getTime(), options.readIceRecord))
+      ) {
+        room.phase = "finished";
+        changed();
+      }
+      if (
+        room.phase === "playing" &&
         room.clocktower &&
         tickClocktower(room.clocktower, now.getTime())
       ) {
@@ -432,6 +456,7 @@ export function gameRoomService(
             snapPang: room.snapPang,
             clocktower: room.clocktower,
             racing: room.racing,
+            iceBrawl: room.iceBrawl,
             mafia: room.mafia,
             drawing: room.drawing,
             clue: room.clue,
@@ -503,6 +528,10 @@ export function gameRoomService(
         racing:
           room.racing && (host || me?.status === "admitted") && room.phase !== "closed"
             ? racingView(room.racing, now.getTime())
+            : null,
+        iceBrawl:
+          room.iceBrawl && (host || me?.status === "admitted") && room.phase !== "closed"
+            ? iceBrawlView(room.iceBrawl, now.getTime())
             : null,
         mafia:
           room.mafia && (host || me?.status === "admitted") && room.phase !== "closed"
@@ -642,6 +671,7 @@ export function gameRoomService(
           clocktower:
             value.gameType === "clocktower" ? newClocktower(clocktowerSettingsFrom(value)) : null,
           racing: value.gameType === "racing" ? newRacing() : null,
+          iceBrawl: value.gameType === "ice-brawl" ? newIceBrawl() : null,
           mafia: value.gameType === "mafia" ? newMafia(mafiaSettingsFrom(value)) : null,
           drawing: value.gameType === "drawing" ? newDrawing(drawingSettingsFrom(value)) : null,
           clue: value.gameType === "clue" ? newClue(clueSettingsFrom(value)) : null,
@@ -1273,6 +1303,12 @@ export function gameRoomService(
               joined.map((p) => ({ id: p.id, nickname: p.nickname! })),
               now.getTime(),
             );
+          if (room.iceBrawl)
+            startIceBrawl(
+              room.iceBrawl,
+              joined.map((p) => ({ id: p.id, nickname: p.nickname! })),
+              now.getTime(),
+            );
           if (room.racing)
             startRacing(
               room.racing,
@@ -1346,6 +1382,8 @@ export function gameRoomService(
           if (room.snapPang) abortSnapPang(room.snapPang, now.getTime());
           if (room.clocktower) abortClocktower(room.clocktower, now.getTime());
           if (room.racing) room.racing.stage = "result";
+          if (room.iceBrawl)
+            await finishIceBrawl(room.iceBrawl, now.getTime(), options.readIceRecord, true);
           if (room.mafia) abortMafia(room.mafia, now.getTime());
           if (room.drawing) {
             room.drawing.stage = "aborted";
@@ -1372,6 +1410,7 @@ export function gameRoomService(
           if (room.snapPang) room.snapPang = newSnapPang(room.snapPang.settings);
           if (room.clocktower) room.clocktower = newClocktower(room.clocktower.settings);
           if (room.racing) room.racing = newRacing();
+          if (room.iceBrawl) room.iceBrawl = newIceBrawl();
           if (room.mafia) room.mafia = newMafia(room.mafia.settings);
           if (room.drawing) room.drawing = newDrawing(room.drawing.settings);
           if (room.clue) room.clue = newClue(room.clue.settings);
@@ -1429,6 +1468,7 @@ export function gameRoomService(
           room.snapPang = null;
           room.clocktower = null;
           room.racing = null;
+          room.iceBrawl = null;
           room.mafia = null;
           room.drawing = null;
           room.clue = null;
@@ -1445,6 +1485,8 @@ export function gameRoomService(
             });
           } else if (value.gameType === "racing") {
             room.racing = newRacing();
+          } else if (value.gameType === "ice-brawl") {
+            room.iceBrawl = newIceBrawl();
           } else if (value.gameType === "snap-pang") {
             room.snapPang = newSnapPang({ ...SWITCH_GAME_DEFAULTS.snapPang });
           } else if (value.gameType === "mafia") {
@@ -1483,6 +1525,7 @@ export function gameRoomService(
             const roster = joined.map((p) => ({ id: p.id, nickname: p.nickname! }));
             if (room.clocktower) startClocktower(room.clocktower, roster, now.getTime());
             if (room.racing) startRacing(room.racing, roster, now.getTime());
+            if (room.iceBrawl) startIceBrawl(room.iceBrawl, roster, now.getTime());
             if (room.snapPang) startSnapPang(room.snapPang, roster, now.getTime());
             if (room.mafia) startMafia(room.mafia, roster, now.getTime());
             if (room.drawing) startDrawing(room.drawing, roster, now.getTime());
@@ -1552,6 +1595,7 @@ export function gameRoomService(
           if (room.clocktower && room.phase === "playing")
             abortClocktower(room.clocktower, now.getTime());
           if (room.racing && room.phase === "playing") room.racing.stage = "result";
+          if (room.iceBrawl && room.phase === "playing") room.iceBrawl.stage = "result";
           if (room.mafia && room.phase === "playing") abortMafia(room.mafia, now.getTime());
           if (room.temperature && room.phase === "playing") abortTemperature(room.temperature);
           if (room.toast && room.phase === "playing") abortToast(room.toast);

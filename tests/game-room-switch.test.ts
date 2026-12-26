@@ -121,6 +121,71 @@ test("the racing catalog, driving guide and switch eligibility agree on the game
   }
 });
 
+test("ice brawl's guide, capacity and switch eligibility agree", () => {
+  const game = GAME_CATALOG.find((g) => g.id === "ice-brawl");
+  assert.equal(game?.title, "빙판 대난투");
+  assert.match(game.players, /2~12명/);
+  const guide = getGameTutorial("ice-brawl");
+  assert.equal(guide.title, game.title);
+  assert.match(guide.goal, /2분/);
+  assert.ok(guide.player.some(({ action }) => action.includes("돌진")));
+  assert.match(guide.finish, /공동 순위/);
+  for (const admittedCount of [1, 2, 12, 13]) {
+    const options = evaluateSwitchGameCompatibility("ice-brawl", {
+      admittedCount,
+      allOnlineWithNicknames: true,
+      hostWaiting: false,
+    });
+    assert.equal(options.canSwitch, admittedCount <= 12);
+    assert.equal(options.canStartImmediately, admittedCount === 2 || admittedCount === 12);
+  }
+});
+
+test("switching into and out of ice brawl preserves the room and clears the arena", async () => {
+  const host = makePrincipal(hostId);
+  const { id } = await service.create(host.actor, {
+    gameType: "lobby",
+    title: "게임방",
+    capacity: 20,
+    minPlayers: 2,
+  });
+  const guest = makePrincipal();
+  for (const [who, nickname] of [
+    [guest, "보라"],
+    [makePrincipal(), "민트"],
+  ] as const) {
+    await service.connect(id, who);
+    await service.player(id, who, { action: "nickname", nickname });
+  }
+  const lobby = await service.read(id, host);
+  const ice = await service.host(id, host, {
+    action: "switch-game",
+    revision: lobby.revision,
+    gameType: "ice-brawl",
+    startImmediately: true,
+  });
+  assert.equal(ice.gameType, "ice-brawl");
+  assert.equal(ice.title, "빙판 대난투");
+  assert.equal(ice.capacity, 12);
+  assert.equal(ice.minPlayers, 2);
+  assert.equal(ice.iceBrawl?.stage, "playing");
+  assert.equal(ice.iceBrawl.standings.length, 2);
+  assert.deepEqual((await service.read(id, guest)).iceBrawl, ice.iceBrawl);
+  const finished = await service.host(id, host, { action: "finish", revision: ice.revision });
+  const next = await service.host(id, host, {
+    action: "switch-game",
+    revision: finished.revision,
+    gameType: "racing",
+    startImmediately: false,
+  });
+  assert.equal(next.iceBrawl, null);
+  assert.equal(next.racing?.stage, "lobby");
+  assert.deepEqual(
+    next.players.map((player) => player.nickname),
+    ["보라", "민트"],
+  );
+});
+
 test("evaluateSwitchGameCompatibility enforces capacity bounds, immediate start eligibility and smart defaults", () => {
   const tooManyForSnap = evaluateSwitchGameCompatibility("snap-pang", {
     admittedCount: 15,

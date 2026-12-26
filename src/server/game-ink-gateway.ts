@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { createRaceRelay } from "./racing-live";
+import { createIceRelay } from "./ice-live";
 import {
   inkFrame,
   verifyInkTicket,
@@ -19,6 +20,7 @@ export async function createInkGateway(options: {
   const now = options.now ?? Date.now,
     maxConnections = options.maxConnections ?? 128,
     races = createRaceRelay(options.key, now, maxConnections),
+    ice = createIceRelay(options.key, now, maxConnections, options.store.ice),
     peers = new Map<
       WebSocket,
       { ticket: InkTicket; authority: InkAuthority; window: number; count: number }
@@ -93,6 +95,11 @@ export async function createInkGateway(options: {
           let p = peers.get(ws);
           if (!p) {
             const hello = value as { type?: unknown; ticket?: unknown } | null;
+            if (hello?.type === "ice") {
+              drive = await ice.connect(ws, hello.ticket);
+              clearTimeout(authDeadline);
+              return;
+            }
             if (hello?.type === "race") {
               clearTimeout(authDeadline);
               drive = races.connect(ws, hello.ticket);
@@ -192,10 +199,13 @@ export async function createInkGateway(options: {
         ws.close(4001, "Renew ticket");
   }, 5000);
   sweep.unref();
+  const physics = setInterval(ice.tick, 16);
+  physics.unref();
   return {
     server,
     async close() {
       clearInterval(sweep);
+      clearInterval(physics);
       await unlisten();
       for (const ws of sockets.clients) ws.terminate();
       await new Promise<void>((resolve) => sockets.close(() => resolve()));

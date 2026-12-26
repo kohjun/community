@@ -652,6 +652,13 @@
       "when": 1797182510826,
       "tag": "0092_racing_game",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1798281204427,
+      "tag": "0093_ice_brawl_game",
+      "breakpoints": true
     }
   ]
 }

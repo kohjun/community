@@ -163,6 +163,24 @@ function drawPoster(ctx: Context, s: GameShareSummary, art: HTMLImageElement | n
     for (let i = 0; i < 36; i++) rect(ctx, i * 10, y + (i % 2) * 10, 10, 10, color);
   }
   switch (r.kind) {
+    case "ice-brawl": {
+      picture();
+      lettering(s.gameName, 180, 180, 43, 322, -0.055, PAPER, "#113E75", 4);
+      rect(ctx, 0, 227, 360, 107, "#E0F7FF");
+      rect(ctx, 0, 227, 360, 4, "#42D9FF");
+      ctx.save();
+      ctx.translate(LEFT - 2, 259);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = BLUE;
+      ctx.stroke(new Path2D(GAME_GLYPHS.trophy));
+      ctx.restore();
+      text(ctx, s.headline, LEFT + 30, 271, 168, 20, 700, "#113E75");
+      text(ctx, best, RIGHT, 271, 115, 20, 700, "#113E75", "right");
+      center(s.subline, 306, 13, MUTED);
+      break;
+    }
     case "racing": {
       picture();
       lettering(s.gameName, 180, 181, 43, 322, -0.055, PAPER, INK, 4);
@@ -381,6 +399,7 @@ function drawRoster(ctx: Context, s: GameShareSummary) {
     !(record.kind === "drawing" && !record.scored);
   const labels = {
     racing: "완주 시간",
+    "ice-brawl": "점수 · 물에 빠진 횟수",
     clocktower: "도착 시간",
     auction: "최종 자산",
     mafia: "역할 · 생존 여부",

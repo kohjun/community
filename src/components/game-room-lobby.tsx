@@ -34,6 +34,7 @@ import { connectGameRoom } from "@/lib/game-room-client";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { useRacingFullscreen } from "@/lib/use-racing-fullscreen";
 import { RACE_COUNTDOWN_SECONDS } from "@/domain/racing-game";
+import { ICE_COUNTDOWN_SECONDS } from "@/domain/ice-brawl";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { trackEvent } from "@/lib/analytics-client";
 import styles from "./game-room.module.css";
@@ -55,6 +56,9 @@ const RacingGameStage = dynamic(
   () => import("./racing-game-stage").then((mod) => mod.RacingGameStage),
   { loading: () => null },
 );
+const IceBrawlStage = dynamic(() => import("./ice-brawl-stage").then((mod) => mod.IceBrawlStage), {
+  loading: () => null,
+});
 const phases = {
   lobby: "함께 준비해요",
   playing: "게임 진행 중",
@@ -73,13 +77,16 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
   const [switchOpen, setSwitchOpen] = useState(false);
   const [raceStart, setRaceStart] = useState(0);
   const raceScreen = useRacingFullscreen();
-  const racingParticipant =
+  const fullscreenParticipant =
     room?.viewer.status === "admitted" &&
-    ((room.phase === "lobby" && room.racing?.stage === "lobby" && room.viewer.ready) ||
-      (room.phase === "playing" && room.racing?.stage === "racing"));
+    ((room.phase === "lobby" &&
+      (room.racing?.stage === "lobby" || room.iceBrawl?.stage === "lobby") &&
+      room.viewer.ready) ||
+      (room.phase === "playing" &&
+        (room.racing?.stage === "racing" || room.iceBrawl?.stage === "playing")));
   useEffect(() => {
-    if (!busy && !racingParticipant) raceScreen.exit();
-  }, [busy, racingParticipant, raceScreen]);
+    if (!busy && !fullscreenParticipant) raceScreen.exit();
+  }, [busy, fullscreenParticipant, raceScreen]);
   const narrow = useMediaQuery("(max-width: 720px), (max-width: 1024px) and (max-height: 540px)");
   const playHeading = useRef<HTMLHeadingElement>(null);
   const playContent = useRef<HTMLDivElement>(null);
@@ -91,6 +98,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
   const mobilePlay = playView && narrow === true;
   const roundStep =
     room?.racing?.stage ??
+    room?.iceBrawl?.stage ??
     room?.clocktower?.stage ??
     room?.mafia?.stage ??
     room?.snapPang?.stage ??
@@ -758,7 +766,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                   (room.gameType === "mbti-intro" && !room.mbtiIntro?.myMbti)
                 }
                 onClick={() => {
-                  if (room.racing && !me.ready) void raceScreen.enter();
+                  if ((room.racing || room.iceBrawl) && !me.ready) void raceScreen.enter();
                   void act({ action: "ready", ready: !me.ready });
                 }}
               >
@@ -775,13 +783,15 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                 )}
               </button>
               <p className={styles.muted}>
-                {room.racing && me.ready
-                  ? `휴대폰을 가로로 돌려주세요. 호스트가 시작하면 ${RACE_COUNTDOWN_SECONDS}초 카운트다운 후 출발해요.`
-                  : me.ready
-                    ? room.isHost
-                      ? "다른 참가자도 준비를 마치면 게임을 시작할 수 있어요."
-                      : "호스트가 시작하면 게임 화면으로 함께 이동해요."
-                    : "닉네임을 저장하고 준비 버튼을 눌러주세요."}
+                {room.iceBrawl && me.ready
+                  ? `휴대폰을 가로로 돌려주세요. 호스트가 시작하면 ${ICE_COUNTDOWN_SECONDS}초 뒤에 빙판 대난투가 시작돼요.`
+                  : room.racing && me.ready
+                    ? `휴대폰을 가로로 돌려주세요. 호스트가 시작하면 ${RACE_COUNTDOWN_SECONDS}초 카운트다운 후 출발해요.`
+                    : me.ready
+                      ? room.isHost
+                        ? "다른 참가자도 준비를 마치면 게임을 시작할 수 있어요."
+                        : "호스트가 시작하면 게임 화면으로 함께 이동해요."
+                      : "닉네임을 저장하고 준비 버튼을 눌러주세요."}
               </p>
             </>
           ) : (
@@ -820,7 +830,8 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                 className={styles.primary}
                 disabled={busy || !room.canStart}
                 onClick={() => {
-                  if (room.racing && me.status === "admitted") void raceScreen.enter();
+                  if ((room.racing || room.iceBrawl) && me.status === "admitted")
+                    void raceScreen.enter();
                   void act({ action: "start", revision: room.revision }, true).then((ok) => {
                     if (ok) trackEvent("web_game_started", { gameType: room.gameType ?? "lobby" });
                   });
@@ -972,6 +983,15 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
             className={styles.playContent}
             data-game-phase={playView ? room.phase : undefined}
           >
+            {room.iceBrawl && room.iceBrawl.stage !== "lobby" && (
+              <IceBrawlStage
+                key={room.iceBrawl.runId}
+                fullscreen={raceScreen}
+                room={room}
+                game={room.iceBrawl}
+                onRefresh={refreshGame}
+              />
+            )}
             {room.racing && room.racing.stage !== "lobby" && (
               <RacingGameStage
                 key={room.racing.runId}
@@ -1094,6 +1114,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
               !room.clue &&
               !room.clocktower &&
               !room.racing &&
+              !room.iceBrawl &&
               !room.mafia &&
               !room.snapPang && (
                 <section className={`${styles.card} ${styles.gameStage}`}>
@@ -1127,7 +1148,11 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
           busy={busy}
           onSwitch={async (gameType: SwitchableGameId, startImmediately: boolean) => {
             const fromGame = room.gameType ?? "lobby";
-            if (gameType === "racing" && startImmediately && me.status === "admitted")
+            if (
+              (gameType === "racing" || gameType === "ice-brawl") &&
+              startImmediately &&
+              me.status === "admitted"
+            )
               void raceScreen.enter();
             const ok = await act(
               {

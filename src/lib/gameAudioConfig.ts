@@ -109,6 +109,7 @@ export const SOUND_EVENT_KEYS: readonly SoundEventKey[] = [
 export type BgmMoodId =
   | "clockwork"
   | "synthwave"
+  | "ice-rink"
   | "arcade"
   | "noir-night"
   | "noir-day"
@@ -169,6 +170,9 @@ export const GAME_AUDIO_CONFIG: Record<string, GameAudioEntry> = {
   },
   racing: {
     bgm: { key: "racing", mood: "synthwave", volume: 0.4, fadeInMs: 600 },
+  },
+  "ice-brawl": {
+    bgm: { key: "ice-brawl", mood: "ice-rink", volume: 0.38, fadeInMs: 600 },
   },
   "snap-pang": {
     bgm: { key: "snap-pang", mood: "arcade", volume: 0.42, fadeInMs: 700 },

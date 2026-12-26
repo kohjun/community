@@ -1,12 +1,14 @@
 import { AUCTION_GUIDE } from "./auction-game";
 import { creativeTutorial } from "./creative-tutorial";
-import { CLOCKTOWER_TITLE, RACING_TITLE } from "./game-catalog";
+import { CLOCKTOWER_TITLE, ICE_BRAWL_TITLE, RACING_TITLE } from "./game-catalog";
+import { ICE_COUNTDOWN_SECONDS, ICE_DURATION_MS } from "./ice-brawl";
 import { RACE_COUNTDOWN_SECONDS } from "./racing-game";
 import { TEMPERATURE_MODE_INFO, type TemperatureMode } from "./temperature-game";
 import { TOAST_MODE_INFO, type ToastMode } from "./toast-game";
 import type { WordMode } from "./word-liar";
 export type TutorialGame =
   | "clocktower"
+  | "ice-brawl"
   | "racing"
   | "snap-pang"
   | "mafia"
@@ -488,6 +490,49 @@ const mafiaTutorial: GameTutorialCopy = {
     },
   ],
 };
+const iceBrawlTutorial: GameTutorialCopy = {
+  title: ICE_BRAWL_TITLE,
+  summary: "점점 좁아지는 빙판에서 친구들을 밀어내는 실시간 개인전이에요.",
+  goal: `${ICE_DURATION_MS / 60000}분 동안 상대를 물에 가장 많이 빠뜨리면 우승해요.`,
+  facts: ["2~12명", "가로 화면", "밀어내기 1점"],
+  player: [
+    {
+      title: "가로로 들고 준비해요",
+      body: `닉네임을 저장하고 준비를 마치세요. 호스트가 시작하면 ${ICE_COUNTDOWN_SECONDS}초 동안 내 위치와 주변 상대를 살펴보세요.`,
+      action: "닉네임 저장 → 가로 화면 확인 → 준비 완료",
+    },
+    {
+      title: "방향을 잡고 돌진해요",
+      body: "조이스틱으로 상대를 향해 움직이다가 돌진 버튼을 누르세요. 상대를 밀어 물에 빠뜨리면 1점을 얻어요.",
+      action: "조이스틱으로 방향 잡기 → 돌진",
+    },
+    {
+      title: "좁아지는 빙판을 살펴요",
+      body: "바나나 껍질을 밟으면 미끄러져요. 굴러오는 눈덩이는 피하고 자석을 잡아 상대를 가까이 끌어당기세요.",
+      action: "장애물 피하기 → 자석 획득 → 다시 돌진",
+    },
+  ],
+  host: [
+    commonHost,
+    waitForReady,
+    {
+      title: "결과를 함께 확인해요",
+      body: "시간이 다 되면 밀어내기 점수와 물에 빠진 횟수를 함께 확인할 수 있어요.",
+      action: "최종 순위 확인 → 결과 카드 저장 또는 다시 도전",
+    },
+  ],
+  finish: "점수가 같으면 물에 덜 빠진 사람이 앞서요. 빠진 횟수까지 같으면 공동 순위예요.",
+  tips: [
+    "빙판 위에서는 금방 멈추기 어려워요. 가장자리에 닿기 전에 안쪽으로 방향을 돌리세요.",
+    "상대와 빙판 가장자리가 일직선이 되도록 위치를 잡고 돌진해 보세요.",
+  ],
+  questions: [
+    {
+      question: "물에 빠지면 탈락하나요?",
+      answer: "잠시 뒤 빙판에 다시 나타나요. 얻은 점수는 그대로 유지돼요.",
+    },
+  ],
+};
 const racingTutorial: GameTutorialCopy = {
   title: RACING_TITLE,
   summary: "같은 해안도로를 각자 운전하고 완주 기록으로 순위를 겨뤄요.",
@@ -604,6 +649,7 @@ export function getGameTutorial(
   variant?: string,
 ): GameTutorialCopy {
   if (game === "clocktower") return clocktowerTutorial;
+  if (game === "ice-brawl") return iceBrawlTutorial;
   if (game === "racing") return racingTutorial;
   if (game === "snap-pang") return snapPang;
   if (game === "mafia") return mafiaTutorial;

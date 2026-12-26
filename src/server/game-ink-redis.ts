@@ -1,6 +1,8 @@
 import { createClient } from "redis";
 import type { InkAuthority, InkStore } from "./game-ink-core";
 import type { InkEvent } from "../domain/game-ink";
+import type { IceRecord } from "./ice-brawl-game";
+import type { IceCheckpoint } from "./ice-live";
 const channel = "sliper:game-ink:events";
 export async function createInkRedis(url: string) {
   const client = createClient({
@@ -12,6 +14,19 @@ export async function createInkRedis(url: string) {
   await client.connect();
   const key = (r: string, c: string) => `sliper:game-ink:${r}:${c}`;
   const store: InkStore = {
+    ice: {
+      async restore(id) {
+        const data = await client.get(key(id, "ice-world"));
+        return data ? (JSON.parse(data) as IceCheckpoint) : null;
+      },
+      async save(id, checkpoint, record) {
+        await client
+          .multi()
+          .set(key(id, "ice-world"), JSON.stringify(checkpoint), { EX: 180 })
+          .set(key(id, "ice-score"), JSON.stringify(record), { EX: 86400 })
+          .exec();
+      },
+    },
     async authority(roomId) {
       const s = await client.get(key(roomId, "authority"));
       return s ? (JSON.parse(s) as InkAuthority) : null;
@@ -62,6 +77,10 @@ export async function createInkRedis(url: string) {
   };
   return {
     store,
+    async readIceRecord(id: string) {
+      const data = await client.get(key(id, "ice-score"));
+      return data ? (JSON.parse(data) as IceRecord) : null;
+    },
     async sync(authority: InkAuthority) {
       await client.eval(
         "local old=redis.call('GET',KEYS[1]);if old and tonumber(cjson.decode(old).revision)>tonumber(ARGV[2]) then return 0 end;redis.call('SET',KEYS[1],ARGV[1],'EX',120);redis.call('PUBLISH',ARGV[3],ARGV[4]);return 1",

@@ -1,7 +1,9 @@
 import { RACE_COUNTDOWN_SECONDS } from "./racing-game";
+import { ICE_DURATION_MS } from "./ice-brawl";
 
 export type CatalogGameId =
   | "clocktower"
+  | "ice-brawl"
   | "racing"
   | "snap-pang"
   | "mafia"
@@ -16,6 +18,7 @@ export type CatalogGameId =
 export const GAME_GENRES = [
   "전체",
   "추첨·룰렛",
+  "액션·대전",
   "레이싱",
   "카메라·3D 파티",
   "아이스브레이킹",
@@ -41,6 +44,7 @@ export type CatalogGame = {
 };
 export const CLOCKTOWER_TITLE = "시계탑 드롭";
 export const RACING_TITLE = "코스트 러시";
+export const ICE_BRAWL_TITLE = "빙판 대난투";
 
 // Public, static discovery metadata. Game rules and secret round data stay on the server.
 export const GAME_CATALOG: readonly CatalogGame[] = [
@@ -59,6 +63,23 @@ export const GAME_CATALOG: readonly CatalogGame[] = [
       "톱니바퀴·무게 반응 시소·가득 차면 와르르 뒤집히는 틸트 바가지가 연쇄 역전을 만들어요.",
       "1등 당첨·꼴등 당첨·상위/하위 N명·전체 순위표까지 벌칙·메뉴·내기에 범용으로 써요.",
       "게임방이나 로그인 없는 1폰 추첨에서 이름·메뉴·벌칙을 최대 100개까지 직접 넣을 수 있어요.",
+    ],
+  },
+  {
+    id: "ice-brawl",
+    title: ICE_BRAWL_TITLE,
+    roomTitle: ICE_BRAWL_TITLE,
+    genre: "액션·대전",
+    eyebrow: "ICE BRAWL",
+    summary: "점점 좁아지는 빙판에서 친구들과 실시간으로 밀어내기 한판!",
+    hook: "자석으로 친구를 끌어당기고, 타이밍을 맞춰 돌진해 물에 빠뜨려요.",
+    players: "2~12명 · 각자 휴대폰으로 참가",
+    format: `가로 화면 · ${ICE_DURATION_MS / 60000}분 개인전 · 점수 순위`,
+    tags: ["실시간", "3D 액션", "밀어내기"],
+    highlights: [
+      "휴대폰을 가로로 들고 조이스틱으로 움직여요. 상대가 가장자리에 있을 때 돌진해 보세요.",
+      "바나나 껍질과 굴러오는 눈덩이는 피하고, 자석을 잡아 주변 상대를 끌어당겨요.",
+      "상대를 물에 빠뜨릴 때마다 1점! 물에 빠져도 잠시 뒤 빙판으로 돌아와요.",
     ],
   },
   {

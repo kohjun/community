@@ -45,6 +45,43 @@ function baseRoom(overrides: Partial<GameRoomView> = {}): GameRoomView {
   };
 }
 
+test("ice brawl result cards preserve server ranks and never publish interrupted scores", () => {
+  const room = baseRoom({ phase: "playing" });
+  room.gameType = "ice-brawl";
+  room.iceBrawl = {
+    stage: "result",
+    runId: randomUUID(),
+    seed: 731,
+    startsAt: 5000,
+    endsAt: 125000,
+    serverNow: 125000,
+    standings: room.players.map(({ id, nickname }, i) => ({
+      id,
+      nickname: nickname!,
+      rank: i < 2 ? 1 : 3,
+      score: 4,
+      falls: i < 2 ? 1 : 2,
+    })),
+  };
+  assert.equal(isGameResultReady(room), true);
+  const summary = extractGameShareSummary(room);
+  assert.equal(summary.record.kind, "ice-brawl");
+  assert.equal(summary.shareUrl, "https://sliper.kr/games?game=ice-brawl");
+  assert.equal(summary.headline, "공동 1위 2명");
+  assert.deepEqual(
+    summary.podium.map((row) => row.rank),
+    [1, 1, 3],
+  );
+  assert.deepEqual(summary.myHighlight, { nickname: "민수", rank: 1, metric: "4점 · 1회" });
+  assert.ok(!JSON.stringify(summary).includes(room.iceBrawl.runId));
+  assert.ok(!JSON.stringify(summary).includes(room.id));
+  room.iceBrawl.interrupted = true;
+  const interrupted = extractGameShareSummary(room);
+  assert.equal(interrupted.headline, "경기 중단");
+  assert.deepEqual(interrupted.podium, []);
+  assert.equal(interrupted.myHighlight, null);
+});
+
 test("racing cards keep shared ranks, millisecond times and unranked drivers separate", () => {
   const room = baseRoom();
   room.gameType = "racing";

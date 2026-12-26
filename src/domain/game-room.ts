@@ -21,6 +21,7 @@ import {
 import { SWITCHABLE_GAME_IDS } from "./game-room-switch";
 import { MAX_STEPS } from "./racing-engine";
 import type { RacingView } from "./racing-game";
+import type { IceBrawlView } from "./ice-brawl";
 import {
   DEFAULT_TEMPERATURE_SETTINGS,
   TEMPERATURE_MODES,
@@ -67,6 +68,7 @@ export const createGameRoomSchema = z
       .enum([
         "clocktower",
         "racing",
+        "ice-brawl",
         "snap-pang",
         "mafia",
         "lobby",
@@ -107,7 +109,7 @@ export const createGameRoomSchema = z
   .refine((v) => v.minPlayers <= v.capacity, "최소 인원은 정원 이하여야 해요.")
   .refine(
     (v) =>
-      !["drawing", "clue", "snap-pang", "racing"].includes(v.gameType) ||
+      !["drawing", "clue", "snap-pang", "racing", "ice-brawl"].includes(v.gameType) ||
       (v.capacity <= SNAP_PANG_MAX_PLAYERS &&
         (v.gameType !== "drawing" || v.minPlayers >= DRAWING_MODES[v.drawingMode].minimum)),
     "새 게임은 최대 12명이며 선택한 모드의 최소 인원이 필요해요.",
@@ -315,6 +317,7 @@ export type GameRoomView = {
   snapPang?: SnapPangView | null;
   clocktower?: ClocktowerView | null;
   racing?: RacingView | null;
+  iceBrawl?: IceBrawlView | null;
   mafia?: MafiaView | null;
   drawing?: DrawingView | null;
   clue?: ClueView | null;
