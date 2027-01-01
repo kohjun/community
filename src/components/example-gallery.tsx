@@ -12,6 +12,7 @@ export function ExampleGallery({
   currentId?: string;
 }) {
   const title = `${currentId ? "다른 " : ""}${EXAMPLE_LABELS[kind]} 예시`;
+  const avatar = kind === "player";
   const examples = EXAMPLES[kind].filter(({ id }) => id !== currentId);
   if (!examples.length) return null;
   return (
@@ -25,17 +26,15 @@ export function ExampleGallery({
             href={`/examples/${kind}/${example.id}`}
             prefetch={false}
           >
-            {kind !== "player" && (
-              <img
-                className={styles.cover}
-                src={exampleImage(example.id)}
-                width={768}
-                height={432}
-                loading="lazy"
-                decoding="async"
-                alt=""
-              />
-            )}
+            <img
+              className={avatar ? styles.avatar : styles.cover}
+              src={exampleImage(example.id)}
+              width={avatar ? 320 : 768}
+              height={avatar ? 320 : 432}
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
             <div className={styles.copy}>
               <strong>{example.title}</strong>
               <small>{example.category}</small>

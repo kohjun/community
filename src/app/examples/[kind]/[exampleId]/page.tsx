@@ -38,7 +38,7 @@ export default async function Page({ params }: Props) {
         label={`예시 ${example.category}`}
         title={<h1>{example.title}</h1>}
         summary={example.summary}
-        cover={kind === "player" ? undefined : { src: exampleImage(example.id) }}
+        cover={{ src: exampleImage(example.id), avatar: kind === "player" }}
         facts={example.facts}
         back={
           <Link className="participation-flow-back" href={browseLinks[kind]}>
