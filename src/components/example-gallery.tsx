@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { EXAMPLES, EXAMPLE_LABELS, type ExampleKind } from "@/demo/showcase";
+import { EXAMPLES, EXAMPLE_LABELS, exampleImage, type ExampleKind } from "@/demo/showcase";
 import styles from "./example-gallery.module.css";
 
 export function ExampleGallery({
@@ -25,6 +25,17 @@ export function ExampleGallery({
             href={`/examples/${kind}/${example.id}`}
             prefetch={false}
           >
+            {kind !== "player" && (
+              <img
+                className={styles.cover}
+                src={exampleImage(example.id)}
+                width={768}
+                height={432}
+                loading="lazy"
+                decoding="async"
+                alt=""
+              />
+            )}
             <div className={styles.copy}>
               <strong>{example.title}</strong>
               <small>{example.category}</small>

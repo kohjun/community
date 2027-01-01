@@ -5,7 +5,7 @@ import { ParticipationShell } from "@/components/participation-shell";
 import { ExampleGallery } from "@/components/example-gallery";
 import { MeetupDetailLayout } from "@/components/meetup-detail-layout";
 import styles from "@/components/example-gallery.module.css";
-import { EXAMPLES, EXAMPLE_LABELS, type ExampleKind } from "@/demo/showcase";
+import { EXAMPLES, EXAMPLE_LABELS, exampleImage, type ExampleKind } from "@/demo/showcase";
 import { EVENT_RECRUITMENTS_HREF } from "@/domain/meetup-types";
 
 type Props = { params: Promise<{ kind: string; exampleId: string }> };
@@ -38,6 +38,7 @@ export default async function Page({ params }: Props) {
         label={`예시 ${example.category}`}
         title={<h1>{example.title}</h1>}
         summary={example.summary}
+        cover={kind === "player" ? undefined : { src: exampleImage(example.id) }}
         facts={example.facts}
         back={
           <Link className="participation-flow-back" href={browseLinks[kind]}>

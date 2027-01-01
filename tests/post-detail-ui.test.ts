@@ -3,7 +3,10 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CommunityPostRow } from "../src/components/community-post-row";
+import { RecruitTrack } from "../src/components/home-stage";
 import { PostDetailContent } from "../src/components/post-detail-content";
+import { JANUARY_RECRUITMENTS } from "../src/demo/january-recruitments";
+import { exampleImage } from "../src/demo/showcase";
 import type { CommunityPost, CommunityComment } from "../src/domain/community";
 import type { useCommunity } from "../src/lib/use-community";
 const post: CommunityPost = {
@@ -81,6 +84,33 @@ function detailMarkup(overrides: Partial<CommunityPost> = {}, canWrite = true) {
     }),
   );
 }
+test("January event cards and details share the sample cover unless the detail is concealed", () => {
+  for (const sample of JANUARY_RECRUITMENTS.filter(({ type }) => type === "event")) {
+    const event: CommunityPost = {
+      ...post,
+      id: sample.postId,
+      kind: "모집",
+      meetupType: sample.type,
+      sample: true,
+      image: exampleImage(sample.exampleId),
+    };
+    const cards = renderToStaticMarkup(
+      createElement(RecruitTrack, {
+        posts: [event],
+        onOpen() {},
+        onSave() {},
+        bookmarked: [],
+        busy: false,
+        canWrite: false,
+      }),
+    );
+    const cover = `src="${event.image}"`;
+    assert.ok(cards.includes(cover));
+    assert.ok(detailMarkup(event).includes(cover));
+    assert.ok(!detailMarkup({ ...event, spoiler: true }).includes(cover));
+  }
+});
+
 test("post rows expose one detail link spanning title and excerpt while reaction controls remain buttons", () => {
   const noop = () => {};
   const markup = renderToStaticMarkup(

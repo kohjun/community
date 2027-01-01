@@ -63,6 +63,11 @@ test("related examples exclude the open detail while list pages retain all links
       const href = 'href="/examples/' + kind + "/" + id + '"';
       assert.ok(list.includes(href));
       assert.equal(related.includes(href), id !== currentId);
+      if (kind !== "player") {
+        const image = `src="/images/examples/${id}.webp"`;
+        assert.ok(list.includes(image));
+        assert.equal(related.includes(image), id !== currentId);
+      }
     }
   }
 });

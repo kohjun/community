@@ -100,7 +100,7 @@ export function RecruitTrack({
       {posts.map((post) => {
         const status = recruitStatus(post);
         const isLightning = post.meetupType === "lightning";
-        const image = isLightning || post.sample ? null : (post.image ?? post.images[0]?.src);
+        const image = isLightning ? null : (post.image ?? post.images[0]?.src);
         const category = CATEGORIES.find((c) => c.slug === post.category)?.name;
         const saved = bookmarked.includes(post.id);
         const open = (event: React.MouseEvent<HTMLAnchorElement>) => {

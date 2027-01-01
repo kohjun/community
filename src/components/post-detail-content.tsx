@@ -21,6 +21,7 @@ import { RecruitmentActions, RecruitmentApplyButton, RecruitmentCta } from "./re
 import { MeetupDetailLayout } from "./meetup-detail-layout";
 import { EVENT_RECRUITMENTS_HREF } from "@/domain/meetup-types";
 import { januaryRecruitmentSample } from "@/demo/january-recruitments";
+import { exampleImage } from "@/demo/showcase";
 import { CATEGORIES } from "@/domain/categories";
 import { createCommentSchema } from "@/domain/validation";
 import { evaluateContentPolicy } from "@/domain/content-policy";
@@ -152,7 +153,11 @@ export function PostDetailContent({
   const sample = januaryRecruitmentSample(active);
   const eventDetail = active.kind === "모집" && active.meetupType !== "lightning";
   const eventCover = eventDetail && !concealed ? active.images.find(isPostMediaImage) : undefined;
-  const cover = eventCover ? { src: eventCover.src, alt: "행사 대표 이미지" } : undefined;
+  const cover = eventCover
+    ? { src: eventCover.src, alt: "행사 대표 이미지" }
+    : eventDetail && !concealed && sample?.type === "event"
+      ? { src: exampleImage(sample.exampleId) }
+      : undefined;
   const title = concealed ? safePostTitle(active) : active.title;
   const applyButton =
     active.kind === "모집" && !sample ? (
