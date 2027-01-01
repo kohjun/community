@@ -66,7 +66,7 @@ export function NaverLocationPicker({
       if (controller.signal.aborted) return;
       setResults(found);
       if (!found.length)
-        setError("일치하는 주소가 없어요. 도로명·건물 번호 또는 지번으로 검색해주세요.");
+        setError("일치하는 주소가 없어요. 도로명, 건물 번호 또는 지번으로 검색해주세요.");
     } catch (cause) {
       if (!controller.signal.aborted)
         setError(cause instanceof Error ? cause.message : "주소를 검색하지 못했어요.");
@@ -94,7 +94,7 @@ export function NaverLocationPicker({
       if (!controller.signal.aborted) setBusy(false);
     }
   }
-  const label = candidate ? [candidate.address, detail.trim()].filter(Boolean).join(" · ") : "";
+  const label = candidate ? [candidate.address, detail.trim()].filter(Boolean).join(" ") : "";
   const tooLong = label.length > maxLength;
   return (
     <section className={styles.picker} aria-label="네이버 지도에서 장소 선택">
@@ -223,7 +223,7 @@ export function NaverLocationPicker({
         </div>
       )}
       <label className={styles.label} htmlFor={`${id}-detail`}>
-        상세 장소·만나는 곳 <span>선택</span>
+        상세 장소, 만나는 곳 <span>선택</span>
       </label>
       <input
         className={styles.detail}
@@ -231,7 +231,7 @@ export function NaverLocationPicker({
         value={detail}
         maxLength={maxLength}
         disabled={disabled || !candidate || busy}
-        placeholder="예: 동문 입구 앞 · 2층 슬리퍼 라운지"
+        placeholder="예: 동문 입구 앞, 2층 슬리퍼 라운지"
         onChange={(e) => setDetail(e.target.value)}
       />
       {tooLong && (

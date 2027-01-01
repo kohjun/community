@@ -1,7 +1,10 @@
 "use client";
+import { EventOptions } from "./event-options";
+import { LoadingSkeleton } from "./ui/loading-skeleton";
+import { ArrowUpRight } from "lucide-react";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { ArrowUpRight, LockKeyhole, Mail, Phone, Link2, Pencil, RefreshCw } from "lucide-react";
+import { LockKeyhole, Mail, Phone, Link2, Pencil, RefreshCw } from "lucide-react";
 import type { EventPrivateContactView } from "@/domain/event-contact";
 import { eventPrivateContactPutSchema } from "@/domain/event-contact";
 import { participationRequest as request } from "@/lib/participation-client";
@@ -196,15 +199,13 @@ function ContactDialog({ postId }: { postId: string }) {
   const Icon = contact?.channel === "phone" ? Phone : contact?.channel === "email" ? Mail : Link2;
   return (
     <DialogContent className="event-private-contact-dialog">
-      <div className="event-private-contact-heading">
-        <LockKeyhole size={20} aria-hidden="true" />
-        <span>참가자 전용</span>
-      </div>
-      <DialogTitle className="utility-title">행사 담당자 연락처</DialogTitle>
+      <DialogTitle className="utility-title event-private-contact-heading">
+        <LockKeyhole size={20} aria-hidden="true" /> 행사 담당자 연락처
+      </DialogTitle>
       <DialogDescription className="utility-description">
-        행사 문의에만 이용해주세요. 확정 참가자에게만 제공돼요.
+        확정 참가자에게만 제공됩니다. 행사 문의에만 이용해주세요.
       </DialogDescription>
-      {loading && <p role="status">연락 방법을 확인하고 있어요.</p>}
+      {loading && <LoadingSkeleton rows={1} label="연락 방법을 확인하고 있어요." />}
       {error && (
         <p className="participation-error" role="alert">
           {error}
@@ -229,8 +230,7 @@ function ContactDialog({ postId }: { postId: string }) {
                 target={contact.channel === "link" ? "_blank" : undefined}
                 rel="noopener noreferrer"
               >
-                {contact.value}
-                <ArrowUpRight size={16} aria-hidden="true" />
+                {contact.value} <ArrowUpRight size={16} aria-hidden="true" />
               </a>
             ) : (
               <strong>{contact.value}</strong>
@@ -250,7 +250,7 @@ function ContactDialog({ postId }: { postId: string }) {
             disabled={busy}
             onClick={() => edit(view)}
           >
-            <Pencil size={14} />
+            <Pencil size={14} aria-hidden="true" />
             {contact ? "연락처 수정" : "연락처 등록"}
           </button>
           {contact && (
@@ -268,18 +268,18 @@ function ContactDialog({ postId }: { postId: string }) {
       {view?.canManage && editing && (
         <form className="event-private-contact-form" onSubmit={submit}>
           <fieldset disabled={busy}>
-            <label htmlFor={formId + "-channel"}>연락 방법</label>
-            <select
-              id={formId + "-channel"}
-              value={draft.channel}
-              onChange={(event) =>
-                setDraft({ ...draft, channel: event.target.value as Contact["channel"], value: "" })
+            <EventOptions
+              label="연락 방법"
+              options={
+                [
+                  ["phone", "전화번호"],
+                  ["email", "이메일"],
+                  ["link", "문의 링크"],
+                ] as const
               }
-            >
-              <option value="phone">전화번호</option>
-              <option value="email">이메일</option>
-              <option value="link">문의 링크</option>
-            </select>
+              value={draft.channel}
+              onChange={(channel) => setDraft({ ...draft, channel, value: "" })}
+            />
             <label htmlFor={formId + "-value"}>{labels[draft.channel]}</label>
             <input
               id={formId + "-value"}
@@ -355,7 +355,7 @@ function ContactDialog({ postId }: { postId: string }) {
           disabled={busy}
           onClick={() => void load(true)}
         >
-          <RefreshCw size={14} />
+          <RefreshCw size={14} aria-hidden="true" />
           다시 확인
         </button>
       )}

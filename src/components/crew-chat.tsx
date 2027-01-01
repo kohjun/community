@@ -1,24 +1,14 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { LockKeyhole, Send, Trash2, Users, RefreshCw, ArrowDown } from "lucide-react";
+import { ArrowDown, LockKeyhole, Send, Trash2, Users, RefreshCw } from "lucide-react";
 import { appRequest, RequestError } from "@/lib/api-client";
 import type { CrewChatRoom } from "@/domain/crew-chat";
 import { CrewAvatar } from "./crew-parts";
 import styles from "./crew-chat.module.css";
-const dateLabel = (value: string) =>
-  new Date(value).toLocaleDateString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  });
-const timeLabel = (value: string) =>
-  new Date(value).toLocaleTimeString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { formatDate as dateLabel, formatDateTime } from "@/lib/ui-format";
+const timeLabel = (value: string) => formatDateTime(value).slice(-5);
 const denied = (error: unknown) =>
   error instanceof RequestError &&
   ["UNAUTHENTICATED", "FORBIDDEN", "NOT_FOUND"].includes(error.code ?? "");
@@ -216,18 +206,18 @@ export function CrewChat({ crewId, onRevoked }: { crewId: string; onRevoked: () 
     <section className={styles.chat} aria-label="크루원 전용 톡방">
       <header className={styles.header}>
         <div>
+          <h2>크루 톡방</h2>
           <span className={styles.privacy}>
-            <LockKeyhole size={13} />
+            <LockKeyhole size={13} aria-hidden="true" />
             크루원 전용
           </span>
-          <h2>크루 톡방</h2>
         </div>
         <div className={styles.connection}>
           <span className={connected ? styles.online : styles.offline} />
           {connected ? "연결됨" : "연결 중"}
           {room && (
             <span className={styles.count}>
-              <Users size={14} />
+              <Users size={14} aria-hidden="true" />
               {room.memberCount}
             </span>
           )}
@@ -270,11 +260,10 @@ export function CrewChat({ crewId, onRevoked }: { crewId: string; onRevoked: () 
             이전 대화 보기
           </button>
         )}
-        {!room && !error && <p className={styles.empty}>대화를 불러오고 있어요.</p>}
+        {!room && !error && <LoadingSkeleton label="대화 불러오는 중" />}
         {room && !room.messages.length && (
           <div className={styles.empty}>
-            <strong>첫 인사를 나눠보세요</strong>
-            <p>함께하고 싶은 활동이나 다음 모임 이야기를 꺼내보세요.</p>
+            <p>아직 메시지가 없어요.</p>
           </div>
         )}
         {room?.messages.map((message, index) => (
@@ -304,7 +293,7 @@ export function CrewChat({ crewId, onRevoked }: { crewId: string; onRevoked: () 
                       disabled={!!deleting}
                       onClick={() => void remove(message.id)}
                     >
-                      <Trash2 size={12} />
+                      <Trash2 size={12} aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -322,7 +311,7 @@ export function CrewChat({ crewId, onRevoked }: { crewId: string; onRevoked: () 
             setUnseen(false);
           }}
         >
-          <ArrowDown size={14} />새 메시지 보기
+          <ArrowDown size={14} aria-hidden="true" /> 새 메시지 보기
         </button>
       )}
       {error && (
@@ -330,7 +319,7 @@ export function CrewChat({ crewId, onRevoked }: { crewId: string; onRevoked: () 
           {error}
           {!revoked && (
             <button onClick={() => setRefresh((value) => value + 1)}>
-              <RefreshCw size={13} />
+              <RefreshCw size={13} aria-hidden="true" />
               다시 연결
             </button>
           )}
@@ -365,7 +354,7 @@ export function CrewChat({ crewId, onRevoked }: { crewId: string; onRevoked: () 
           aria-label="메시지 보내기"
           disabled={!draft.trim() || sending || revoked || !room?.canSend}
         >
-          <Send size={18} />
+          <Send size={18} aria-hidden="true" />
           <span>{sending ? "전송 중" : "전송"}</span>
         </button>
       </form>

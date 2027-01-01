@@ -1,3 +1,4 @@
+import { formatDateTime } from "./ui-format";
 import type { CrewPage } from "../domain/crew";
 export function appendCrewPage<T extends { id: string }>(
   current: CrewPage<T>,
@@ -10,15 +11,5 @@ export function appendCrewPage<T extends { id: string }>(
   };
 }
 export function crewDate(value: string | null): string {
-  if (!value) return "일정 미정";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "일정 미정"
-    : new Intl.DateTimeFormat("ko-KR", {
-        timeZone: "Asia/Seoul",
-        month: "numeric",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      }).format(date);
+  return formatDateTime(value) || "일정 미정";
 }

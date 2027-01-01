@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime, formatNumber } from "@/lib/ui-format";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -31,27 +32,19 @@ const statusNames: Record<PurchaseStatus, string> = {
 const scopeNames = { buying: "내 구매", selling: "판매 관리", disputes: "운영 분쟁 검토" };
 type Scope = keyof typeof scopeNames;
 const disputeNames: Record<PurchaseDispute["kind"], string> = {
-  delivery: "자료 열람·제공",
+  delivery: "자료 열람 및 제공",
   terms: "이용 조건",
-  payment: "결제·환불",
+  payment: "결제 및 환불",
   other: "기타",
 };
-const date = (value: string) =>
-  new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
-const money = (value: number) => `${value.toLocaleString("ko-KR")}원`;
+const date = (value: string) => formatDateTime(value);
+const money = (value: number) => `${formatNumber(value)}원`;
 
 export function LibraryMarketUnavailable({ message }: { message: string }) {
   return (
     <ParticipationShell advertising={false}>
       <section className="library-market-empty">
-        <ReceiptText size={28} />
+        <ReceiptText aria-hidden="true" size={28} />
         <h1>구매 내역을 열 수 없어요</h1>
         <p>{message}</p>
         <Link href="/archive" className="participation-secondary">
@@ -68,17 +61,15 @@ export function LibraryMarketList({ initial, scope }: { initial: PurchasePage; s
   return (
     <ParticipationShell advertising={false}>
       <Link href="/archive" className="library-market-back">
-        <ArrowLeft size={16} /> 아카이브
+        <ArrowLeft size={16} aria-hidden="true" /> 아카이브
       </Link>
       <header className="library-market-header">
         <div>
-          <span className="marketplace-kicker">MY ARCHIVE</span>
           <h1>구매와 판매</h1>
-          <p>구매한 자료의 버전과 이용 조건, 외부 결제 확인 내역을 한곳에서 확인해요.</p>
         </div>
         <ReceiptText size={30} aria-hidden="true" />
       </header>
-      <nav className="library-market-tabs" aria-label="구매와 판매 구분">
+      <nav className="library-market-tabs ui-segments" aria-label="구매와 판매 구분">
         {(["buying", "selling", ...(initial.canReviewDisputes ? ["disputes"] : [])] as Scope[]).map(
           (value) => (
             <Link
@@ -92,32 +83,35 @@ export function LibraryMarketList({ initial, scope }: { initial: PurchasePage; s
         )}
       </nav>
       <div className="library-market-list-heading">
-        <h2>{scopeNames[scope]}</h2>
-        <span>{initial.total.toLocaleString("ko-KR")}건 · 20개씩 보기</span>
+        <h2 className="sr-only">{scopeNames[scope]}</h2>
+        <span>{formatNumber(initial.total)}건</span>
       </div>
       {initial.items.length ? (
         <ul className="library-market-list">
           {initial.items.map((purchase) => (
             <li key={purchase.id}>
-              <Link href={`/archive/purchases/${purchase.id}`} className="library-market-row">
+              <Link
+                href={`/archive/purchases/${purchase.id}`}
+                className="library-market-row ui-row"
+              >
                 <div className="library-market-row-main">
+                  <h3>{purchase.snapshot.title}</h3>
                   <span className={`library-market-status is-${purchase.status}`}>
                     {statusNames[purchase.status]}
                   </span>
-                  <h3>{purchase.snapshot.title}</h3>
                   <p>
-                    v{purchase.snapshot.versionNumber} · {scope === "buying" ? "판매자" : "구매자"}{" "}
-                    {scope === "buying" ? purchase.seller : purchase.buyer} ·{" "}
+                    v{purchase.snapshot.versionNumber} {scope === "buying" ? "판매자" : "구매자"}{" "}
+                    {scope === "buying" ? purchase.seller : purchase.buyer}{" "}
                     {date(purchase.createdAt)}
                   </p>
                   {purchase.openDisputes > 0 && (
                     <small className="library-market-blue">
-                      열린 문의 {purchase.openDisputes}건
+                      열린 문의 {formatNumber(purchase.openDisputes)}건
                     </small>
                   )}
                 </div>
                 <div className="library-market-row-side">
-                  <strong>{money(purchase.amountKRW)}</strong>
+                  <strong className="ui-number">{money(purchase.amountKRW)}</strong>
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </div>
               </Link>
@@ -126,7 +120,7 @@ export function LibraryMarketList({ initial, scope }: { initial: PurchasePage; s
         </ul>
       ) : (
         <div className="library-market-empty">
-          <ReceiptText size={28} />
+          <ReceiptText aria-hidden="true" size={28} />
           <h3>
             {scope === "selling"
               ? "아직 판매 확인 요청이 없어요"
@@ -136,7 +130,7 @@ export function LibraryMarketList({ initial, scope }: { initial: PurchasePage; s
           </h3>
           <p>
             {scope === "buying"
-              ? "아카이브에서 자료를 살펴보고 구매 후 확인을 요청해주세요."
+              ? "자료를 구매한 뒤 구매 확인을 요청하세요."
               : "새 요청이 들어오면 이곳에서 확인할 수 있어요."}
           </p>
         </div>
@@ -148,7 +142,7 @@ export function LibraryMarketList({ initial, scope }: { initial: PurchasePage; s
               href={`/archive/purchases?scope=${scope}&page=${initial.page - 1}`}
               aria-label="이전 페이지"
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={16} aria-hidden="true" />
             </Link>
           )}
           {Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i).map(
@@ -167,13 +161,13 @@ export function LibraryMarketList({ initial, scope }: { initial: PurchasePage; s
               href={`/archive/purchases?scope=${scope}&page=${initial.page + 1}`}
               aria-label="다음 페이지"
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={16} aria-hidden="true" />
             </Link>
           )}
         </nav>
       )}
       <p className="library-market-caption">
-        결제와 환불은 외부 구매 플랫폼에서 처리해요. Sliper는 확인 결과와 자료 이용 권한을 기록해요.
+        결제와 환불은 외부 구매 플랫폼에서 처리해요. 슬리퍼에 확인 결과와 이용 권한이 기록돼요.
       </p>
     </ParticipationShell>
   );
@@ -200,7 +194,11 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
     try {
       await fn();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "처리하지 못했어요.");
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "구매 내역을 확인하지 못했어요. 최신 내역을 다시 조회해주세요.",
+      );
       if (
         cause instanceof RequestError &&
         ["FORBIDDEN", "UNAUTHENTICATED", "NOT_FOUND"].includes(cause.code ?? "")
@@ -223,7 +221,6 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
     void work(async () => {
       await navigator.clipboard.writeText(purchase.id);
       setCopied(true);
-      setNotice("Sliper 구매 ID를 복사했어요.");
     });
   }
   function decide(e: FormEvent<HTMLFormElement>) {
@@ -259,7 +256,7 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
   const actions =
     purchase.status === "pending"
       ? [
-          { value: "approve", name: "결제 확인 · 이용 승인" },
+          { value: "approve", name: "결제 확인 후 이용 승인" },
           { value: "reject", name: "구매 확인 반려" },
           { value: "refund", name: "외부 전액 환불 완료 확인" },
         ]
@@ -277,16 +274,17 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
         href={`/archive/purchases?scope=${purchase.isSeller ? "selling" : purchase.canReviewDisputes ? "disputes" : "buying"}`}
         className="library-market-back"
       >
-        <ArrowLeft size={16} /> 구매와 판매
+        <ArrowLeft size={16} aria-hidden="true" /> 구매와 판매
       </Link>
       <header className="library-market-header">
         <div>
+          <h1>{purchase.snapshot.title}</h1>
           <span className={`library-market-status is-${purchase.status}`}>
             {statusNames[purchase.status]}
           </span>
-          <h1>{purchase.snapshot.title}</h1>
           <p>
-            구매 요청 당시 v{purchase.snapshot.versionNumber} · {money(purchase.amountKRW)}
+            요청 버전 v{purchase.snapshot.versionNumber}{" "}
+            <strong className="ui-number">{money(purchase.amountKRW)}</strong>
           </p>
         </div>
         <button
@@ -295,7 +293,7 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
           disabled={busy}
           onClick={() => void work(refresh)}
         >
-          <RefreshCw size={15} /> 새로고침
+          <RefreshCw aria-hidden="true" size={15} /> 새로고침
         </button>
       </header>
       {error && (
@@ -317,16 +315,20 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
         <h2>구매 확인 정보</h2>
         <dl className="library-market-facts">
           <div className="library-market-id">
-            <dt>Sliper 구매 ID</dt>
+            <dt>구매 ID</dt>
             <dd>
               <code>{purchase.id}</code>
               <button
                 type="button"
                 onClick={() => void copy()}
                 disabled={busy}
-                aria-label="Sliper 구매 ID 복사"
+                aria-label={copied ? "구매 ID 복사 완료" : "구매 ID 복사"}
               >
-                {copied ? <Check size={15} /> : <Copy size={15} />}
+                {copied ? (
+                  <Check aria-hidden="true" size={15} />
+                ) : (
+                  <Copy aria-hidden="true" size={15} />
+                )}
               </button>
             </dd>
           </div>
@@ -365,15 +367,13 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
             </div>
           )}
         </dl>
-        <p className="library-market-caption">
-          외부 플랫폼과 연결할 때 이 구매 ID로 확인 내역을 매칭할 수 있어요.
-        </p>
+        <p className="library-market-caption">외부 결제 내역을 연결할 때 구매 ID를 사용하세요.</p>
         <div className="marketplace-actions">
           <Link
             href={`/archive/${purchase.entryId}?version=${purchase.snapshot.versionNumber}`}
             className="participation-secondary"
           >
-            구매 버전 보기 <ArrowUpRight size={15} />
+            구매 버전 보기 <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
           {purchase.isBuyer && (
             <a
@@ -382,7 +382,7 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              외부 구매 플랫폼 <ArrowUpRight size={15} />
+              외부 구매 플랫폼 <ArrowUpRight size={15} aria-hidden="true" />
             </a>
           )}
         </div>
@@ -395,7 +395,7 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
           allowCommercialUse={purchase.snapshot.allowCommercialUse}
         />
         <p className="library-market-caption">
-          작성자가 자료를 수정해도 이 구매 내역의 버전·금액·이용 조건은 유지돼요.
+          작성자가 자료를 수정해도 이 구매 내역의 버전, 금액, 이용 조건은 유지돼요.
         </p>
       </section>
       {purchase.canDecide && actions.length > 0 && (
@@ -417,7 +417,7 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
               </select>
             </label>
             <label>
-              확인 내용·처리 사유
+              확인 내용과 처리 사유
               <textarea
                 name="note"
                 rows={3}
@@ -432,7 +432,7 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
               외부 플랫폼에서 {money(purchase.amountKRW)}의 결제 또는 전액 환불 완료를 확인했어요.
             </label>
             <p className="library-market-caption">
-              승인·환불 확인에는 외부 처리 확인이 필요해요. 이 버튼은 실제 결제나 환불을 실행하지
+              승인 및 환불 확인에는 외부 처리 확인이 필요해요. 이 버튼은 실제 결제나 환불을 실행하지
               않아요.
             </p>
             <button className="participation-primary" disabled={busy}>
@@ -442,9 +442,9 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
         </section>
       )}
       <section className="library-market-section">
-        <h2>문의·분쟁</h2>
+        <h2>문의와 분쟁</h2>
         <p className="library-market-caption">
-          구매자와 판매자가 자료 제공·이용 조건을 확인하고, 해결이 필요하면 운영 담당자가 처리
+          구매자와 판매자가 자료 제공 및 이용 조건을 확인하고, 해결이 필요하면 운영 담당자가 처리
           내역을 검토해요.
         </p>
         <div className="library-market-disputes">
@@ -485,7 +485,7 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
                   placeholder="어떤 문제가 있었고 어떤 해결을 원하는지 알려주세요. 카드 번호나 민감한 결제 정보는 적지 말아주세요."
                 />
               </label>
-              <button className="participation-primary" disabled={busy}>
+              <button className="participation-secondary" disabled={busy}>
                 문의 접수
               </button>
             </form>
@@ -500,7 +500,7 @@ export function LibraryMarketDetail({ initial }: { initial: PurchaseDetail }) {
               <div>
                 <strong>{auditName(item.action)}</strong>
                 <span>
-                  {item.actor} · {date(item.createdAt)}
+                  {item.actor} {date(item.createdAt)}
                 </span>
               </div>
               {item.note && <p className="library-market-text">{item.note}</p>}
@@ -574,7 +574,7 @@ function DisputeCard({
             : dispute.status === "withdrawn"
               ? "구매자 철회"
               : "처리 완료"}{" "}
-          · {date(dispute.createdAt)}
+          {date(dispute.createdAt)}
         </span>
       </header>
       <p className="library-market-text">{dispute.body}</p>
@@ -587,7 +587,7 @@ function DisputeCard({
       {dispute.resolutionNote && (
         <div className="library-market-response">
           <strong>
-            운영 검토 결과 ·{" "}
+            운영 검토 결과{" "}
             {dispute.outcome === "refund_confirmed"
               ? "외부 전액 환불 확인"
               : dispute.outcome === "revoke"
@@ -641,7 +641,7 @@ function DisputeCard({
             <p className="library-market-caption">
               실제 환불은 외부 플랫폼에서 먼저 처리해야 해요.
             </p>
-            <button className="participation-primary" disabled={busy}>
+            <button className="participation-secondary" disabled={busy}>
               검토 결과 저장
             </button>
           </form>

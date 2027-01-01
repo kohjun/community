@@ -8,7 +8,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--ui-label);
   font-weight: 600;
   align-items: flex-start;
 }
@@ -46,7 +46,7 @@
   overflow-wrap: anywhere;
 }
 .growth-eyebrow {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #627084;
 }
 .growth-photos {
@@ -147,7 +147,7 @@
 .meeting-idea-pagination > span {
   padding: 8px 12px;
   border-radius: 8px;
-  background: #ebf5ff;
+  background: #fff;
   color: #0867c5;
   font-size: 0.875rem;
   font-weight: 650;

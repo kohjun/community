@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { Check, Gamepad2, Play, Settings2, Shuffle, UsersRound } from "lucide-react";
 import { GAME_CATALOG } from "@/domain/game-catalog";
+import { DEFAULT_FOLEY_FILM, FOLEY_FILMS, FOLEY_FILM_IDS, type FoleyFilmId } from "@/domain/foley";
 import type { GameRoomView } from "@/domain/game-room";
 import { evaluateSwitchGameCompatibility, type SwitchableGameId } from "@/domain/game-room-switch";
 import { GameCover } from "./game-cover";
@@ -19,7 +20,11 @@ export function GameSwitchDialog({
   onOpenChange: (open: boolean) => void;
   room: GameRoomView;
   busy: boolean;
-  onSwitch: (gameType: SwitchableGameId, startImmediately: boolean) => Promise<boolean>;
+  onSwitch: (
+    gameType: SwitchableGameId,
+    startImmediately: boolean,
+    foleyFilm?: FoleyFilmId,
+  ) => Promise<boolean>;
 }) {
   const currentGame = (room.gameType ?? "lobby") as SwitchableGameId;
   const admittedCount = room.players.length;
@@ -46,6 +51,7 @@ export function GameSwitchDialog({
   }, [items]);
 
   const [selectedId, setSelectedId] = useState<SwitchableGameId>(defaultSelected);
+  const [film, setFilm] = useState<FoleyFilmId>(room.foley?.filmId ?? DEFAULT_FOLEY_FILM);
   const selectedItem =
     items.find((item) => item.game.id === selectedId) ??
     items.find((item) => item.compat.canSwitch) ??
@@ -53,7 +59,11 @@ export function GameSwitchDialog({
 
   async function submit(startImmediately: boolean) {
     if (busy || !selectedItem.compat.canSwitch) return;
-    const ok = await onSwitch(selectedItem.game.id, startImmediately);
+    const ok = await onSwitch(
+      selectedItem.game.id,
+      startImmediately,
+      selectedItem.game.id === "foley" ? film : undefined,
+    );
     if (ok) onOpenChange(false);
   }
 
@@ -67,13 +77,11 @@ export function GameSwitchDialog({
     >
       <DialogContent className={styles.dialog}>
         <div className={styles.header}>
-          <span className={styles.eyebrow}>
-            <Shuffle size={13} aria-hidden="true" />이 멤버 그대로 이어하기
-          </span>
-          <DialogTitle className={styles.title}>다음에 어떤 게임을 할까요?</DialogTitle>
+          <DialogTitle className={styles.title}>
+            <Shuffle size={13} aria-hidden="true" /> 게임 바꾸기
+          </DialogTitle>
           <DialogDescription className={styles.description}>
-            새 방을 만들거나 QR을 다시 찍을 필요 없어요. 지금 입장한{" "}
-            <strong>{admittedCount}명</strong> 그대로 선택한 게임으로 바로 전환돼요.
+            참가자 {admittedCount}명이 같은 방에서 계속해요.
           </DialogDescription>
         </div>
 
@@ -81,17 +89,21 @@ export function GameSwitchDialog({
           {items.map(({ game, compat, isCurrent }) => {
             const active = selectedItem.game.id === game.id;
             return (
-              <button
+              <label
                 key={game.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                disabled={!compat.canSwitch || busy}
                 className={`${styles.card} ${active ? styles.cardActive : ""} ${
                   !compat.canSwitch ? styles.cardDisabled : ""
                 }`}
-                onClick={() => setSelectedId(game.id)}
               >
+                <input
+                  type="radio"
+                  className={styles.radio}
+                  name="switch-game"
+                  value={game.id}
+                  checked={active}
+                  disabled={!compat.canSwitch || busy}
+                  onChange={() => setSelectedId(game.id)}
+                />
                 <div className={styles.coverWrap}>
                   <GameCover game={game.id} />
                   {isCurrent && <span className={styles.currentBadge}>현재 게임</span>}
@@ -102,7 +114,6 @@ export function GameSwitchDialog({
                   )}
                 </div>
                 <div className={styles.cardBody}>
-                  <span className={styles.genre}>{game.genre}</span>
                   <strong>{game.title}</strong>
                   <p>{game.summary}</p>
                   <div className={styles.meta}>
@@ -110,16 +121,10 @@ export function GameSwitchDialog({
                       <UsersRound size={12} aria-hidden="true" />
                       {compat.minPlayers}~{compat.maxPlayers}명
                     </span>
-                    {!compat.canSwitch ? (
-                      <em className={styles.warnTag}>인원 초과</em>
-                    ) : compat.canStartImmediately ? (
-                      <em className={styles.readyTag}>바로 시작 가능</em>
-                    ) : (
-                      <em className={styles.lobbyTag}>대기실 전환</em>
-                    )}
+                    {!compat.canSwitch && <em className={styles.warnTag}>인원 초과</em>}
                   </div>
                 </div>
-              </button>
+              </label>
             );
           })}
         </div>
@@ -130,10 +135,25 @@ export function GameSwitchDialog({
               <Gamepad2 size={14} aria-hidden="true" />
               <strong>{selectedItem.game.title}</strong>
             </span>
-            <p className={styles.selectionNote}>
-              {selectedItem.compat.note ??
-                "기본 추천 설정으로 지금 멤버 그대로 즉시 게임을 시작할 수 있어요."}
-            </p>
+            {selectedItem.game.id === "foley" && selectedItem.compat.canSwitch ? (
+              <select
+                className={styles.film}
+                aria-label="상영할 애니메이션"
+                value={film}
+                disabled={busy}
+                onChange={(e) => setFilm(e.target.value as FoleyFilmId)}
+              >
+                {FOLEY_FILM_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {FOLEY_FILMS[id].title}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <p className={styles.selectionNote}>
+                {selectedItem.compat.note ?? "바로 시작하면 기본 설정을 사용해요."}
+              </p>
+            )}
           </div>
           <div className={styles.actions}>
             {selectedItem.compat.canStartImmediately ? (
@@ -145,7 +165,7 @@ export function GameSwitchDialog({
                   onClick={() => void submit(true)}
                 >
                   <Play size={16} aria-hidden="true" />
-                  {busy ? "전환 중…" : "이 멤버로 바로 시작"}
+                  {busy ? "전환 중…" : "바로 시작하기"}
                 </button>
                 <button
                   type="button"
@@ -154,7 +174,7 @@ export function GameSwitchDialog({
                   onClick={() => void submit(false)}
                 >
                   <Settings2 size={15} aria-hidden="true" />
-                  대기실로 전환 (옵션 고르기)
+                  대기실에서 설정하기
                 </button>
               </>
             ) : (
@@ -165,7 +185,7 @@ export function GameSwitchDialog({
                 onClick={() => void submit(false)}
               >
                 <Settings2 size={16} aria-hidden="true" />
-                {busy ? "전환 중…" : "이 멤버로 대기실 전환"}
+                {busy ? "전환 중…" : "대기실로 이동하기"}
               </button>
             )}
           </div>

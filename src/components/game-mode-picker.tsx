@@ -15,12 +15,6 @@ export type GameModeCard<T extends string = string> = {
   steps: readonly { title: string; detail: string }[];
 };
 
-/** 은/는 by the last syllable's final consonant (우리 사진은 · 숫자 맞히기는). */
-function topicParticle(word: string) {
-  const code = word.charCodeAt(word.length - 1) - 0xac00;
-  return code >= 0 && code <= 11171 && code % 28 !== 0 ? "은" : "는";
-}
-
 /**
  * Shared mode chooser for the web games: one card per mode (what it is + its flow at a glance),
  * then the chosen mode's steps spelled out, so hosts know exactly what players will do.
@@ -73,14 +67,8 @@ export function GameModePicker<T extends string>({
                 <span className={styles.drawModeBody}>
                   <span className={styles.drawModeTitle}>
                     <strong>{m.title}</strong>
-                    <em>{m.badge}</em>
                   </span>
                   <small>{m.description}</small>
-                  <span className={styles.drawModeFlow} aria-label="진행 순서">
-                    {m.steps.map((step) => (
-                      <i key={step.title}>{step.title}</i>
-                    ))}
-                  </span>
                 </span>
                 <Check className={styles.modeCheck} size={18} aria-hidden="true" />
               </label>
@@ -106,7 +94,7 @@ export function GameModePlan({
       <header>
         <strong>
           <GameMark name={mode.icon} /> {mode.title}
-          {topicParticle(mode.title)} 이렇게 진행돼요
+          진행 순서
         </strong>
         <span>{note}</span>
       </header>

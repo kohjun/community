@@ -45,6 +45,230 @@ function baseRoom(overrides: Partial<GameRoomView> = {}): GameRoomView {
   };
 }
 
+test("foley cards list tied winners once per award and never export recordings or votes", () => {
+  const room = baseRoom({ phase: "playing" });
+  const runId = randomUUID();
+  room.foley = {
+    runId,
+    players: [...room.players, { id: "p4", nickname: "하늘" }].map(({ id, nickname }) => ({
+      id,
+      nickname: nickname!,
+    })),
+    stage: "result",
+    startsAt: 1000,
+    endsAt: null,
+    serverNow: 2000,
+    audioExpiresAt: 1801000,
+    interrupted: false,
+    slots: [
+      { cueId: 0, playerId: "p1", submitted: true },
+      { cueId: 1, playerId: "p1", submitted: true },
+      { cueId: 2, playerId: "p3", submitted: true },
+      { cueId: 3, playerId: "p2", submitted: true },
+    ],
+    myVotes: [3, 0, 1, 2],
+    voteCount: 3,
+    awards: [
+      { name: "최고의 효과음상", cueIds: [0, 1, 2], votes: 1 },
+      { name: "가장 웃긴 효과음상", cueIds: [2], votes: 2 },
+    ],
+  };
+  assert.equal(isGameResultReady(room), true);
+  const summary = extractGameShareSummary(room);
+  assert.equal(summary.record.kind, "foley");
+  assert.equal(summary.shareUrl, "https://sliper.kr/games?game=foley");
+  assert.deepEqual(summary.podium, [
+    { rank: 1, nickname: "지은", metric: "최고의 효과음상" },
+    { rank: 1, nickname: "현우", metric: "최고의 효과음상" },
+    { rank: 1, nickname: "현우", metric: "가장 웃긴 효과음상" },
+  ]);
+  assert.equal(summary.myHighlight, null);
+  const json = JSON.stringify(summary);
+  for (const data of [
+    room.id,
+    room.title,
+    runId,
+    "민수",
+    "하늘",
+    "cueId",
+    "audio",
+    "votes",
+    "/api/",
+  ])
+    assert.ok(!json.toLowerCase().includes(data.toLowerCase()));
+  room.foley.interrupted = true;
+  assert.deepEqual(extractGameShareSummary(room).podium, []);
+  room.foley.interrupted = false;
+  room.foley.stage = "voting";
+  assert.equal(isGameResultReady(room), false);
+  assert.deepEqual(extractGameShareSummary(room).podium, []);
+});
+
+test("secret mission cards show shared ranks without leaking private tasks or the room timeline", () => {
+  const room = baseRoom({ phase: "playing" });
+  room.gameType = "secret-mission";
+  const players = [...room.players, { id: "p4", nickname: "하늘" }].map(({ id, nickname }) => ({
+    id,
+    nickname: nickname!,
+  }));
+  room.secretMission = {
+    stage: "result",
+    runId: randomUUID(),
+    startsAt: 1000,
+    endsAt: null,
+    serverNow: 1021000,
+    interrupted: false,
+    players,
+    pending: 0,
+    mine: [{ index: 0, text: "비밀 임무", targetId: "p3", decision: false }],
+    incoming: [],
+    timeline: [{ at: 8000, nickname: "민수", target: "지은", text: "게임방에서만 보일 일화" }],
+    standings: players.map((player, i) => ({
+      ...player,
+      rank: i < 2 ? 1 : 3,
+      score: i < 2 ? 1 : 0,
+    })),
+  };
+  assert.equal(isGameResultReady(room), true);
+  const summary = extractGameShareSummary(room);
+  assert.equal(summary.record.kind, "secret-mission");
+  assert.equal(summary.shareUrl, "https://sliper.kr/games?game=secret-mission");
+  assert.equal(summary.headline, "공동 1위 2명");
+  assert.deepEqual(summary.myHighlight, { nickname: "민수", rank: 1, metric: "1점" });
+  assert.equal(summary.playerCount, 4);
+  for (const privateValue of [
+    room.id,
+    room.secretMission.runId,
+    "비밀 임무",
+    "게임방에서만 보일 일화",
+  ]) {
+    assert.ok(!JSON.stringify(summary).includes(privateValue));
+  }
+  room.secretMission.interrupted = true;
+  assert.deepEqual(extractGameShareSummary(room).podium, []);
+});
+
+test("witness shares correct counts and times without exposing scenes or private answers", () => {
+  const room = baseRoom({ phase: "playing" });
+  room.gameType = "witness";
+  room.witness = {
+    stage: "result",
+    runId: randomUUID(),
+    round: 3,
+    turn: 3,
+    startsAt: 1000,
+    endsAt: null,
+    serverNow: 140000,
+    title: "목격자는 10초",
+    scene: null,
+    description: null,
+    question: null,
+    answer: null,
+    counts: null,
+    myChoice: null,
+    submitted: 0,
+    review: [{ round: 1, prompt: "모자의 색은?", answer: "노랑", correct: 2 }],
+    standings: room.players.map(({ id, nickname }, i) => ({
+      id,
+      nickname: nickname!,
+      rank: i < 2 ? 1 : 3,
+      correct: i < 2 ? 7 : 0,
+      timeMs: i < 2 ? 15372 : 0,
+    })),
+  };
+  assert.equal(isGameResultReady(room), true);
+  const summary = extractGameShareSummary(room);
+  assert.equal(summary.record.kind, "witness");
+  assert.equal(summary.shareUrl, "https://sliper.kr/games?game=witness");
+  assert.equal(summary.headline, "공동 1위 2명");
+  assert.deepEqual(summary.myHighlight, { nickname: "민수", rank: 1, metric: "7/9 · 15.372초" });
+  assert.equal(summary.podium[2]?.metric, "0/9 · –");
+  for (const privateValue of [room.id, room.witness.runId, "모자의 색은?", "노랑"]) {
+    assert.ok(!JSON.stringify(summary).includes(privateValue));
+  }
+  room.witness.interrupted = true;
+  const interrupted = extractGameShareSummary(room);
+  assert.equal(interrupted.headline, "게임 중단");
+  assert.deepEqual(interrupted.podium, []);
+  assert.equal(interrupted.myHighlight, null);
+});
+
+test("ice brawl result cards preserve server ranks and never publish interrupted scores", () => {
+  const room = baseRoom({ phase: "playing" });
+  room.gameType = "ice-brawl";
+  room.iceBrawl = {
+    stage: "result",
+    runId: randomUUID(),
+    seed: 731,
+    startsAt: 5000,
+    endsAt: 125000,
+    serverNow: 125000,
+    standings: room.players.map(({ id, nickname }, i) => ({
+      id,
+      nickname: nickname!,
+      rank: i < 2 ? 1 : 3,
+      score: 4,
+      falls: i < 2 ? 1 : 2,
+    })),
+  };
+  assert.equal(isGameResultReady(room), true);
+  const summary = extractGameShareSummary(room);
+  assert.equal(summary.record.kind, "ice-brawl");
+  assert.equal(summary.shareUrl, "https://sliper.kr/games?game=ice-brawl");
+  assert.equal(summary.headline, "공동 1위 2명");
+  assert.deepEqual(
+    summary.podium.map((row) => row.rank),
+    [1, 1, 3],
+  );
+  assert.deepEqual(summary.myHighlight, { nickname: "민수", rank: 1, metric: "4점 · 1회" });
+  assert.ok(!JSON.stringify(summary).includes(room.iceBrawl.runId));
+  assert.ok(!JSON.stringify(summary).includes(room.id));
+  room.iceBrawl.interrupted = true;
+  const interrupted = extractGameShareSummary(room);
+  assert.equal(interrupted.headline, "경기 중단");
+  assert.deepEqual(interrupted.podium, []);
+  assert.equal(interrupted.myHighlight, null);
+});
+
+test("racing cards keep shared ranks, millisecond times and unranked drivers separate", () => {
+  const room = baseRoom();
+  room.gameType = "racing";
+  room.racing = {
+    stage: "result",
+    runId: randomUUID(),
+    seed: 731,
+    startsAt: 5000,
+    endsAt: 80000,
+    serverNow: 80000,
+    standings: room.players.map(({ id, nickname }, i) => ({
+      id,
+      nickname: nickname!,
+      rank: i < 2 ? 1 : null,
+      timeMs: i < 2 ? 30521 : null,
+      boosts: 3,
+      hits: 1,
+    })),
+  };
+  assert.equal(isGameResultReady(room), true);
+  const summary = extractGameShareSummary(room);
+  assert.equal(summary.record.kind, "racing");
+  assert.equal(summary.shareUrl, "https://sliper.kr/games?game=racing");
+  assert.equal(summary.headline, "공동 1위 2명");
+  assert.deepEqual(
+    summary.podium.map((row) => row.rank),
+    [1, 1],
+  );
+  assert.equal(summary.playerCount, 3);
+  assert.deepEqual(summary.myHighlight, { nickname: "민수", rank: 1, metric: "30.521초" });
+  assert.ok(!JSON.stringify(summary).includes(room.racing.runId));
+
+  room.viewer.id = "p3";
+  const dnf = extractGameShareSummary(room);
+  assert.deepEqual(dnf.myHighlight, { nickname: "현우", rank: null, metric: "미완주" });
+  room.racing.standings = room.racing.standings.map((r) => ({ ...r, timeMs: null, rank: null }));
+  assert.equal(extractGameShareSummary(room).headline, "완주 기록 없음");
+});
+
 test("extractGameShareSummary supports snap-pang, auction and word-liar without leaking room UUIDs", () => {
   const lobbyRoom = baseRoom({ phase: "lobby" });
   assert.equal(isGameResultReady(lobbyRoom), false);

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { createGameRoomSchema } from "../domain/game-room";
+import { DEFAULT_FOLEY_FILM } from "../domain/foley";
 import { normalizeSnapPangPreset } from "../domain/snap-pang";
 import type { gameRooms } from "../db/game-room-schema";
 type Room = typeof gameRooms.$inferSelect;
@@ -8,6 +9,7 @@ export function roomSettings(room: Room) {
     title: room.title,
     capacity: room.capacity,
     minPlayers: room.minPlayers,
+    ...(room.foley ? { foleyFilm: room.foley.filmId ?? DEFAULT_FOLEY_FILM } : {}),
     ...(room.snapPang
       ? {
           snapPreset: normalizeSnapPangPreset(room.snapPang.settings.preset),
@@ -39,6 +41,8 @@ export function roomSettings(room: Room) {
           drawingSets: room.drawing.settings.sets,
           drawingSeconds: room.drawing.settings.seconds,
           drawingScored: room.drawing.settings.scored,
+          drawingChoices: room.drawing.settings.choices ?? 1,
+          drawingHints: room.drawing.settings.hints ?? 0,
         }
       : {}),
     ...(room.clue
@@ -71,7 +75,17 @@ export function roomSettings(room: Room) {
                         ? "word-liar"
                         : room.mbti
                           ? "mbti"
-                          : "lobby",
+                          : room.racing
+                            ? "racing"
+                            : room.iceBrawl
+                              ? "ice-brawl"
+                              : room.witness
+                                ? "witness"
+                                : room.secretMission
+                                  ? "secret-mission"
+                                  : room.foley
+                                    ? "foley"
+                                    : "lobby",
     ...(room.temperature
       ? {
           temperatureMode: room.temperature.settings.mode,

@@ -1,0 +1,451 @@
+.detail-nav.ui-segments {
+  --segment-padding: 6px;
+  max-width: 32rem;
+  margin-block-end: 1.25rem;
+}
+
+@media (max-width: 420px) {
+  .policy-nav.ui-segments {
+    --segment-padding: 3px;
+  }
+  .policy-nav.ui-segments > a {
+    font-size: var(--ui-caption);
+  }
+}
+
+.safety-page .safety-heading,
+.appeals-page .appeals-heading,
+.hosting-guide > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.safety-heading h1,
+.appeals-heading h1,
+.hosting-guide h1 {
+  margin: 0;
+}
+
+.safety-heading p,
+.hosting-guide header p {
+  margin: 6px 0 0;
+  color: var(--sl-ink-3);
+  font-size: var(--ui-label);
+}
+
+.safety-page .safety-heading > a,
+.hosting-guide header > a,
+.safety-page .safety-links > a,
+.help-guide details > a,
+.safety-page .support-contact .support-email,
+.appeals-page .appeals-heading button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--ui-control-line);
+  border-radius: var(--ui-control-radius);
+  color: var(--sl-ink);
+  background: white;
+  font-size: var(--ui-label);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.safety-page .safety-links {
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.safety-page .support-contact .support-email {
+  color: var(--ui-focus);
+  margin: 10px 0 4px;
+}
+
+.detail-directory,
+.guide-directory {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.detail-directory {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+
+.about-directory {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 520px) {
+  .about-directory {
+    grid-template-columns: 1fr;
+  }
+}
+
+.participation-page :is(.safety-page, .appeals-page, .inbox-workspace, .hosting-guide) {
+  max-width: none;
+  padding-top: 16px;
+}
+.policy-content .safety-card > :is(p, ul) {
+  max-inline-size: 78ch;
+}
+.safety-page .detail-nav + .safety-card {
+  border-top: 0;
+  padding-top: 0;
+}
+.safety-center .safety-card,
+.hosting-guide .maturity-panel,
+.meeting-idea-compose.maturity-panel,
+.idea-list .maturity-panel {
+  border: 0;
+  border-top: 1px solid var(--sl-line);
+  border-radius: 0;
+  margin: 0;
+  padding: 20px 0;
+}
+.safety-center .safety-card h2,
+.hosting-guide .maturity-panel h2,
+.guide-faq h2,
+.idea-empty h2 {
+  font-size: var(--ui-title);
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 0 0 10px;
+}
+.safety-account-status,
+.safety-center .safety-card > h2:has(span) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.safety-account-status p,
+.safety-center .safety-account-status h2 {
+  margin: 0;
+}
+.safety-center h2 > span {
+  font-size: var(--ui-label);
+  color: var(--sl-ink-3);
+}
+.safety-center .safety-empty {
+  padding: 4px 0;
+}
+.safety-center .safety-empty h3 {
+  margin-bottom: 4px;
+}
+.safety-center .operations-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.safety-center .operations-links > :only-child {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+@media (max-width: 660px) {
+  .safety-center .operations-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.safety-center .operations-links a,
+.safety-center button:not(.ui-segments > button, .safety-primary),
+.inbox-tools button,
+.hosting-guide .maturity-actions > :is(button, a),
+.idea-list .maturity-actions > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  min-height: 42px;
+  background: white;
+  border: 1px solid var(--ui-control-line);
+  border-radius: var(--ui-control-radius);
+  font-size: var(--ui-label);
+  font-weight: 600;
+  color: var(--sl-ink);
+  text-align: center;
+  text-decoration: none;
+}
+.safety-center .support-compose,
+.safety-center form,
+.hosting-guide form {
+  max-inline-size: 48rem;
+}
+.support-compose .event-options .ui-segments {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: row;
+}
+.safety-center fieldset > button.safety-primary {
+  justify-self: start;
+  min-height: 44px;
+  padding-inline: 20px;
+}
+.appeals-page .appeals-policy {
+  border: 0;
+  margin: 12px 0;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--sl-line);
+  border-radius: 0;
+  background: white;
+}
+.participation-page .appeals-page {
+  margin-top: 0;
+}
+.safety-center .safety-card > p + button {
+  margin-top: 12px;
+}
+.error-page {
+  text-align: center;
+  padding-inline: var(--sl-gutter);
+  word-break: keep-all;
+}
+.error-page .ui-actions {
+  justify-content: center;
+}
+.error-page > a {
+  color: var(--sl-ink-3);
+  font-size: var(--ui-label);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.participation-page .safety-center .safety-card > p + button,
+.error-page button {
+  border-radius: var(--ui-control-radius);
+  min-height: 44px;
+}
+.appeals-policy summary {
+  color: var(--sl-ink);
+  font-weight: 600;
+  font-size: var(--ui-label);
+  padding: 12px 0;
+  cursor: pointer;
+}
+.appeals-page :is(.appeals-button, button:not(.appeals-primary)) {
+  border-color: var(--ui-control-line);
+}
+.participation-page .idea-heading {
+  padding: 0;
+  margin-block: 16px 20px;
+}
+.idea-heading h1 {
+  margin: 0;
+}
+.policy-contact {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.meeting-idea-compose.maturity-panel {
+  padding: 0;
+  border: 0;
+}
+.meeting-idea-compose[hidden],
+.idea-list[hidden] {
+  display: none;
+}
+.meeting-idea-compose .meeting-idea-region {
+  border: 0;
+  padding: 0;
+}
+.meeting-idea-compose .growth-form,
+.hosting-guide form,
+.idea-list {
+  max-width: 48rem;
+}
+.idea-empty {
+  padding-block: 28px;
+  border-top: 1px solid var(--sl-line);
+}
+.idea-empty p {
+  margin-block-end: 18px;
+  color: var(--sl-ink-3);
+}
+.hosting-guide.maturity-page {
+  gap: 0;
+}
+.hosting-guide .maturity-fields {
+  row-gap: 16px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+.hosting-guide .maturity-fields > label,
+.hosting-guide form legend,
+.meeting-idea-compose form label {
+  color: var(--sl-ink-2);
+  font-size: var(--ui-label);
+  font-weight: 600;
+  margin: 0;
+}
+.hosting-guide form legend small {
+  font-size: var(--ui-caption);
+  font-weight: 400;
+  margin-left: 6px;
+}
+.hosting-guide .maturity-fields > label input {
+  min-height: calc(var(--segment-height, 38px) + 8px);
+}
+.hosting-guide .guide-topics button[aria-pressed="true"],
+.idea-list .maturity-actions button[aria-pressed="true"] {
+  color: var(--ui-focus);
+  background: var(--ui-segment-selected);
+  border-color: currentColor;
+}
+.hosting-guide form .form-note {
+  margin-block: 12px;
+}
+.hosting-guide .maturity-steps {
+  padding: 0;
+  list-style: none;
+}
+.inbox-workspace .inbox-toolbar .inbox-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  --segment-padding: 5px;
+}
+.inbox-workspace .inbox-tools button,
+.inbox-interest-options > button {
+  border: 1px solid var(--ui-control-line);
+}
+.inbox-workspace .inbox-tools button {
+  min-height: 40px;
+  font-size: var(--ui-caption);
+}
+.inbox-workspace .inbox-empty {
+  padding: 26px 12px;
+  min-height: 128px;
+  justify-content: center;
+}
+.inbox-workspace .inbox-card {
+  container-type: inline-size;
+}
+@container (max-width: 545px) {
+  .inbox-workspace .inbox-toolbar .inbox-tabs {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .inbox-tabs.ui-segments > button {
+    grid-column: span 3;
+    font-size: var(--ui-caption);
+    padding-inline: 2px;
+  }
+  .inbox-tabs.ui-segments > button:nth-child(n + 5) {
+    grid-column: span 4;
+  }
+}
+@media (max-width: 380px) {
+  .support-compose .event-options .ui-segments {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .detail-nav.ui-segments.policy-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.safety-page .detail-directory > a,
+.guide-directory > details {
+  border: 1px solid var(--ui-control-line);
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.safety-page .detail-directory > a,
+.help-guide details > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px;
+  font-size: var(--ui-body);
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--sl-ink);
+  text-decoration: none;
+}
+
+.detail-directory small {
+  display: block;
+  font-size: var(--ui-caption);
+  font-weight: 400;
+  margin-top: 2px;
+}
+
+.help-guide details {
+  scroll-margin-top: calc(var(--sl-header-height, 110px) + 16px);
+}
+
+.help-guide summary {
+  box-sizing: border-box;
+  margin: 0;
+  border-radius: 11px;
+  cursor: pointer;
+  list-style: none;
+}
+.help-guide details > summary {
+  min-height: 52px;
+  margin-block: 0;
+}
+
+.help-guide summary::-webkit-details-marker {
+  display: none;
+}
+
+.help-guide summary svg,
+.detail-directory svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--sl-ink-3);
+}
+
+.help-guide summary svg:last-child {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+}
+
+.help-guide details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+
+.help-guide .guide-directory details[open] {
+  padding: 0 15px 15px;
+}
+
+.help-guide .guide-directory details[open] summary {
+  margin-inline: -15px;
+  color: var(--ui-focus);
+}
+
+.help-guide details p {
+  margin: 0 0 8px;
+}
+
+.guide-faq details {
+  border-top: 1px solid var(--sl-line);
+}
+
+.guide-faq details[open] {
+  padding-bottom: 14px;
+}
+
+.help-guide .guide-faq summary {
+  font-size: var(--ui-label);
+  padding: 14px 4px;
+}
+
+@media (hover: hover) {
+  .safety-page :is(.detail-directory, .safety-links, .safety-heading, details) > a:hover,
+  .help-guide summary:hover,
+  .safety-page .support-contact .support-email:hover {
+    background: var(--ui-hover);
+  }
+}

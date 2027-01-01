@@ -12,16 +12,10 @@ import { appRequest } from "@/lib/api-client";
 import { SliperMark } from "./sliper-mark";
 import { isJanuaryRecruitmentSample } from "@/demo/january-recruitments";
 
-const startFormatter = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul",
-  month: "long",
-  day: "numeric",
-  weekday: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-const feeFormatter = new Intl.NumberFormat("ko-KR");
+import { formatDateTime, formatNumber } from "@/lib/ui-format";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import styles from "./community-review.module.css";
+import { useSearchParams } from "next/navigation";
 
 function recruitStatus(post: CommunityPost) {
   if (isJanuaryRecruitmentSample(post)) return { label: "1월 모집 샘플", open: false };
@@ -33,14 +27,14 @@ function recruitStatus(post: CommunityPost) {
 }
 function recruitDate(post: CommunityPost) {
   const start = post.eventStartsAt ? new Date(post.eventStartsAt) : null;
-  if (start && !Number.isNaN(start.getTime())) return startFormatter.format(start);
+  if (start && !Number.isNaN(start.getTime())) return formatDateTime(start);
   return post.eventDate?.trim() || "일정은 모집글에서 확인";
 }
 function recruitFee(post: CommunityPost) {
   if (post.meetupType === "lightning" && !post.applicationUrl) return "현장 정산";
   const amount = post.eventAmountKRW;
   if (typeof amount === "number" && Number.isFinite(amount) && amount >= 0)
-    return amount === 0 ? "무료" : `${feeFormatter.format(amount)}원`;
+    return amount === 0 ? "무료" : `${formatNumber(amount)}원`;
   return post.eventFee?.trim() || "참가비 확인 필요";
 }
 
@@ -66,12 +60,10 @@ export function RecruitStrip({
     <section className="sl-module sl-recruits" aria-labelledby="sl-recruits-title">
       <header className="sl-module__head">
         <div>
-          <h2 id="sl-recruits-title">지금 모집 중인 모임</h2>
-          <p>여러 호스트가 연 모임을 날짜와 장소로 비교해보세요.</p>
+          <h2 id="sl-recruits-title">모집 중인 모임</h2>
         </div>
         <button type="button" className="sl-text-link" onClick={onAll}>
-          전체 보기
-          <ArrowRight size={15} aria-hidden="true" />
+          전체 보기 <ArrowRight size={15} aria-hidden="true" />
         </button>
       </header>
       <RecruitTrack
@@ -108,27 +100,18 @@ export function RecruitTrack({
       {posts.map((post) => {
         const status = recruitStatus(post);
         const isLightning = post.meetupType === "lightning";
-        const image = isLightning ? null : (post.image ?? post.images[0]?.src);
+        const image = isLightning || post.sample ? null : (post.image ?? post.images[0]?.src);
         const category = CATEGORIES.find((c) => c.slug === post.category)?.name;
         const saved = bookmarked.includes(post.id);
-        const statusBadge = (
-          <span className={cn("sl-recruit__status", status.open && "is-open")}>{status.label}</span>
-        );
         const open = (event: React.MouseEvent<HTMLAnchorElement>) => {
           if (!shouldOpenPostModal(event)) return;
           event.preventDefault();
           onOpen(post);
         };
         return (
-          <article className="sl-recruit" key={post.id}>
+          <article className={cn("sl-recruit ui-row", styles.recruit)} key={post.id}>
             {!isLightning && (
-              <a
-                className="sl-recruit__cover"
-                href={postPath(post.id)}
-                onClick={open}
-                tabIndex={-1}
-                aria-hidden="true"
-              >
+              <span className="sl-recruit__cover" aria-hidden="true">
                 {image ? (
                   <img src={image} alt="" loading="lazy" />
                 ) : (
@@ -136,25 +119,30 @@ export function RecruitTrack({
                     <SliperMark />
                   </span>
                 )}
-                {statusBadge}
-              </a>
+              </span>
             )}
             <div className="sl-recruit__body">
-              {isLightning ? (
-                <div className="sl-recruit__summary">
-                  {statusBadge}
-                  {category && <span className="sl-recruit__meta">{category}</span>}
-                </div>
-              ) : (
-                <span className="sl-recruit__meta">
-                  {category ? `${category} · ` : ""}이벤트·행사
-                </span>
-              )}
               <h3 className={cn(readPosts.includes(post.id) && "title-is-read")}>
-                <a className="sl-recruit__title" href={postPath(post.id)} onClick={open}>
+                <a
+                  className="sl-recruit__title ui-row-link"
+                  href={postPath(post.id)}
+                  onClick={open}
+                >
                   {post.title}
                 </a>
               </h3>
+              <div className="sl-recruit__summary">
+                <span
+                  className={
+                    !status.open && status.label !== "모집"
+                      ? "sl-recruit__status"
+                      : "sl-recruit__meta"
+                  }
+                >
+                  {status.label}
+                </span>
+                {category && <span className="sl-recruit__meta">{category}</span>}
+              </div>
               <dl className="sl-recruit__facts">
                 <div>
                   <dt>
@@ -173,7 +161,7 @@ export function RecruitTrack({
             </div>
             <button
               type="button"
-              className={cn("sl-recruit__save", saved && "is-saved")}
+              className={cn("sl-recruit__save ui-row-action", saved && "is-saved")}
               aria-label={post.title + " 북마크"}
               aria-pressed={saved}
               disabled={busy || !canWrite}
@@ -197,10 +185,17 @@ export function HotStories({
   onOpen: (post: CommunityPost) => void;
   onAll: (period: HomePeriod) => void;
 }) {
+  const selected = useSearchParams().get("hotPeriod");
+  const period = HOME_PERIODS.find(({ value }) => value === selected)?.value ?? "today";
+  function setPeriod(value: HomePeriod) {
+    const url = new URL(window.location.href);
+    if (value === "today") url.searchParams.delete("hotPeriod");
+    else url.searchParams.set("hotPeriod", value);
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
   const readPosts = useReadPosts(),
-    [period, setPeriod] = useState<HomePeriod>("today"),
     [items, setItems] = useState(posts),
-    [busy, setBusy] = useState(false),
+    [busy, setBusy] = useState(period !== "today"),
     [error, setError] = useState(""),
     first = useRef(true),
     [retry, setRetry] = useState(0);
@@ -210,9 +205,9 @@ export function HotStories({
   useEffect(() => {
     const controller = new AbortController();
     let version = 0;
-    async function load() {
+    async function load(background = false) {
       const current = ++version;
-      setBusy(true);
+      if (!background) setBusy(true);
       setError("");
       try {
         const next = await appRequest<CommunityPost[]>(
@@ -231,10 +226,10 @@ export function HotStories({
         if (!controller.signal.aborted && current === version) setBusy(false);
       }
     }
-    if (first.current) first.current = false;
-    else void load();
+    if (!first.current || period !== "today") void load();
+    first.current = false;
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void load();
+      if (document.visibilityState === "visible") void load(true);
     }, 60000);
     return () => {
       controller.abort();
@@ -246,14 +241,13 @@ export function HotStories({
     <section className="sl-module sl-hot" aria-labelledby="hot-title">
       <header className="sl-module__head">
         <div>
-          <h2 id="hot-title">지금 반응 좋은 이야기</h2>
+          <h2 id="hot-title">인기 이야기</h2>
         </div>
         <button type="button" className="sl-text-link" onClick={() => onAll(period)}>
-          더 보기
-          <ArrowRight size={15} aria-hidden="true" />
+          더 보기 <ArrowRight size={15} aria-hidden="true" />
         </button>
       </header>
-      <div className="sl-segment" role="tablist" aria-label="인기 이야기 기간">
+      <div className="sl-segment ui-segments" role="tablist" aria-label="인기 이야기 기간">
         {HOME_PERIODS.map((p, i) => (
           <button
             key={p.value}
@@ -285,9 +279,7 @@ export function HotStories({
         aria-busy={busy}
       >
         {busy ? (
-          <p className="sl-module__empty" role="status">
-            {label}의 이야기를 불러오고 있어요.
-          </p>
+          <LoadingSkeleton rows={5} label="인기 이야기 불러오는 중" />
         ) : error ? (
           <p className="sl-module__empty" role="alert">
             {error}{" "}
@@ -296,9 +288,7 @@ export function HotStories({
             </button>
           </p>
         ) : !items.length ? (
-          <p className="sl-module__empty">
-            {label} 반응이 모인 이야기가 아직 없어요. 첫 반응을 남겨보세요.
-          </p>
+          <p className="sl-module__empty">{label} 좋아요를 받은 글이 없어요.</p>
         ) : (
           <ol className="sl-hot__list">
             {items.slice(0, 5).map((post, index) => (
@@ -317,8 +307,8 @@ export function HotStories({
                       {post.title}
                     </strong>
                     <span>
-                      {CATEGORIES.find((c) => c.slug === post.category)?.name} · 좋아요{" "}
-                      {post.popularityScore ?? 0} · 댓글 {post.comments}
+                      {CATEGORIES.find((c) => c.slug === post.category)?.name} 좋아요{" "}
+                      {formatNumber(post.popularityScore ?? 0)} 댓글 {formatNumber(post.comments)}
                     </span>
                   </span>
                 </a>
@@ -329,7 +319,7 @@ export function HotStories({
       </div>
       <p className="sl-hot__note">
         {period === "today" ? "오늘 0시" : period === "week" ? "이번 주 월요일" : "이번 달 1일"}
-        부터 받은 좋아요 순 · 1분마다 갱신
+        부터 받은 좋아요 순
       </p>
     </section>
   );

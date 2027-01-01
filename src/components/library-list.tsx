@@ -1,9 +1,10 @@
 "use client";
+import { formatNumber } from "@/lib/ui-format";
 import { loginHref } from "@/domain/login-return";
 import { useAdSenseContentGuard } from "./adsense-provider";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { BookOpen, Clock3, Search, Users, ArrowUpRight, SlidersHorizontal } from "lucide-react";
+import { ArrowUpRight, BookOpen, Clock3, Search, SlidersHorizontal, Users } from "lucide-react";
 import { ParticipationShell } from "./participation-shell";
 import { ArchiveStarterKit } from "./archive-starter-kit";
 import { ArchiveHeading } from "./archive-heading";
@@ -127,22 +128,12 @@ export function LibraryList({
         busy={busy}
         onKindChange={(kind) => void load({ ...query, kind })}
       />
-      <ArchiveStarterKit />
-      <section className="maturity-panel">
-        <h2>처음 모임을 진행하시나요?</h2>
-        <p>인원과 준비 난이도로 자료를 고르고, 실제 운영 사례와 이용 조건을 함께 확인해보세요.</p>
-        <div className="maturity-actions">
-          <Link href="/hosting-guide">첫 호스트 가이드·4주 운영 계획</Link>
-          <Link href="/archive?difficulty=easy&maxStaff=0">추가 스태프 없이 준비하기</Link>
-          <Link href="/archive?players=6&maxDurationMinutes=90">6명·90분 이내 자료</Link>
-          <Link href="/archive?used=true">운영 사례가 있는 자료</Link>
-        </div>
-      </section>
-      <div className="marketplace-actions">
-        <Link href="/search#topics" className="participation-secondary">
-          취향별 이야기·모임·자료 둘러보기
-        </Link>
-      </div>
+      <nav className="maturity-actions" aria-label="빠른 검색">
+        <Link href="/archive?difficulty=easy&maxStaff=0">추가 스태프 없이 준비</Link>
+        <Link href="/archive?players=6&maxDurationMinutes=90">6명용 90분 이내</Link>
+        <Link href="/archive?used=true">운영 사례 있음</Link>
+        <Link href="/search#topics">취향별로 둘러보기</Link>
+      </nav>
       {data.canWrite && (
         <nav className="marketplace-actions" aria-label="아카이브 거래 관리">
           <Link href="/archive/purchases" className="participation-secondary">
@@ -161,7 +152,7 @@ export function LibraryList({
               name="search"
               type="search"
               maxLength={100}
-              placeholder="게임 이름이나 진행 방식을 찾아보세요"
+              placeholder="게임 이름 또는 진행 방식"
               value={query.search}
               onChange={(e) => setQuery((previous) => ({ ...previous, search: e.target.value }))}
               disabled={busy}
@@ -230,7 +221,7 @@ export function LibraryList({
               }
               disabled={busy}
             >
-              <option value="">무료·유료 전체</option>
+              <option value="">전체 가격</option>
               <option value="free">무료 자료</option>
               <option value="paid">유료 자료</option>
             </select>
@@ -299,7 +290,7 @@ export function LibraryList({
                 <option value="">모든 환경</option>
                 <option value="indoor">실내</option>
                 <option value="outdoor">실외</option>
-                <option value="mixed">실내·외 혼합</option>
+                <option value="mixed">실내외 혼합</option>
               </select>
             </label>
             <label className={styles.field}>
@@ -333,7 +324,7 @@ export function LibraryList({
               onClick={() => setQuery((previous) => ({ ...previous, mine: !previous.mine }))}
               disabled={busy}
             >
-              <span aria-hidden="true" /> 내 자료·초안
+              <span aria-hidden="true" /> 내 자료와 초안
             </button>
           )}
           <div className={styles.filterButtons}>
@@ -363,38 +354,28 @@ export function LibraryList({
           ))}
         </div>
       )}
-      {appliedQuery.mine && (
-        <p className="library-save-message">
-          내 발행 자료와 작성 중인 비공개 초안을 함께 보여드려요.
-        </p>
-      )}
       <div className="marketplace-grid" aria-busy={busy}>
         {data.items.map((entry) => (
-          <Link key={entry.id} className="marketplace-card" href={`/archive/${entry.id}`}>
+          <Link key={entry.id} className="marketplace-card ui-row" href={`/archive/${entry.id}`}>
             <div className="marketplace-card-top">
               <div className="archive-card-labels">
-                <span className="archive-kind-badge">
-                  {entry.kind === "template" ? "이벤트 템플릿" : "룰북"}
-                </span>
+                <span>{entry.kind === "template" ? "이벤트 템플릿" : "룰북"}</span>
                 <span>{CATEGORIES.find((c) => c.slug === entry.category)?.name}</span>
               </div>
               {entry.status === "draft" ? (
-                <span className="archive-kind-badge">초안</span>
+                <span className="archive-kind-badge">비공개 초안</span>
               ) : (
-                <ArrowUpRight size={17} />
+                <ArrowUpRight size={17} aria-hidden="true" />
               )}
             </div>
             <h2>{entry.title}</h2>
-            {entry.status === "draft" && (
-              <small className="library-draft-note">나만 볼 수 있는 미발행 자료</small>
-            )}
             <p>{entry.summary}</p>
             <div className="marketplace-meta">
               <span>
-                <Users size={14} /> {entry.minPlayers}–{entry.maxPlayers}명
+                <Users aria-hidden="true" size={14} /> {entry.minPlayers}–{entry.maxPlayers}명
               </span>
               <span>
-                <Clock3 size={14} /> {entry.durationMinutes}분
+                <Clock3 aria-hidden="true" size={14} /> {entry.durationMinutes}분
               </span>
             </div>
             <LibraryDiscoveryConditions metadata={entry.discoveryMetadata ?? null} />
@@ -406,7 +387,7 @@ export function LibraryList({
             <div className="marketplace-card-bottom">
               <span>{entry.author}</span>
               <strong className="marketplace-price">
-                {entry.priceKRW ? `${entry.priceKRW.toLocaleString()}원` : "무료"}
+                {entry.priceKRW ? `${formatNumber(entry.priceKRW)}원` : "무료"}
               </strong>
             </div>
             {data.canWrite && (
@@ -416,16 +397,16 @@ export function LibraryList({
             )}
             <small>
               {entry.recordedEvents
-                ? `실제 운영 사례 ${entry.recordedEvents}회 · 참가 연인원 ${entry.recordedPlayers}명`
-                : "커뮤니티 공유 자료 · 실제 운영 사례 없음"}
+                ? `실제 운영 사례 ${formatNumber(entry.recordedEvents)}회 참가 연인원 ${formatNumber(entry.recordedPlayers)}명`
+                : "운영 사례 없음"}
             </small>
           </Link>
         ))}
       </div>
-      {!data.items.length && (
+      {!busy && !error && !data.items.length && (
         <section className="participation-card participation-empty">
-          <BookOpen size={32} />
-          <h2>조건을 조금 넓혀서 찾아보세요</h2>
+          <BookOpen aria-hidden="true" size={32} />
+
           <p>
             {appliedQuery.mine
               ? "조건에 맞는 내 자료와 초안이 없어요."
@@ -451,9 +432,10 @@ export function LibraryList({
         </button>
       )}
       <p className="marketplace-disclaimer">
-        실제 운영 사례는 완료가 확인된 행사에서 이 자료를 사용한 기록이에요. 참가 연인원은 행사별
-        참가 인원을 합산하며, 전문 심사나 게임 품질 인증을 의미하지 않아요.
+        운영 사례는 완료된 행사만 집계해요. 참가 연인원은 행사별 인원의 합계예요. 이 기록은 품질
+        인증이 아니에요.
       </p>
+      <ArchiveStarterKit />
     </ParticipationShell>
   );
 }

@@ -1,20 +1,20 @@
 import { DISCUSSION_TYPES, DISCUSSION_LABELS } from "@/domain/discussions";
 import Link from "next/link";
+import { formatDate, formatNumber as count } from "@/lib/ui-format";
 import {
   ArrowRight,
-  BookOpen,
-  BookOpenCheck,
   ChevronLeft,
   ChevronRight,
-  Flame,
+  BookOpen,
+  BookOpenCheck,
   Layers3,
   MessageCircle,
   Search,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { ParticipationShell } from "./participation-shell";
 import { TopicCatalogue } from "./topic-catalogue";
+import { SearchPopularCard } from "./search-popular-card";
 import { DynamicUnifiedSearchInput } from "./dynamic-search-box";
 import styles from "./workspace-navigation.module.css";
 import { CATEGORIES } from "@/domain/categories";
@@ -36,13 +36,6 @@ const ICONS = {
   template: Layers3,
   record: BookOpenCheck,
 };
-const date = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul",
-  year: "numeric",
-  month: "numeric",
-  day: "numeric",
-});
-const count = (value: number) => new Intl.NumberFormat("ko-KR").format(value);
 export function UnifiedSearch({
   data,
   suggestions = FALLBACK_SEARCH_SUGGESTIONS,
@@ -61,9 +54,7 @@ export function UnifiedSearch({
   return (
     <ParticipationShell>
       <section className="unified-search-hero">
-        <span>SLIPER SEARCH</span>
-        <h1>취향에 맞는 즐거움을 찾아보세요</h1>
-        <p>함께 놀 모임부터 새로운 게임 아이디어까지, 한곳에서 검색해요.</p>
+        <h1>통합 검색</h1>
         <Link className={styles.searchTopicLink} href="/search#topics">
           주제별로 둘러보기 <ArrowRight size={14} aria-hidden="true" />
         </Link>
@@ -100,13 +91,16 @@ export function UnifiedSearch({
           검색 조건을 확인하고 다시 검색해주세요. 검색어는 100자까지 입력할 수 있어요.
         </p>
       )}
-      <nav className="unified-search-tabs" aria-label="검색 결과 유형">
+      <nav
+        className="unified-search-tabs ui-segments"
+        data-segment-layout="grid"
+        aria-label="검색 결과 유형"
+      >
         {SEARCH_TYPES.map((type) => (
           <Link
             key={type}
             href={searchHref(query, { type, page: 1 })}
             aria-current={query.type === type ? "page" : undefined}
-            className={query.type === type ? "is-active" : undefined}
           >
             {SEARCH_LABELS[type]}
             {query.q && <span>{count(data.counts[type])}</span>}
@@ -115,50 +109,7 @@ export function UnifiedSearch({
       </nav>
       {!query.q ? (
         <>
-          <div className="unified-search-trends">
-            <section className="unified-search-trends__card" aria-label="실시간 인기 검색어">
-              <div className="unified-search-trends__head">
-                <h2>
-                  <Flame size={16} aria-hidden="true" />
-                  실시간 인기 검색어
-                </h2>
-                <span>커뮤니티 활동 기반</span>
-              </div>
-              <ol className="unified-search-popular-grid">
-                {suggestions.popular.slice(0, 8).map((item, index) => (
-                  <li key={item.keyword}>
-                    <Link href={searchHref({ q: item.keyword, type: "all", page: 1 })}>
-                      <span className={index < 3 ? "sl-search-rank is-top" : "sl-search-rank"}>
-                        {index + 1}
-                      </span>
-                      <strong>{item.keyword}</strong>
-                      {item.badge && <em className="sl-search-badge">{item.badge}</em>}
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </section>
-            <section className="unified-search-trends__card" aria-label="추천 키워드">
-              <div className="unified-search-trends__head">
-                <h2>
-                  <Sparkles size={16} aria-hidden="true" />
-                  지금 많이 찾는 추천 키워드
-                </h2>
-                <span>원클릭 검색</span>
-              </div>
-              <div className="unified-search-suggestions">
-                {suggestions.recommended.map((item) => (
-                  <Link
-                    key={item.keyword}
-                    href={searchHref({ q: item.keyword, type: "all", page: 1 })}
-                  >
-                    #{item.keyword}
-                    <ArrowRight size={13} />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          </div>
+          <SearchPopularCard popular={suggestions.popular} />
           <TopicCatalogue />
         </>
       ) : (
@@ -180,6 +131,7 @@ export function UnifiedSearch({
                         <Icon size={21} aria-hidden="true" />
                       </div>
                       <div className="unified-search-result-body">
+                        <h2>{item.title}</h2>
                         <div className="unified-search-result-labels">
                           <span>{SEARCH_LABELS[item.type]}</span>
                           {item.discussionType && (
@@ -191,13 +143,10 @@ export function UnifiedSearch({
                               item.category}
                           </span>
                         </div>
-                        <h2>{item.title}</h2>
                         <p>{item.excerpt}</p>
                         <div className="unified-search-result-meta">
                           <span>{item.author}</span>
-                          <time dateTime={item.createdAt}>
-                            {date.format(new Date(item.createdAt))}
-                          </time>
+                          <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
                           {item.tags.slice(0, 3).map((tag) => (
                             <span className="unified-search-tag" key={tag}>
                               #{tag}
@@ -218,7 +167,7 @@ export function UnifiedSearch({
           ) : (
             <section className="unified-search-empty">
               <Search size={30} aria-hidden="true" />
-              <h2>아직 찾는 이야기가 없어요</h2>
+              <h2>검색 결과가 없어요</h2>
               <p>짧은 검색어로 바꾸거나 다른 카테고리에서도 찾아보세요.</p>
               {(query.type !== "all" || query.category) && (
                 <Link
@@ -237,7 +186,7 @@ export function UnifiedSearch({
                   href={searchHref(query, { page: data.page - 1 })}
                   aria-label="이전 검색 결과 페이지"
                 >
-                  <ChevronLeft size={16} />
+                  <ChevronLeft size={16} aria-hidden="true" />
                 </Link>
               )}
               {pageNumbers.map((page) => (
@@ -254,16 +203,13 @@ export function UnifiedSearch({
                   href={searchHref(query, { page: data.page + 1 })}
                   aria-label="다음 검색 결과 페이지"
                 >
-                  <ChevronRight size={16} />
+                  <ChevronRight size={16} aria-hidden="true" />
                 </Link>
               )}
             </nav>
           )}
           {data.limited && (
-            <p className="unified-search-limit">
-              가장 최근 결과 1,000개까지 보여드려요. 검색어나 카테고리를 좁히면 더 쉽게 찾을 수
-              있어요.
-            </p>
+            <p className="unified-search-limit">최근 검색 결과 1,000개까지만 표시합니다.</p>
           )}
         </>
       )}

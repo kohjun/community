@@ -1,5 +1,6 @@
 "use client";
 import { loginHref } from "@/domain/login-return";
+import { formatDateTime, formatNumber } from "@/lib/ui-format";
 import { DISCUSSION_LABELS, safePostTitle, safeSpoilerSummary } from "@/domain/discussions";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Bookmark, Heart, Send, UserRound, X } from "lucide-react";
@@ -20,7 +21,6 @@ import { RecruitmentActions, RecruitmentApplyButton, RecruitmentCta } from "./re
 import { MeetupDetailLayout } from "./meetup-detail-layout";
 import { EVENT_RECRUITMENTS_HREF } from "@/domain/meetup-types";
 import { januaryRecruitmentSample } from "@/demo/january-recruitments";
-import { exampleImage } from "@/demo/showcase";
 import { CATEGORIES } from "@/domain/categories";
 import { createCommentSchema } from "@/domain/validation";
 import { evaluateContentPolicy } from "@/domain/content-policy";
@@ -89,7 +89,6 @@ export function PostDetailContent({
   const [editingComment, setEditingComment] = useState<string | null>(null);
   const [editCommentBody, setEditCommentBody] = useState("");
   const [deleting, setDeleting] = useState<{ type: "post" | "comment"; id: string } | null>(null);
-  const [toast, setToast] = useState("");
   const commentInput = useRef<HTMLTextAreaElement>(null);
   const activeComments = threadOrder(store.comments.filter((item) => item.postId === active.id));
   const commentsById = new Map(activeComments.map((item) => [item.id, item]));
@@ -108,15 +107,9 @@ export function PostDetailContent({
     }, 1000);
     return () => clearInterval(timer);
   }, [active.id]);
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(""), 2600);
-    return () => clearTimeout(timer);
-  }, [toast]);
   async function savePost(id: string) {
     const wasSaved = store.bookmarked.includes(id);
     if (await store.toggleBookmark(id)) {
-      setToast(wasSaved ? "북마크를 해제했어요." : "북마크에 담았어요.");
       if (!wasSaved) notifyPushOnboardingMoment("bookmark");
     }
   }
@@ -155,16 +148,11 @@ export function PostDetailContent({
     setCommentBody("");
     setReplyTo(null);
     setCommentError("");
-    setToast("댓글을 남겼어요.");
   }
   const sample = januaryRecruitmentSample(active);
   const eventDetail = active.kind === "모집" && active.meetupType !== "lightning";
   const eventCover = eventDetail && !concealed ? active.images.find(isPostMediaImage) : undefined;
-  const cover = eventCover
-    ? { src: eventCover.src, alt: "행사 대표 이미지" }
-    : eventDetail && !concealed && sample?.type === "event"
-      ? { src: exampleImage(sample.exampleId) }
-      : undefined;
+  const cover = eventCover ? { src: eventCover.src, alt: "행사 대표 이미지" } : undefined;
   const title = concealed ? safePostTitle(active) : active.title;
   const applyButton =
     active.kind === "모집" && !sample ? (
@@ -187,7 +175,8 @@ export function PostDetailContent({
         />
       </strong>
       <Description className="detail-author-stats">
-        {active.time} · 조회 {active.views}
+        <time dateTime={active.createdAt}>{formatDateTime(active.createdAt) || active.time}</time>{" "}
+        <span>조회 {formatNumber(active.views)}</span>
       </Description>
     </div>
   );
@@ -195,6 +184,10 @@ export function PostDetailContent({
     <>
       {!eventDetail && (
         <>
+          <div className="detail-title-row">
+            <Title className="detail-title">{title}</Title>
+            {applyButton && <div className="post-title-apply">{applyButton}</div>}
+          </div>
           <div className="detail-overline">
             <span>{label(active.category)}</span>
             <span className="kind-badge">
@@ -202,15 +195,11 @@ export function PostDetailContent({
             </span>
             {active.verifiedParticipation && (
               <span className="verified-review-badge">
-                {active.verifiedParticipation.qrVerified ? "QR 참가 인증" : "참가 확정 후기"} ·{" "}
+                {active.verifiedParticipation.qrVerified ? "QR 참가 인증" : "참가 확정 후기"}{" "}
                 {active.verifiedParticipation.rating}점
               </span>
             )}
             {active.sample && <span className="preview-pill">예시 콘텐츠</span>}
-          </div>
-          <div className="detail-title-row">
-            <Title className="detail-title">{title}</Title>
-            {applyButton && <div className="post-title-apply">{applyButton}</div>}
           </div>
           {authorLine}
         </>
@@ -349,7 +338,7 @@ export function PostDetailContent({
             onClick={() => store.toggleLike(active.id)}
           >
             <Heart size={17} fill={active.isLiked ? "currentColor" : "none"} />
-            좋아요 {active.likes}
+            좋아요 {formatNumber(active.likes)}
           </Button>
           <Button
             variant="outline"
@@ -366,12 +355,12 @@ export function PostDetailContent({
         <div className="comments-section">
           {store.acceptedAnswer && (
             <section className="accepted-answer">
-              <strong>글쓴이가 채택한 답변 · {store.acceptedAnswer.author}</strong>
+              <strong>채택한 답변 작성자 {store.acceptedAnswer.author}</strong>
               <Markdown>{store.acceptedAnswer.body}</Markdown>
             </section>
           )}
           <h3>
-            함께 나누는 이야기 <span>{active.comments}</span>
+            댓글 <span>{formatNumber(active.comments)}</span>
           </h3>
           {activeComments.map((item) => (
             <div
@@ -388,7 +377,9 @@ export function PostDetailContent({
               <div className="comment-copy">
                 <div className="comment-byline">
                   <strong>{item.author}</strong>
-                  <span>{item.time}</span>
+                  <time dateTime={item.createdAt}>
+                    {formatDateTime(item.createdAt) || item.time}
+                  </time>
                 </div>
                 {item.parentId && (
                   <span className="reply-context">
@@ -402,7 +393,6 @@ export function PostDetailContent({
                       event.preventDefault();
                       if (await store.editComment(item.id, editCommentBody)) {
                         setEditingComment(null);
-                        setToast("댓글을 수정했어요.");
                       }
                     }}
                   >
@@ -563,12 +553,12 @@ export function PostDetailContent({
           </form>
           <p className="local-only-note">
             {store.canWrite ? (
-              "익명으로 남겨도 작성자 본인만 수정·삭제할 수 있어요."
+              "익명으로 남겨도 작성자 본인만 수정하거나 삭제할 수 있어요."
             ) : (
               <Link href={loginHref("/posts/" + active.id)}>로그인하고 이야기를 나눠보세요.</Link>
             )}{" "}
             <Link href="/policies/community" target="_blank" rel="noopener noreferrer">
-              이용규칙: 욕설·차별·음란 콘텐츠 금지
+              이용규칙: 욕설, 차별, 음란 콘텐츠 금지
             </Link>
           </p>
         </div>
@@ -584,7 +574,6 @@ export function PostDetailContent({
           onPublish={async (input) => {
             if (!(await store.editPost(editingPost.id, input, editingPost.updatedAt))) return false;
             setWriting(false);
-            setToast("글을 수정했어요.");
             return true;
           }}
         />
@@ -625,7 +614,6 @@ export function PostDetailContent({
                   if (deleting.type === "post") onUnavailable();
                   setDeleting(null);
                   setReplyTo(null);
-                  setToast("삭제했어요.");
                 }
               }}
             >
@@ -634,19 +622,13 @@ export function PostDetailContent({
           </div>
         </DialogContent>
       </Dialog>
-
-      {toast && (
-        <p className="post-detail-status" role="status">
-          {toast}
-        </p>
-      )}
     </>
   );
 
   const content = eventDetail ? (
     <MeetupDetailLayout
       className="event-post-detail"
-      label={`${sample ? "1월 모집 샘플" : active.eventCancelledAt ? "모집 취소" : "이벤트·행사"} · ${label(active.category)}`}
+      label={`${sample ? "1월 모집 샘플" : active.eventCancelledAt ? "모집 취소" : "이벤트"} ${label(active.category)}`}
       title={
         presentation === "dialog" ? (
           <DialogTitle asChild>
@@ -659,7 +641,7 @@ export function PostDetailContent({
       back={
         presentation === "page" && (
           <Link className="participation-flow-back" href={EVENT_RECRUITMENTS_HREF}>
-            ← 이벤트·행사 둘러보기
+            이벤트 둘러보기
           </Link>
         )
       }

@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/ui-format";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import {
@@ -165,10 +166,9 @@ export function EventPlanEditor({
       </div>
       <details className="playbook-editor-group" open>
         <summary>
-          <span>01</span>
           <div>
             <strong>이벤트 개요</strong>
-            <small>기준 행사·장소·참가비</small>
+            <small>기준 행사, 장소, 참가비</small>
           </div>
         </summary>
         <div className="playbook-editor-group-body">
@@ -177,7 +177,7 @@ export function EventPlanEditor({
           </p>
           <div className="marketplace-form-grid">
             <Field
-              label="기획·진행자 표기"
+              label="기획, 진행자 표기"
               value={plan.reference.organizer}
               onChange={(v) => reference("organizer", v)}
               maxLength={80}
@@ -222,7 +222,7 @@ export function EventPlanEditor({
               min={1}
             />
             <NumberField
-              label="행사 참가비 (원 · 자료 가격과 별도)"
+              label="행사 참가비 (원, 자료 가격과 별도)"
               value={plan.reference.participantFeeKRW}
               onChange={(v) => reference("participantFeeKRW", v)}
               max={10000000}
@@ -232,9 +232,8 @@ export function EventPlanEditor({
       </details>
       <details className="playbook-editor-group">
         <summary>
-          <span>02</span>
           <div>
-            <strong>기획·컨셉·콘텐츠 구조</strong>
+            <strong>기획, 컨셉, 콘텐츠 구조</strong>
             <small>왜 만들었고, 어떻게 진행하나요?</small>
           </div>
         </summary>
@@ -285,7 +284,7 @@ export function EventPlanEditor({
             maxLength={1200}
           />
           <Field
-            label="이동·참여 방식"
+            label="이동, 참여 방식"
             multiline
             value={plan.movementRules}
             onChange={(v) => patch("movementRules", v)}
@@ -295,10 +294,9 @@ export function EventPlanEditor({
       </details>
       <details className="playbook-editor-group" open>
         <summary>
-          <span>03</span>
           <div>
             <strong>미션별 상세 설명</strong>
-            <small>{plan.missions.length} / 40개 · 미션마다 규칙과 점수를 나눠요</small>
+            <small>{plan.missions.length} / 40개, 미션마다 규칙과 점수를 나눠요</small>
           </div>
         </summary>
         <div className="playbook-editor-group-body">
@@ -342,11 +340,11 @@ export function EventPlanEditor({
                     maxLength={80}
                   />
                   <Field
-                    label="구역·진행 장소"
+                    label="구역, 진행 장소"
                     value={m.zone}
                     onChange={(v) => mission(i, { zone: v })}
                     maxLength={60}
-                    placeholder="예: 1구역 · 식품관"
+                    placeholder="예: 1구역, 식품관"
                   />
                   <label className="marketplace-field">
                     유형
@@ -362,7 +360,7 @@ export function EventPlanEditor({
                     </select>
                   </label>
                   <NumberField
-                    label="제한 시간 (분 · 없으면 비워두기)"
+                    label="제한 시간 (분, 없으면 비워두기)"
                     value={m.durationMinutes}
                     onChange={(v) => mission(i, { durationMinutes: v })}
                     min={1}
@@ -381,17 +379,17 @@ export function EventPlanEditor({
                   value={m.rules}
                   onChange={(v) => mission(i, { rules: v })}
                   maxLength={3000}
-                  placeholder="성공·실패·재도전 조건을 구체적으로 적어주세요."
+                  placeholder="성공, 실패, 재도전 조건을 구체적으로 적어주세요."
                 />
                 <Field
-                  label="진행 포인트·스태프 메모"
+                  label="진행 포인트, 스태프 메모"
                   multiline
                   value={m.facilitatorNotes}
                   onChange={(v) => mission(i, { facilitatorNotes: v })}
                   maxLength={1500}
                 />
                 <Field
-                  label="점수·성공 조건"
+                  label="점수, 성공 조건"
                   multiline
                   value={m.scoring}
                   onChange={(v) => mission(i, { scoring: v })}
@@ -428,10 +426,9 @@ export function EventPlanEditor({
       </details>
       <details className="playbook-editor-group">
         <summary>
-          <span>04</span>
           <div>
-            <strong>타임라인·큐시트</strong>
-            <small>{plan.timeline.length} / 60개 · 준비부터 해산까지</small>
+            <strong>타임라인, 큐시트</strong>
+            <small>{plan.timeline.length} / 60개, 준비부터 해산까지</small>
           </div>
         </summary>
         <div className="playbook-editor-group-body">
@@ -451,7 +448,7 @@ export function EventPlanEditor({
               />
               <div className="marketplace-form-grid">
                 <Field
-                  label="시간·진행 시점"
+                  label="시간, 진행 시점"
                   value={cue.time}
                   onChange={(v) =>
                     patch(
@@ -507,7 +504,7 @@ export function EventPlanEditor({
                 maxLength={1200}
               />
               <Field
-                label="비고·담당 메모"
+                label="비고, 담당 메모"
                 value={cue.notes}
                 onChange={(v) =>
                   patch(
@@ -537,12 +534,10 @@ export function EventPlanEditor({
       </details>
       <details className="playbook-editor-group">
         <summary>
-          <span>05</span>
           <div>
             <strong>운영 예산</strong>
             <small>
-              {plan.budget.length}개 항목 · 합계 {budgetTotal(plan.budget).toLocaleString("ko-KR")}
-              원
+              {plan.budget.length}개 항목, 합계 {formatNumber(budgetTotal(plan.budget))}원
             </small>
           </div>
         </summary>
@@ -614,7 +609,7 @@ export function EventPlanEditor({
             예산 항목 추가
           </button>
           <Field
-            label="예산 기준·참고 사항"
+            label="예산 기준, 참고 사항"
             multiline
             value={plan.budgetNotes}
             onChange={(v) => patch("budgetNotes", v)}

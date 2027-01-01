@@ -1,4 +1,5 @@
 "use client";
+import { ArrowRight } from "lucide-react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,7 +12,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ArrowRight, Bell, Share2, Smartphone, X } from "lucide-react";
+import { Bell, Share2, Smartphone, X } from "lucide-react";
 import { RequestError } from "@/lib/api-client";
 import {
   getPushEnvironment,
@@ -415,22 +416,20 @@ export function PushOnboardingEntry() {
         {ios ? <Smartphone size={19} /> : <Bell size={19} />}
       </span>
       <div>
-        <h3 id="push-login-entry-title">
-          {ios ? "홈 화면에서 모임 소식을 받아보세요" : "함께할 모임의 소식, 바로 받아보세요"}
-        </h3>
+        <h3 id="push-login-entry-title">{ios ? "홈 화면 알림" : "공지와 댓글 알림"}</h3>
         <p>
           {ios
-            ? "홈 화면에 Sliper를 추가하고, 로그인 후 공지 알림을 켜보세요."
-            : "로그인 후 새 공지와 댓글 알림을 선택할 수 있어요."}
+            ? "홈 화면에 추가한 뒤 로그인하면 알림을 켤 수 있습니다."
+            : "로그인 후 받을 알림을 선택할 수 있습니다."}
         </p>
         <button type="button" onClick={state.openGuide}>
-          {ios ? <Share2 size={13} /> : <Bell size={13} />}{" "}
+          {ios ? <Share2 size={13} aria-hidden="true" /> : <Bell size={13} aria-hidden="true" />}{" "}
           {state.permission === "denied"
             ? "알림 설정 방법 보기"
             : ios
               ? "홈 화면에 앱으로 추가"
-              : "알림 받는 방법 보기"}{" "}
-          <ArrowRight size={13} />
+              : "알림 설정 방법 보기"}{" "}
+          <ArrowRight size={13} aria-hidden="true" />
         </button>
       </div>
     </aside>

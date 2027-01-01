@@ -2,11 +2,22 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Eye, EyeOff, ArrowUpRight, Sparkles } from "lucide-react";
+import { Eye, EyeOff, ArrowUpRight, MessageCircle, Sparkles } from "lucide-react";
 import { appRequest } from "@/lib/api-client";
 import { notifyPushSettingsChanged } from "@/lib/push-onboarding-events";
 import { ParticipationShell } from "./participation-shell";
 import { PushOnboardingEntry } from "./push-onboarding";
+
+function SocialLoginLabel({ provider }: { provider: string }) {
+  return (
+    <>
+      <span aria-hidden="true">
+        {provider === "kakao" ? <MessageCircle size={15} fill="currentColor" /> : "G"}
+      </span>
+      {provider === "kakao" ? "카카오로 시작하기" : "Google로 시작하기"}
+    </>
+  );
+}
 
 export function LoginPage({
   localTestLoginAvailable = false,
@@ -38,7 +49,7 @@ export function LoginPage({
 
   const prepared = () => {
     setFailed(false);
-    setNotice("로그인 연결을 준비하고 있어요. 이용 관련 도움이 필요하면 문의하기를 이용해주세요.");
+    setNotice("현재 간편 로그인을 사용할 수 없습니다.");
   };
 
   async function login(event: FormEvent<HTMLFormElement>) {
@@ -69,7 +80,6 @@ export function LoginPage({
       );
       if (!mounted.current || controller.signal.aborted) return;
       form.reset();
-      setNotice("로그인했어요. 잠시만 기다려주세요.");
       notifyPushSettingsChanged();
       router.push(
         socialLoginAvailable
@@ -94,22 +104,25 @@ export function LoginPage({
       <div className="login-page">
         <div className="login-layout">
           <section className="login-card" aria-labelledby="login-title">
-            <Link href="/" className="login-brand">
-              <img src="/images/sliper-logo.png" alt="" />
+            <Link href="/" className="login-brand" aria-label="슬리퍼 홈">
+              <img src="/images/sliper-logo.png" width={42} height={42} alt="" />
               <span>
                 sliper<b>.</b>
               </span>
             </Link>
-            <h2 id="login-title">반가워요, 슬리퍼에 오신 걸 환영해요</h2>
+            <h1 id="login-title" className="sr-only">
+              로그인
+            </h1>
+            <h2>반가워요, 슬리퍼에 오신 걸 환영해요</h2>
             <p className="login-subtitle">취향 맞는 사람들과 새로운 주말을 시작해요.</p>
-            <div className="auth-status">
-              <Sparkles size={14} />
-              {localTestLoginAvailable
-                ? "로컬 테스트 계정 로그인"
-                : socialLoginAvailable
-                  ? "이메일·카카오·구글로 시작할 수 있어요"
-                  : "로그인 연결 준비 중"}
-            </div>
+            {(socialLoginAvailable || localTestLoginAvailable) && (
+              <div className="auth-status">
+                <Sparkles size={14} aria-hidden="true" />
+                {localTestLoginAvailable
+                  ? "로컬 테스트 계정 로그인"
+                  : "이메일·카카오·구글로 시작할 수 있어요"}
+              </div>
+            )}
             {(socialLoginAvailable || localTestLoginAvailable) && (
               <form method="post" onSubmit={login} aria-busy={busy}>
                 <label className="sr-only" htmlFor="login-email">
@@ -143,7 +156,11 @@ export function LoginPage({
                     disabled={busy}
                     onClick={() => setShow((value) => !value)}
                   >
-                    {show ? <EyeOff size={18} /> : <Eye size={18} />}
+                    {show ? (
+                      <EyeOff size={18} aria-hidden="true" />
+                    ) : (
+                      <Eye size={18} aria-hidden="true" />
+                    )}
                   </button>
                 </div>
                 <button type="submit" className="login-submit" disabled={busy}>
@@ -151,15 +168,16 @@ export function LoginPage({
                 </button>
               </form>
             )}
-            <div className="login-help">
-              <Link href="/help">로그인 도움말</Link>
-              <span>·</span>
-              <Link href={`/signup?returnTo=${encodeURIComponent(returnTo)}`}>
-                {socialLoginAvailable ? "회원가입" : "기본 정보 입력"}
-              </Link>
-            </div>
+            {socialLoginAvailable && (
+              <div className="login-help">
+                <Link href={"/signup?returnTo=" + encodeURIComponent(returnTo)}>회원가입</Link>
+              </div>
+            )}
             <div className="login-divider">
               <span />
+              {!socialLoginAvailable && !localTestLoginAvailable && (
+                <Sparkles size={14} aria-hidden="true" />
+              )}
               간편하게 시작하기
               <span />
             </div>
@@ -169,8 +187,7 @@ export function LoginPage({
                   <input type="hidden" name="provider" value={provider} />
                   <input type="hidden" name="returnTo" value={returnTo} />
                   <button type="submit" className={"social-login " + provider} disabled={busy}>
-                    <span aria-hidden="true">{provider === "kakao" ? "●" : "G"}</span>
-                    {provider === "kakao" ? "카카오로 시작하기" : "Google로 시작하기"}
+                    <SocialLoginLabel provider={provider} />
                   </button>
                 </form>
               ) : (
@@ -180,8 +197,7 @@ export function LoginPage({
                   disabled={busy}
                   onClick={prepared}
                 >
-                  <span aria-hidden="true">{provider === "kakao" ? "●" : "G"}</span>
-                  {provider === "kakao" ? "카카오로 시작하기" : "Google로 시작하기"}
+                  <SocialLoginLabel provider={provider} />
                 </button>
               ),
             )}
@@ -192,13 +208,13 @@ export function LoginPage({
             )}
             <Link className="login-explore" href="/">
               먼저 둘러볼게요
-              <ArrowUpRight size={15} />
+              <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
             <PushOnboardingEntry />
             <p className="login-privacy">
               {localTestLoginAvailable
                 ? "테스트 계정 정보는 이 기기의 개발 환경에서만 사용돼요. 비밀번호는 해시로 보관해요."
-                : "로그인 후 이용규칙과 개인정보 안내를 확인하고 기본정보를 입력할 수 있어요."}
+                : "로그인 후 이용규칙과 개인정보 안내를 확인할 수 있어요."}
             </p>
           </section>
         </div>

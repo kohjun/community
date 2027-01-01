@@ -177,17 +177,16 @@ export function ClocktowerGameStage({
     <div className={styles.wrap} ref={stageRef}>
       {game.stage === "result" && (
         <section className={styles.resultSpotlight} aria-live="polite">
-          <span className={styles.eyebrow}>
-            <Trophy size={13} /> {courseMeta.label} · {ruleMeta.label} 결과 확정
-          </span>
-          <h3>{outcome.headline}</h3>
+          <h2>
+            <Trophy size={13} aria-hidden="true" /> {outcome.headline}
+          </h2>
           <p>{outcome.subline}</p>
           {game.pickedEntries.length > 0 && game.settings.winRule !== "ranking" && (
             <div className={styles.pickedChips}>
               {game.pickedEntries.map((row) => (
                 <span key={row.entryId} className={styles.pickedHeroChip}>
                   <span className={styles.dot} style={{ background: row.color }} />
-                  {row.rank}위 · {row.label}
+                  {row.rank}위 {row.label}
                 </span>
               ))}
             </div>
@@ -255,7 +254,7 @@ export function ClocktowerGameStage({
             </div>
 
             {hud?.slowMoActive && game.stage === "running" && (
-              <div className={styles.slowMoBanner}>결승 구간 · 슬로 모션</div>
+              <div className={styles.slowMoBanner}>결승 구간 느리게 보기</div>
             )}
 
             {hud?.latestEvent && game.stage === "running" && (
@@ -350,9 +349,13 @@ export function ClocktowerGameStage({
           )}
 
           <p className={styles.statusNote}>
-            <Sparkles size={13} style={{ display: "inline", verticalAlign: "-2px" }} /> 같은 시드(
-            <code>#{game.seed % 10000}</code>)로 방에 있는 모든 휴대폰이 똑같은 물리 역전 장면을
-            동시에 봐요.
+            <Sparkles
+              size={13}
+              aria-hidden="true"
+              style={{ display: "inline", verticalAlign: "-2px" }}
+            />{" "}
+            모든 참가자가 같은 추첨 값을 사용해요. 끝 네 자리{" "}
+            {String(game.seed % 10000).padStart(4, "0")}
           </p>
         </aside>
       </div>

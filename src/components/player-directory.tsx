@@ -2,7 +2,7 @@
 import { loginHref } from "@/domain/login-return";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Users, MapPin, ArrowUpRight, Thermometer } from "lucide-react";
+import { ArrowUpRight, MapPin, Thermometer, Users } from "lucide-react";
 import { PLAYER_ROLES, PLAYER_ROLE_LABELS, type PlayerDirectoryView } from "@/domain/player";
 import { appRequest } from "@/lib/api-client";
 import { ParticipationShell } from "./participation-shell";
@@ -80,7 +80,7 @@ export function PlayerDirectory({
       );
     } catch (e) {
       if (request === version.current && !controller.signal.aborted)
-        setError(e instanceof Error ? e.message : "불러오지 못했어요.");
+        setError(e instanceof Error ? e.message : "플레이어 목록을 불러오지 못했어요.");
     } finally {
       if (request === version.current && !controller.signal.aborted) setBusy(false);
     }
@@ -88,16 +88,13 @@ export function PlayerDirectory({
   const content = (
     <>
       <section className={embedded ? "people-section-heading" : "player-hero"}>
-        <div>
-          {!embedded && <span className="player-eyebrow">취향과 매너로 만나요</span>}
-          {embedded ? <h2>나와 잘 맞는 플레이어</h2> : <h1>나와 잘 맞는 플레이어</h1>}
-          <p>역할 성향을 찾고, 함께 즐긴 참가 전적을 확인해보세요.</p>
-        </div>
+        <div>{!embedded && <h1>플레이어 찾기</h1>}</div>
         <Link
-          className="participation-primary"
+          className="participation-secondary"
           href={data.myPublicId ? `/players/${data.myPublicId}` : loginHref("/players")}
         >
-          <Users size={17} />내 플레이어 프로필
+          <Users aria-hidden="true" size={17} />
+          {data.myPublicId ? "내 프로필 보기" : "로그인하고 내 프로필 보기"}
         </Link>
       </section>
       <form
@@ -138,13 +135,12 @@ export function PlayerDirectory({
         </p>
       )}
       <p className="player-note">
-        프로필에서 탐색 공개를 선택한 플레이어가 표시됩니다. 성향은 자기 선택이고, 전적은 행사
-        담당자가 확인한 기록입니다.
+        탐색 공개에 동의한 플레이어만 보여요. 성향은 본인이 선택하고 전적은 행사 담당자가 확인해요.
       </p>
       <section className="player-directory-grid">
         {data.items.map((player) => (
           <Link
-            className="player-card participation-card"
+            className="player-card participation-card ui-row"
             key={player.publicId}
             href={`/players/${player.publicId}`}
           >
@@ -155,20 +151,20 @@ export function PlayerDirectory({
                 avatar={player.avatar}
                 fallback={<Users size={24} aria-hidden="true" />}
               />
-              <ArrowUpRight size={18} />
+              <ArrowUpRight size={18} aria-hidden="true" />
             </div>
             <h2>{player.nickname}</h2>
             <span className="player-role">
               {player.preferredRole ? PLAYER_ROLE_LABELS[player.preferredRole] : "성향 탐색 중"}
             </span>
-            <p className="player-bio">{player.bio || "다음 게임에서 만나요."}</p>
+            {player.bio && <p className="player-bio">{player.bio}</p>}
             <p className="player-region">
-              <MapPin size={14} />
+              <MapPin aria-hidden="true" size={14} />
               {player.region || "지역 미등록"}
             </p>
             <div className="player-card-stats">
               <span>
-                <Thermometer size={15} />
+                <Thermometer aria-hidden="true" size={15} />
                 {player.summary.mannerTemperature.toFixed(1)}℃
               </span>
               <span>
@@ -180,14 +176,13 @@ export function PlayerDirectory({
           </Link>
         ))}
       </section>
-      {!busy && !data.items.length && !appliedFilters.role && !appliedFilters.region && (
+      {!busy && !error && !data.items.length && !appliedFilters.role && !appliedFilters.region && (
         <ExampleGallery kind="player" />
       )}
-      {!data.items.length && (
+      {!busy && !error && !data.items.length && (
         <section className="participation-card participation-empty">
-          <Users size={32} />
-          <h2>첫 번째 플레이어가 되어보세요</h2>
-          <p>프로필에서 탐색 공개를 켜면 다른 플레이어가 찾을 수 있어요.</p>
+          <Users aria-hidden="true" size={32} />
+          <h2>조건에 맞는 플레이어가 없어요</h2>
         </section>
       )}
       {data.nextCursor && (

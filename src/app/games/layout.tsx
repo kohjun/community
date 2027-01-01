@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { GameAudioBar } from "@/components/game-audio-bar";
 import { ParticipationShell } from "@/components/participation-shell";
 export const metadata: Metadata = {
-  title: "함께하는 웹 게임 | Sliper",
+  title: "웹게임",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

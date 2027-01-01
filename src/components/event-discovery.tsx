@@ -7,6 +7,8 @@ import type { GeoCoordinates } from "@/lib/use-location";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { EventLocationField } from "./event-location-field";
+import { formatDate, formatNumber } from "@/lib/ui-format";
+import { MEETUP_TYPE_LABELS } from "@/domain/meetup-types";
 
 export interface EventDiscoveryFilters {
   eventOnly: boolean;
@@ -46,6 +48,15 @@ export function hasDiscoveryFilters(value: EventDiscoveryFilters) {
   );
 }
 
+function describePrice({ minPriceKRW: min, maxPriceKRW: max }: EventDiscoveryFilters) {
+  if ((min === null || min === 0) && max === 0) return "사전 결제 없음";
+  if (min === null && max === null) return "비용 제한 없음";
+  if (max === null) return formatNumber(min ?? 0) + "원 이상";
+  if (min === null || min === 0) return formatNumber(max) + "원 이하";
+  if (min === max) return formatNumber(min) + "원";
+  return formatNumber(min) + "원~" + formatNumber(max) + "원";
+}
+
 function dateRange(week: boolean) {
   const now = new Date(Date.now() + 9 * 60 * 60 * 1000);
   const fromDate = now.toISOString().slice(0, 10);
@@ -66,14 +77,14 @@ export function EventDiscoveryButton({
       className={`event-discovery-trigger${active ? " active" : ""}`}
       onClick={onClick}
       aria-haspopup="dialog"
-      aria-label="취향 이벤트 찾기"
+      aria-label="모임 필터"
     >
-      <SlidersHorizontal size={16} />
-      <span className="event-discovery-full-label">취향 설정</span>
+      <SlidersHorizontal size={16} aria-hidden="true" />
+      <span className="event-discovery-full-label">모임 필터</span>
       <span className="event-discovery-short-label" aria-hidden="true">
-        취향
+        필터
       </span>
-      {active && <i aria-label="필터 적용됨" />}
+      {active && <span className="sr-only">필터 적용됨</span>}
     </button>
   );
 }
@@ -155,7 +166,7 @@ export function EventDiscoveryDialog({
     event.preventDefault();
     if ((requireLocation || draft.radiusKm !== null) && !draft.coordinates) {
       setAdvanced(true);
-      setError("거리로 찾으려면 내 주변 위치를 허용하거나 주소·지도에서 위치를 선택해주세요.");
+      setError("거리로 찾으려면 내 주변 위치를 허용하거나 주소나 지도에서 위치를 선택해주세요.");
       return;
     }
     if (draft.fromDate && draft.toDate && draft.fromDate > draft.toDate) {
@@ -184,37 +195,35 @@ export function EventDiscoveryDialog({
     : draft.radiusKm !== null
       ? "검색 위치 선택 필요"
       : "지역 제한 없음";
-  const priceSummary =
-    draft.minPriceKRW === 0 && draft.maxPriceKRW === 0
-      ? "사전 결제 없음"
-      : draft.minPriceKRW !== null || draft.maxPriceKRW !== null
-        ? `${draft.minPriceKRW?.toLocaleString("ko-KR") ?? "0"} ~ ${draft.maxPriceKRW?.toLocaleString("ko-KR") ?? "제한 없음"}원`
-        : "비용 제한 없음";
+  const priceSummary = describePrice(draft);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="event-discovery-dialog">
         <div className="discovery-dialog-heading">
-          <DialogTitle>취향에 맞는 모임 찾기</DialogTitle>
-          <DialogDescription>원하는 것만 골라주세요. 나머지는 전체로 찾아드려요.</DialogDescription>
+          <DialogTitle>모임 필터</DialogTitle>
+          <DialogDescription className="sr-only">모임을 찾을 조건을 선택하세요.</DialogDescription>
         </div>
         <form className="discovery-form" onSubmit={submit}>
           <div className="discovery-scroll">
             {!fixedMeetupType && (
               <section className="discovery-section" aria-label="모임 종류">
                 <h3>어떤 모임을 찾나요?</h3>
-                <div className="discovery-kind-options">
+                <div
+                  className="ui-segments discovery-kind-options"
+                  role="group"
+                  aria-label="모임 종류"
+                >
                   {(
                     [
                       { value: "all", label: "전체" },
-                      { value: "lightning", label: "번개·모임" },
-                      { value: "event", label: "이벤트·행사" },
+                      { value: "lightning", label: MEETUP_TYPE_LABELS.lightning },
+                      { value: "event", label: MEETUP_TYPE_LABELS.event },
                     ] as const
                   ).map((item) => (
                     <button
                       type="button"
                       key={item.value}
                       aria-pressed={draft.meetupType === item.value}
-                      className={draft.meetupType === item.value ? "selected" : ""}
                       onClick={() => update({ meetupType: item.value })}
                     >
                       {item.value === "lightning" && <Zap size={14} aria-hidden="true" />}
@@ -228,7 +237,13 @@ export function EventDiscoveryDialog({
               <h3>
                 무엇을 하고 싶나요?<small>하나 선택</small>
               </h3>
-              <div className="discovery-category-options">
+              <div
+                className="ui-segments discovery-category-options"
+                id={topicsId}
+                role="group"
+                aria-label="관심 분야"
+                data-segment-layout="grid"
+              >
                 <button
                   type="button"
                   aria-pressed={draftCategory === "all"}
@@ -236,7 +251,9 @@ export function EventDiscoveryDialog({
                 >
                   전체
                 </button>
-                {CATEGORIES.filter((item) => item.sortOrder < 9).map((item) => (
+                {CATEGORIES.filter(
+                  (item) => item.sortOrder < 9 || otherTopics || draftCategory === item.slug,
+                ).map((item) => (
                   <button
                     type="button"
                     key={item.slug}
@@ -254,30 +271,20 @@ export function EventDiscoveryDialog({
                 aria-controls={topicsId}
                 onClick={() => setOtherTopics((before) => !before)}
               >
-                다른 주제도 보기
+                {otherTopics ? "다른 주제 접기" : "다른 주제도 보기"}
                 <ChevronDown size={14} aria-hidden="true" />
               </button>
-              {otherTopics && (
-                <div id={topicsId} className="discovery-category-options discovery-other-topics">
-                  {CATEGORIES.filter((item) => item.sortOrder >= 9).map((item) => (
-                    <button
-                      type="button"
-                      key={item.slug}
-                      aria-pressed={draftCategory === item.slug}
-                      onClick={() => setDraftCategory(item.slug)}
-                    >
-                      {item.name}
-                    </button>
-                  ))}
-                </div>
-              )}
             </section>
             <section className="discovery-section" aria-label="모임 날짜">
               <h3>
                 <CalendarDays size={16} aria-hidden="true" />
                 언제 만날까요?
               </h3>
-              <div className="discovery-quick-options discovery-date-options">
+              <div
+                className="ui-segments discovery-date-options"
+                role="group"
+                aria-label="모임 날짜"
+              >
                 {[
                   { label: "언제든", range: { fromDate: "", toDate: "" } },
                   { label: "오늘", range: today },
@@ -355,10 +362,10 @@ export function EventDiscoveryDialog({
               <span>
                 <strong>
                   <MapPin size={16} aria-hidden="true" />
-                  장소·참가비
+                  장소와 참가비
                 </strong>
                 <small>
-                  {locationSummary} · {priceSummary}
+                  {locationSummary}, {priceSummary}
                 </small>
               </span>
               <ChevronDown size={18} aria-hidden="true" />
@@ -401,7 +408,12 @@ export function EventDiscoveryDialog({
                 </section>
                 <section className="discovery-section">
                   <h3>사전 참가비는 얼마까지 괜찮나요?</h3>
-                  <div className="discovery-quick-options">
+                  <div
+                    className="ui-segments discovery-price-options"
+                    role="group"
+                    aria-label="사전 참가비"
+                    data-segment-layout="grid"
+                  >
                     {[
                       { label: "제한 없음", min: null, max: null },
                       { label: "사전 결제 없음", min: 0, max: 0 },
@@ -502,10 +514,10 @@ export function EventDiscoveryChips({
 }) {
   if (!hasDiscoveryFilters(value)) return null;
   const chips: { label: string; remove: Partial<EventDiscoveryFilters> }[] = [];
-  if (value.eventOnly) chips.push({ label: "이벤트만", remove: { ...DEFAULT_DISCOVERY_FILTERS } });
+  if (value.eventOnly) chips.push({ label: "모임만", remove: { ...DEFAULT_DISCOVERY_FILTERS } });
   if (value.meetupType !== "all")
     chips.push({
-      label: value.meetupType === "lightning" ? "번개·모임" : "이벤트·행사",
+      label: MEETUP_TYPE_LABELS[value.meetupType],
       remove: { meetupType: "all" },
     });
   if (value.coordinates)
@@ -515,15 +527,12 @@ export function EventDiscoveryChips({
     });
   if (value.fromDate || value.toDate)
     chips.push({
-      label: `${value.fromDate || "시작 제한 없음"} ~ ${value.toDate || "종료 제한 없음"}`,
+      label: `${formatDate(value.fromDate) || "시작 제한 없음"} ~ ${formatDate(value.toDate) || "종료 제한 없음"}`,
       remove: { fromDate: "", toDate: "" },
     });
   if (value.minPriceKRW !== null || value.maxPriceKRW !== null)
     chips.push({
-      label:
-        value.minPriceKRW === 0 && value.maxPriceKRW === 0
-          ? "사전 결제 없음"
-          : `${value.minPriceKRW?.toLocaleString("ko-KR") ?? "0"} ~ ${value.maxPriceKRW?.toLocaleString("ko-KR") ?? "제한 없음"}원`,
+      label: describePrice(value),
       remove: { minPriceKRW: null, maxPriceKRW: null },
     });
   if (value.availableOnly) chips.push({ label: "신청 가능", remove: { availableOnly: false } });
@@ -537,7 +546,7 @@ export function EventDiscoveryChips({
           onClick={() => onChange({ ...value, ...chip.remove })}
         >
           {chip.label}
-          <X size={13} />
+          <X size={13} aria-hidden="true" />
         </button>
       ))}
       <button type="button" className="discovery-edit" onClick={onEdit}>

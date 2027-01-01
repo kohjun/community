@@ -1,9 +1,8 @@
-import Link from "next/link";
+import { AdminAccessNotice } from "@/components/admin-access-notice";
 import { getDatabase } from "@/db/client";
 import { currentActor } from "@/server/identity";
 import { safetyService } from "@/server/safety-service";
 import { SafetyCenter } from "@/components/safety-center";
-import { ParticipationShell } from "@/components/participation-shell";
 import { uuidSchema } from "@/domain/validation";
 import { AppError } from "@/server/errors";
 export const dynamic = "force-dynamic";
@@ -15,15 +14,7 @@ export default async function Page({
   const actor = await currentActor(),
     service = safetyService(getDatabase());
   if (!(await service.role(actor)))
-    return (
-      <ParticipationShell advertising={false}>
-        <section className="safety-page safety-card">
-          <h1>운영자 전용 공간</h1>
-          <p>운영 권한이 있는 계정으로 로그인해주세요.</p>
-          <Link href="/login?returnTo=/admin">로그인</Link>
-        </section>
-      </ParticipationShell>
-    );
+    return <AdminAccessNotice title="운영자 전용 공간" path="/admin" staff />;
   const params = await searchParams;
   const tab = params.tab === "support" || params.tab === "audit" ? params.tab : "reports";
   const parsedId = typeof params.id === "string" ? uuidSchema.safeParse(params.id) : null;

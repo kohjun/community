@@ -65,14 +65,14 @@ function assertPeopleSelection(html: string, activeTab?: "players" | "crews") {
   const main = navigation(html, "주 메뉴");
   const people = main.filter((link) => /\bhref="\/players"/.test(link.attributes));
   assert.equal(people.length, 1, "One people menu");
-  assert.equal(people[0]!.text, "플레이어·크루");
+  assert.equal(people[0]!.text, "플레이어와 크루");
   assert.match(people[0]!.attributes, /aria-current="page"/);
   assert.equal(
     main.some((link) => /\bhref="\/crews"/.test(link.attributes)),
     false,
   );
   if (activeTab) {
-    const tabs = navigation(html, "플레이어·크루 탐색");
+    const tabs = navigation(html, "플레이어와 크루 탐색");
     assert.equal(tabs.length, 2);
     const selected = tabs.filter((link) => /aria-current="page"/.test(link.attributes));
     assert.equal(selected.length, 1);

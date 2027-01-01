@@ -1,4 +1,6 @@
 "use client";
+import { formatNumber } from "@/lib/ui-format";
+import { MemberSwitch } from "./member-choice";
 import { PlayerTrust } from "./player-trust";
 import Link from "next/link";
 import { useState } from "react";
@@ -43,7 +45,7 @@ export function PlayerProfile({
       );
       setSaved(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "저장하지 못했어요.");
+      setError(e instanceof Error ? e.message : "프로필 설정을 저장하지 못했어요.");
     } finally {
       setBusy(false);
     }
@@ -51,7 +53,7 @@ export function PlayerProfile({
   return (
     <ParticipationShell>
       <Link className="player-back" href="/players">
-        ← 플레이어 찾기
+        플레이어 찾기
       </Link>
       <section className="player-profile-heading participation-card">
         <MemberAvatar
@@ -61,15 +63,15 @@ export function PlayerProfile({
           fallback={<Users size={36} aria-hidden="true" />}
         />
         <div>
-          <span className="player-eyebrow">플레이어 프로필</span>
           <h1>{data.nickname}</h1>
           <span className="player-role">
-            {data.preferredRole ? PLAYER_ROLE_LABELS[data.preferredRole] : "성향 탐색 중"} · 자기
-            선택
+            {data.preferredRole
+              ? "선호 역할 " + PLAYER_ROLE_LABELS[data.preferredRole]
+              : "선호 역할 미등록"}
           </span>
-          <p>{data.bio || "함께할 다음 에피소드를 기다리고 있어요."}</p>
+          {data.bio && <p>{data.bio}</p>}
           <p className="player-region">
-            <MapPin size={15} />
+            <MapPin aria-hidden="true" size={15} />
             {data.region || "지역 미등록"}
           </p>
         </div>
@@ -88,26 +90,26 @@ export function PlayerProfile({
       />
       <section className="player-summary-grid">
         <div className="participation-card">
-          <Thermometer size={20} />
+          <Thermometer aria-hidden="true" size={20} />
           <strong>{data.summary.mannerTemperature.toFixed(1)}℃</strong>
           <span>매너 온도</span>
         </div>
         {data.careerVisible && (
           <>
             <div className="participation-card">
-              <Users size={20} />
-              <strong>{data.summary.attended}회</strong>
-              <span>기존 참가 전적</span>
+              <Users aria-hidden="true" size={20} />
+              <strong>{formatNumber(data.summary.attended)}회</strong>
+              <span>참가</span>
             </div>
             <div className="participation-card">
-              <Trophy size={20} />
-              <strong>{data.summary.wins}회</strong>
-              <span>기존 우승 기록</span>
+              <Trophy aria-hidden="true" size={20} />
+              <strong>{formatNumber(data.summary.wins)}회</strong>
+              <span>우승</span>
             </div>
             <div className="participation-card">
-              <History size={20} />
-              <strong>{data.summary.hosted}회</strong>
-              <span>기존 진행 기록</span>
+              <History aria-hidden="true" size={20} />
+              <strong>{formatNumber(data.summary.hosted)}회</strong>
+              <span>진행</span>
             </div>
           </>
         )}
@@ -120,14 +122,11 @@ export function PlayerProfile({
             {PLAYER_ROLES.map((r) => (
               <div key={r}>
                 <span>{PLAYER_ROLE_LABELS[r]}</span>
-                <strong>{data.summary.observedRoles[r]}회</strong>
+                <strong>{formatNumber(data.summary.observedRoles[r])}회</strong>
               </div>
             ))}
           </div>
-          <p className="player-note">
-            참가한 행사에서 담당자가 확인한 역할 기록입니다. 프로필의 자기 선택 성향과 별도로
-            표시해요.
-          </p>
+          <p className="player-note">행사 담당자가 확인한 역할이에요.</p>
         </section>
       )}
       {data.isMe && (
@@ -141,7 +140,14 @@ export function PlayerProfile({
           <h2>나의 플레이 스타일</h2>
           <label>
             가장 잘 맞는 역할
-            <select value={role} onChange={(e) => setRole(e.target.value as PlayerRole | "")}>
+            <select
+              value={role}
+              disabled={busy}
+              onChange={(e) => {
+                setSaved(false);
+                setRole(e.target.value as PlayerRole | "");
+              }}
+            >
               <option value="">아직 탐색 중</option>
               {PLAYER_ROLES.map((r) => (
                 <option key={r} value={r}>
@@ -150,34 +156,28 @@ export function PlayerProfile({
               ))}
             </select>
           </label>
-          <div className="record-switch-line">
-            <span>플레이어 탐색 목록에 내 프로필 공개</span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={matching}
-              aria-label="플레이어 탐색 공개"
-              className={"crew-switch " + (matching ? "is-on" : "")}
-              disabled={busy}
-              onClick={() => setMatching((value) => !value)}
-            />
-          </div>
-          <div className="record-switch-line">
-            <span>포트폴리오의 참가 행사와 전적 상세를 회원에게 공개</span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={history}
-              aria-label="참가 이력 공개"
-              className={"crew-switch " + (history ? "is-on" : "")}
-              disabled={busy}
-              onClick={() => setHistory((value) => !value)}
-            />
-          </div>
-          <p className="player-note">
-            포트폴리오와 참가 상세의 공개는 각각 직접 선택합니다. 연락처와 로그인 정보, 개별
-            평가자는 공개하지 않습니다.
-          </p>
+          <MemberSwitch
+            label="플레이어 탐색 공개"
+            title="플레이어 찾기에 내 프로필 공개"
+            checked={matching}
+            disabled={busy}
+            onChange={(value) => {
+              setSaved(false);
+              setMatching(value);
+            }}
+          />
+          <MemberSwitch
+            label="참가 이력 공개"
+            title="회원에게 참가 이력과 전적 공개"
+            hint="포트폴리오를 공개한 경우에만 표시돼요."
+            checked={history}
+            disabled={busy}
+            onChange={(value) => {
+              setSaved(false);
+              setHistory(value);
+            }}
+          />
+          <p className="player-note">연락처와 로그인 정보, 개별 평가자는 공개되지 않아요.</p>
           {error && (
             <p role="alert" className="participation-error">
               {error}
@@ -189,7 +189,11 @@ export function PlayerProfile({
           </button>
         </form>
       )}
-      <PlayerPortfolio key={String(data.historyPublic)} publicId={data.publicId} isMe={data.isMe} />
+      <PlayerPortfolio
+        key={data.publicId + String(data.historyPublic)}
+        publicId={data.publicId}
+        isMe={data.isMe}
+      />
     </ParticipationShell>
   );
 }

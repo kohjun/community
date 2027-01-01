@@ -171,7 +171,7 @@ function UploadedVideoView({ node, extension, selected, deleteNode, editor }: No
       )}
       {video && (
         <small className="rich-uploaded-video-info">
-          {Math.ceil(video.durationSeconds)}초 · {(video.byteSize / 1024 / 1024).toFixed(1)}MB
+          {Math.ceil(video.durationSeconds)}초 {(video.byteSize / 1024 / 1024).toFixed(1)}MB
         </small>
       )}
     </NodeViewWrapper>
@@ -430,7 +430,7 @@ export const RichPostEditor = forwardRef<RichPostEditorHandle, Props>(function R
           !IMAGE_TYPES.has(file.type) || file.size > IMAGE_COMPRESSION_POLICY.post.maxInputBytes,
       )
     ) {
-      callbacks.current.onError("JPG·PNG·WebP·GIF 형식의 10MB 이하 사진을 선택해주세요.");
+      callbacks.current.onError("JPG, PNG, WebP, GIF 형식의 10MB 이하 사진을 선택해주세요.");
       bookmark.current = null;
       return;
     }
@@ -472,7 +472,7 @@ export const RichPostEditor = forwardRef<RichPostEditorHandle, Props>(function R
     const current = editorRef.current;
     if (!file || !current || disabled || uploadingRef.current) return;
     if (!acceptsVideoUpload(file.type, file.size)) {
-      callbacks.current.onError("50MB 이하의 MP4·MOV·WebM 영상을 선택해주세요.");
+      callbacks.current.onError("50MB 이하의 MP4, MOV, WebM 영상을 선택해주세요.");
       bookmark.current = null;
       if (videoInputRef.current) videoInputRef.current.value = "";
       return;
@@ -864,7 +864,7 @@ export const RichPostEditor = forwardRef<RichPostEditorHandle, Props>(function R
                 <Video size={16} />
                 기기에서 영상 선택
               </button>
-              <span>MP4·MOV·WebM · 50MB / 3분 이하 · 최대 3개</span>
+              <span>MP4, MOV, WebM, 50MB / 3분 이하, 최대 3개</span>
               <small>화질과 용량을 조절해 저장해요. 또는 아래에 영상 링크를 넣어주세요.</small>
             </div>
           )}
@@ -896,7 +896,7 @@ export const RichPostEditor = forwardRef<RichPostEditorHandle, Props>(function R
           </div>
           <p>
             {panel === "video"
-              ? "YouTube·Vimeo·영상 파일 링크는 본문에서 재생돼요. 다른 플랫폼은 영상 페이지로 연결돼요."
+              ? "YouTube, Vimeo, 영상 파일 링크는 본문에서 재생돼요. 다른 플랫폼은 영상 페이지로 연결돼요."
               : "텍스트를 선택한 뒤 링크를 넣으면 선택한 문장에 연결돼요."}
           </p>
           {panel === "link" && state?.link && (
@@ -953,14 +953,14 @@ export const RichPostEditor = forwardRef<RichPostEditorHandle, Props>(function R
                   ? "영상이 접수됐어요. 처리하는 동안 이야기를 이어서 적어도 좋아요."
                   : "영상을 준비하고 있어요. 완료되면 선택한 위치에 넣어드릴게요."
               : "사진을 압축하고 저장하고 있어요…"
-            : "커서 위치에 사진·영상을 넣고 이야기를 이어가세요."}
+            : "커서 위치에 사진이나 영상을 넣습니다."}
         </span>
         <small>
-          사진 {postDocumentImageIds(currentDocument).length}/10 · 영상{" "}
+          사진 {postDocumentImageIds(currentDocument).length}/10, 영상{" "}
           {postDocumentVideoIds(currentDocument).length}/3
         </small>
-        <small>사진 10MB 이하 · WebP 압축 · 움직이는 사진은 첫 장면 저장</small>
-        <small>글·행사 기록에 첨부하지 않은 사진과 영상은 30일 후 정리돼요.</small>
+        <small>사진 10MB 이하, WebP 압축, 움직이는 사진은 첫 장면 저장</small>
+        <small>글이나 행사 기록에 첨부하지 않은 사진과 영상은 30일 후 정리돼요.</small>
       </div>
     </div>
   );

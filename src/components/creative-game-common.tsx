@@ -23,15 +23,17 @@ export function CreativeClock({
   /** Optional last-seconds audio cue (presentation only; the timer logic is unchanged). */
   countdownCue?: { gameId: string; from?: number; onCue?: (secondsLeft: number) => void } | null;
 }) {
-  const [now, setNow] = useState(Date.now()),
-    offset = serverNow - Date.now();
+  const [clock, setClock] = useState({ serverNow, elapsed: 0 });
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 250);
+    if (endsAt === null || paused) return;
+    const receivedAt = Date.now();
+    const timer = setInterval(() => setClock({ serverNow, elapsed: Date.now() - receivedAt }), 250);
     return () => clearInterval(timer);
-  }, []);
-  const [delta, setDelta] = useState(offset);
-  useEffect(() => setDelta(serverNow - Date.now()), [serverNow]);
-  const seconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now - delta) / 1000));
+  }, [serverNow, endsAt, paused]);
+  // Start each snapshot at the exact server time, before the first local tick.
+  const elapsed = clock.serverNow === serverNow ? clock.elapsed : 0;
+  const seconds =
+    endsAt === null ? null : Math.max(0, Math.ceil((endsAt - serverNow - elapsed) / 1000));
   useCountdownCue(seconds, {
     active: !!countdownCue && !paused && seconds !== null,
     from: countdownCue?.from ?? 5,
@@ -49,7 +51,7 @@ export function CreativeClock({
   }, [seconds, paused, onExpired]);
   return (
     <span className={styles.clock} data-urgent={seconds !== null && seconds <= 10}>
-      <Clock3 size={15} />
+      <Clock3 size={15} aria-hidden="true" />
       {paused ? "잠시 쉬는 중" : seconds === null ? "결과 감상" : `${seconds}초`}
     </span>
   );
@@ -116,7 +118,7 @@ export function CreativeScores({
         .map((p) => (
           <span className={styles.score} key={p.id} data-self={self === p.id}>
             {p.nickname}
-            {self === p.id ? " · 나" : ""}
+            {self === p.id ? " (나)" : ""}
             <b>{p.score}점</b>
           </span>
         ))}
@@ -128,15 +130,11 @@ export function CreativeWinners({ players }: { players: CreativePlayer[] }) {
   const winners = players.filter((p) => p.score === best);
   return (
     <div className={styles.finish}>
-      <span className={styles.eyebrow}>THAT WAS A GOOD GAME</span>
       <h3>
         {winners.length === players.length && best === 0
-          ? "함께 즐겨서 더 재미있었어요"
-          : `${winners.map((p) => p.nickname).join(" · ")} ${winners.length > 1 ? "공동 우승!" : "우승!"}`}
+          ? "모두 0점으로 마쳤어요"
+          : `${winners.map((p) => p.nickname).join(", ")} ${winners.length > 1 ? "공동 우승" : "우승"}`}
       </h3>
-      <p className={styles.muted}>
-        탈락 없이 함께한 한 판. 결과와 개인 자료는 종료 후 24시간 동안 볼 수 있어요.
-      </p>
     </div>
   );
 }
@@ -153,7 +151,7 @@ export function CreativeSubmissionStatus({
   return (
     <div className={styles.submissionStatus}>
       <div>
-        <span>{count === expected ? "모두 제출했어요" : "함께 답을 준비하고 있어요"}</span>
+        <span>{count === expected ? "모두 제출했어요" : "제출 대기 중"}</span>
         <strong>
           {count}
           <small> / {expected}명</small>

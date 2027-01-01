@@ -1,4 +1,4 @@
-import { publicPageMetadata } from "@/domain/search-visibility";
+import { homePageMetadata } from "@/domain/search-visibility";
 import { EVENT_COMPOSE_HREF } from "@/domain/meetup-types";
 import { communityQueries } from "@/server/community-queries";
 import { redirect } from "next/navigation";
@@ -60,11 +60,5 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const params = await searchParams;
-  const personal = Object.keys(params).some(
-    (key) =>
-      ["mine", "bookmarks"].includes(String(params.view)) ||
-      ["compose", "write", "post"].includes(key),
-  );
-  return publicPageMetadata("/", personal);
+  return homePageMetadata(await searchParams);
 }

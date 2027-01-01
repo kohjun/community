@@ -59,7 +59,7 @@ export function ToastSettingsFields({
           <small>1라운드 = 모두 한 번씩 질문해요</small>
         </label>
         <label>
-          건배·패스 고르는 시간
+          건배 또는 패스 선택 시간
           <select
             aria-label={secondsLabel}
             disabled={disabled}

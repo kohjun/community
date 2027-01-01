@@ -1,11 +1,10 @@
-import Link from "next/link";
+import { AdminAccessNotice } from "@/components/admin-access-notice";
 import { getDatabase } from "@/db/client";
 import { currentActor } from "@/server/identity";
 import { safetyService } from "@/server/safety-service";
 import { operationsService } from "@/server/operations-service";
 import { operationsQuerySchema } from "@/domain/operations";
 import { OperationsCenter } from "@/components/operations-center";
-import { ParticipationShell } from "@/components/participation-shell";
 import { AppError } from "@/server/errors";
 export const dynamic = "force-dynamic";
 export default async function Page({
@@ -15,15 +14,7 @@ export default async function Page({
 }) {
   const actor = await currentActor(),
     database = getDatabase();
-  const denied = (
-    <ParticipationShell advertising={false}>
-      <section className="safety-page safety-card">
-        <h1>운영자 전용 공간</h1>
-        <p>운영 권한이 있는 계정으로 로그인해주세요.</p>
-        <Link href="/login?returnTo=/admin/operations">로그인</Link>
-      </section>
-    </ParticipationShell>
-  );
+  const denied = <AdminAccessNotice title="통합 처리함" path="/admin/operations" staff />;
   if (!(await safetyService(database).role(actor))) return denied;
   const params = await searchParams;
   const parsed = operationsQuerySchema.safeParse({

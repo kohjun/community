@@ -1,5 +1,7 @@
 "use client";
+import { formatDateTime, formatNumber } from "@/lib/ui-format";
 import { loginHref } from "@/domain/login-return";
+import { AccountNavigation } from "./detail-navigation";
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -16,16 +18,7 @@ import { appRequest, RequestError } from "@/lib/api-client";
 import { ParticipationShell } from "./participation-shell";
 
 const TICKET_LABELS = { open: "검토 요청 접수", answered: "답변 완료", closed: "검토 완료" };
-const date = (value: string) =>
-  new Date(value).toLocaleString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
+const date = (value: string) => formatDateTime(value);
 const accessDenied = (cause: unknown) =>
   cause instanceof RequestError &&
   ["FORBIDDEN", "UNAUTHENTICATED", "NOT_FOUND"].includes(cause.code ?? "");
@@ -49,8 +42,7 @@ export function AppealActionSummary({
       <p>{action.reason}</p>
       {href && (
         <Link href={href}>
-          대상 조치와 신청 내역 확인
-          <ArrowUpRight size={13} aria-hidden="true" />
+          대상 조치와 신청 내역 확인 <ArrowUpRight size={13} aria-hidden="true" />
         </Link>
       )}
     </div>
@@ -89,7 +81,7 @@ export function AppealActionCard({
             <span>최종 변경 {date(ticket.updatedAt)}</span>
           </div>
           <details className="appeals-history">
-            <summary>이의신청 내역·답변 보기</summary>
+            <summary>이의신청 내역과 답변 보기</summary>
             <div className="appeals-message">
               <strong>나의 이의신청</strong>
               <p>{ticket.body}</p>
@@ -140,7 +132,7 @@ export function AppealActionCard({
               placeholder="검토가 필요한 이유와 확인할 내용을 구체적으로 적어주세요."
             />
           </label>
-          <p>10~3,000자 · 신고자나 다른 회원의 개인정보, 비밀번호는 적지 마세요.</p>
+          <p>10~3,000자 신고자나 다른 회원의 개인정보, 비밀번호는 적지 마세요.</p>
           <div className="appeals-form-actions">
             <button
               type="submit"
@@ -175,7 +167,7 @@ export function AppealsUnavailable({
           className="appeals-button"
           href={login ? loginHref("/settings/appeals") : "/settings/account"}
         >
-          {login ? "로그인하고 확인하기" : "계정·안전 설정으로"}
+          {login ? "로그인하고 확인하기" : "계정 및 안전 설정으로"}
         </Link>
       </section>
     </ParticipationShell>
@@ -341,16 +333,8 @@ export function AppealsCenter({
   return (
     <ParticipationShell advertising={false}>
       <section className="appeals-page">
-        <nav className="appeals-links" aria-label="계정과 도움">
-          <Link href="/settings/account">계정·안전 설정</Link>
-          <Link href="/support">일반 문의</Link>
-        </nav>
         <header className="appeals-heading">
-          <div>
-            <span>계정과 안전</span>
-            <h1>내 운영 조치와 이의신청</h1>
-            <p>본인에게 적용된 조치를 확인하고 검토가 필요한 의견을 남겨주세요.</p>
-          </div>
+          <h1>내 조치와 이의신청</h1>
           <button
             type="button"
             disabled={loading || submitting || unavailable}
@@ -360,7 +344,9 @@ export function AppealsCenter({
             새로고침
           </button>
         </header>
-        <div className="appeals-policy">
+        <AccountNavigation active="appeals" />
+        <details className="appeals-policy">
+          <summary>이의신청 검토 방법</summary>
           <p>
             아래 사유는 조치 유형을 안내하는 요약이에요. 신고 원문과 상세 운영 메모는 공개하지
             않아요.
@@ -369,20 +355,20 @@ export function AppealsCenter({
             이의신청은 원래 조치한 담당자와 분리해서 검토하며, 접수만으로 기존 조치가 바로
             해제되지는 않아요. 이용 제한 중에도 본인 조치와 신청 내역을 확인할 수 있어요.
           </p>
-        </div>
+        </details>
         {unavailable ? (
           <div className="appeals-empty">
             <h2>신청 내역을 열 수 없어요</h2>
             <p>로그인과 계정 상태를 확인해주세요. 탈퇴한 계정은 이의신청을 이용할 수 없어요.</p>
             <Link className="appeals-button" href="/settings/account">
-              계정·안전 설정 확인
+              계정 및 안전 설정 확인
             </Link>
           </div>
         ) : (
           <>
             <div className="appeals-list-heading">
               <span>
-                {actionId ? "선택한 대상 조치" : "나의 조치 내역"} · {data.total}건
+                {actionId ? "선택한 대상 조치" : "나의 조치 내역"} {formatNumber(data.total)}건
               </span>
               {actionId && (
                 <button
@@ -449,7 +435,7 @@ export function AppealsCenter({
                   disabled={busy || data.page <= 1}
                   onClick={() => void load({ page: data.page - 1, actionId })}
                 >
-                  <ChevronLeft size={16} />
+                  <ChevronLeft size={16} aria-hidden="true" />
                 </button>
                 {pages.map((page) => (
                   <button
@@ -468,10 +454,10 @@ export function AppealsCenter({
                   disabled={busy || data.page >= data.pageCount}
                   onClick={() => void load({ page: data.page + 1, actionId })}
                 >
-                  <ChevronRight size={16} />
+                  <ChevronRight size={16} aria-hidden="true" />
                 </button>
                 <span>
-                  {data.page} / {data.pageCount} · 20개씩 보기
+                  {data.page} / {data.pageCount} 20개씩 보기
                 </span>
               </nav>
             )}

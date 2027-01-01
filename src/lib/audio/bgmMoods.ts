@@ -8,6 +8,9 @@ import { midiToHz, type SynthKit, type ToneSpec } from "./synthKit";
  * | mood         | game          | genre                         | meter / tempo |
  * |--------------|---------------|-------------------------------|---------------|
  * | clockwork    | Clocktower    | music-box waltz, tick-tock    | 3/4 · 138     |
+ * | synthwave    | Coast Rush    | pulsing bass, synth arpeggios | 4/4 · 156     |
+ * | witness      | Witness       | pizzicato and muted keys      | 5/4 · 120     |
+ * | secret-mission | Secret Mission | brushed 9/8, bass and reeds | 9/8 · 72      |
  * | arcade       | Snap Pang     | 8-bit chiptune                | 4/4 · 132     |
  * | noir-night   | Mafia (night) | dark drone, bells, heartbeat  | 4/4 · 56      |
  * | noir-day     | Mafia (day)   | thriller string ostinato      | 4/4 · 112     |
@@ -498,6 +501,135 @@ const clockwork: BgmMood = {
   },
 };
 
+const synthwave: BgmMood = {
+  genre: "신스웨이브",
+  bpm: 156,
+  stepsPerBeat: 4,
+  stepsPerBar: 16,
+  bars: 8,
+  cutoff: 7200,
+  play(s) {
+    const [root, ...chord] = (
+      [
+        [40, 55, 59, 64],
+        [36, 55, 60, 64],
+        [43, 55, 59, 62],
+        [38, 57, 62, 66],
+      ] as const
+    )[s.bar % 4]!;
+    if (s.pos === 0) sawPad(s, chord, s.stepDur * 16, 0.014);
+    if (s.pos % 4 === 0) kick(s, 0.13);
+    if (s.pos % 8 === 4) clap(s, 0.055);
+    if (s.pos % 4 === 2) chick(s, 0.03);
+    if (s.pos % 2 === 0) {
+      const bass = root + (s.pos % 8 === 6 ? 12 : 0);
+      tone(s, s.time, bass, s.stepDur * 1.8, "sawtooth", 0.085, {
+        filter: { type: "lowpass", freq: 730, freqEnd: 260 },
+      });
+    }
+    const pattern = s.bar < 4 ? [0, 1, 2, 1] : [2, 0, 1, 2];
+    if (s.pos % 4 === 1 || (s.intensity > 0.5 && s.pos % 4 === 3)) {
+      const note = chord[pattern[Math.floor(s.pos / 4)]!]!;
+      tone(s, s.time, note + 12, s.stepDur * 2.7, "triangle", 0.052);
+    }
+  },
+};
+
+// Ice Brawl: mallets on a bouncing compound-meter bass, with a woodblock answer.
+const iceRink: BgmMood = {
+  genre: "빙판 마림바 스윙",
+  bpm: 154,
+  stepsPerBeat: 3,
+  stepsPerBar: 6,
+  bars: 8,
+  cutoff: 7200,
+  play(s) {
+    const root = [43, 43, 48, 45, 47, 40, 45, 38][s.bar]!;
+    const phrase = [
+      [79, 74, 83],
+      [81, 0, 74],
+      [76, 84, 79],
+      [0, 81, 76],
+      [78, 74, 83],
+      [86, 0, 79],
+      [81, 76, 84],
+      [78, 81, 0],
+    ][s.bar]!;
+    if (s.pos === 0 || s.pos === 3) {
+      tone(s, s.time, root + (s.pos ? 7 : 0), 0.23, "triangle", 0.092);
+      if (!s.pos) chipKick(s, 0.085);
+    }
+    const slot = [0, 2, 4].indexOf(s.pos);
+    const note = phrase[slot];
+    if (note) {
+      tone(s, s.time, note, 0.19, "sine", 0.066);
+      tone(s, s.time, note + 24, 0.05, "sine", 0.014);
+    }
+    if (s.pos === 5 || (s.pos === 1 && s.bar % 2)) woodblock(s, s.pos === 5, 0.033);
+    if (s.intensity > 0.5 && s.pos === 3) chick(s, 0.038);
+  },
+};
+
+const witnessBars = [
+  [38, 57, 65, 76],
+  [43, 58, 65, 74],
+  [46, 57, 62, 72],
+  [45, 55, 61, 69],
+  [38, 53, 64, 69],
+  [43, 58, 65, 74],
+  [48, 57, 64, 67],
+  [45, 59, 64, 73],
+] as const;
+
+/** Two 10-second phrases, each split into four bars with a 3+2 pulse. */
+const witness: BgmMood = {
+  genre: "5박자 피치카토 미스터리",
+  bpm: 120,
+  stepsPerBeat: 2,
+  stepsPerBar: 10,
+  bars: witnessBars.length,
+  cutoff: 4300,
+  play(s) {
+    const [bass, low, high, reply] = witnessBars[s.bar]!;
+    if (s.pos === 0 || s.pos === 6) {
+      pizz(s, bass + (s.pos ? 12 : 0), 0.093);
+      if (!s.pos) epiano(s, [low, high], 0.024, 1.1);
+    }
+    if (s.pos === 3 || s.pos === 5) pizz(s, s.pos === 3 ? low : high, 0.053);
+    if (s.pos === (s.bar % 2 ? 7 : 8)) pizz(s, reply, 0.059);
+    if (s.pos === 2 || s.pos === 8) rim(s, 0.024);
+    if (s.intensity > 0.5 && s.pos === 9) shaker(s, 0.03);
+  },
+};
+
+// Leave room for conversation between the low reeds and the guitar responses.
+const missionBars = [
+  [41, 60, 63, 68],
+  [36, 58, 63, 67],
+  [37, 56, 60, 65],
+  [43, 58, 61, 64],
+  [41, 56, 60, 67],
+  [46, 56, 62, 65],
+  [43, 58, 62, 65],
+  [36, 58, 61, 64],
+] as const;
+const secretMission: BgmMood = {
+  genre: "9/8박자 어쿠스틱 스윙",
+  bpm: 72,
+  stepsPerBeat: 3,
+  stepsPerBar: 9,
+  bars: missionBars.length,
+  cutoff: 3200,
+  play(s) {
+    const [root, low, mid, high] = missionBars[s.bar]!;
+    if (s.pos === 0) upright(s, root, 0.61, 0.087);
+    if (s.pos === 3 || s.pos === 6) brush(s, 0.021);
+    if (s.pos === 2 || (s.pos === 6 && s.bar % 2 === 0)) nylon(s, [low, mid], 0.028);
+    if (s.pos === 5) upright(s, root + 7, 0.32, 0.053);
+    if (s.pos === 7 && s.bar % 2) bassoon(s, high, 0.43, 0.028);
+  },
+};
+
 /** Snap Pang: bright 8-bit chiptune — square lead, octave square bass, chip drums. */
 const arcade: BgmMood = {
   genre: "8비트 칩튠",
@@ -856,6 +988,10 @@ const lobby: BgmMood = {
 
 export const BGM_MOODS: Readonly<Record<BgmMoodId, BgmMood>> = {
   clockwork,
+  synthwave,
+  "ice-rink": iceRink,
+  witness,
+  "secret-mission": secretMission,
   arcade,
   "noir-night": noirNight,
   "noir-day": noirDay,

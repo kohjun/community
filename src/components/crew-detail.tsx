@@ -1,17 +1,20 @@
 "use client";
+import review from "./community-review.module.css";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  ArrowLeft,
   ArrowUpRight,
+  Handshake,
+  ArrowLeft,
   CalendarDays,
   CheckCircle2,
-  Handshake,
   MapPin,
   Plus,
 } from "lucide-react";
 import { RecordBacklink } from "./record-discovery";
 import { CrewChat } from "./crew-chat";
+import { MemberSwitch } from "./member-choice";
 import { ParticipationShell } from "./participation-shell";
 import { SafetyActions } from "./safety-actions";
 import { Markdown } from "./markdown";
@@ -146,25 +149,17 @@ function CrewSettings({ store }: { store: CrewStore }) {
               disabled={store.busy}
               onChange={(e) => change("capacity", Number(e.target.value))}
             />
+            <small>현재 멤버 수 이상으로 입력하세요.</small>
           </label>
         </div>
-        <div className="crew-switch-row">
-          <div>
-            <strong>새 멤버 모집</strong>
-            <small>현재 멤버 수보다 정원을 줄일 수 없어요.</small>
-          </div>
-          <button
-            type="button"
-            className={"crew-switch " + (draft.recruiting ? "is-on" : "")}
-            role="switch"
-            aria-checked={draft.recruiting}
-            aria-label="새 멤버 모집"
-            disabled={store.busy}
-            onClick={() => change("recruiting", !draft.recruiting)}
-          >
-            <span />
-          </button>
-        </div>
+        <MemberSwitch
+          label="새 멤버 모집"
+          title="새 멤버 모집"
+          hint="끄면 가입 신청을 받지 않아요."
+          checked={draft.recruiting}
+          disabled={store.busy}
+          onChange={(value) => change("recruiting", value)}
+        />
         {dirty && stamp !== crew.updatedAt && (
           <p className="crew-form-note">
             다른 활동으로 크루 정보가 변경됐어요. 현재 정보를 확인한 뒤 다시 저장해주세요.
@@ -230,7 +225,7 @@ function CrewAnnouncement({ store }: { store: CrewStore }) {
         onChange={(e) => setBody(e.target.value)}
         disabled={store.busy}
       />
-      <small>마크다운 지원 · 연락처나 비공개 정보를 적지 마세요.</small>
+      <small>마크다운을 쓸 수 있어요. 연락처나 비공개 정보는 적지 마세요.</small>
       {body && (
         <div className="crew-announcement-preview">
           <Markdown>{body}</Markdown>
@@ -260,7 +255,7 @@ function CrewEventManagement({ store }: { store: CrewStore }) {
           disabled={store.busy}
           onClick={() => store.loadAvailable()}
         >
-          <Plus size={14} />내 행사 찾기
+          <Plus size={14} aria-hidden="true" />내 행사 찾기
         </button>
       </div>
       <p className="crew-form-note">내가 등록하거나 담당하는 모집글을 연결할 수 있어요.</p>
@@ -297,24 +292,23 @@ function CrewEventManagement({ store }: { store: CrewStore }) {
               </option>
             ))}
           </select>
-          <button className="participation-primary" disabled={store.busy || !selected}>
-            연결
+          <button className="participation-secondary" disabled={store.busy || !selected}>
+            행사 연결
           </button>
         </form>
       )}
       <div className="crew-event-list">
         {store.data.events.map((event) => (
-          <div key={event.postId} className="crew-event-row">
+          <div key={event.postId} className="crew-event-row ui-row">
             <div>
-              <Link href={postPath(event.postId)}>
-                {event.title}
-                <ArrowUpRight size={14} />
+              <Link className="ui-row-link" href={postPath(event.postId)}>
+                {event.title} <ArrowUpRight size={14} aria-hidden="true" />
               </Link>
               <small>{crewDate(event.startsAt)}</small>
               <RecordBacklink postId={event.postId} />
             </div>
             <button
-              className="crew-text-button"
+              className="crew-text-button ui-row-action"
               disabled={store.busy}
               onClick={() => {
                 if (
@@ -364,7 +358,7 @@ function CrewContributionForm({ store }: { store: CrewStore }) {
     <section className="crew-panel">
       <div className="crew-section-heading">
         <h2>
-          <CheckCircle2 size={17} />
+          <CheckCircle2 size={17} aria-hidden="true" />
           참여 기여 확인
         </h2>
       </div>
@@ -391,7 +385,7 @@ function CrewContributionForm({ store }: { store: CrewStore }) {
                   >
                     {event.title}
                     {!event.endsAt || new Date(event.endsAt).getTime() > Date.now()
-                      ? " · 종료 후 확인"
+                      ? " 종료 후 확인"
                       : ""}
                   </option>
                 ))}
@@ -429,7 +423,7 @@ function CrewContributionForm({ store }: { store: CrewStore }) {
             />
           </label>
           <small>
-            확인된 기여는 크루 활동 기록에 공개됩니다. 활동점수 5점 · 행사별 1회, 하루 최대 10점.
+            확인된 기여는 크루 활동 기록에 공개됩니다. 행사별 1회 5점, 하루 최대 10점을 받습니다.
           </small>
           {error && (
             <p className="crew-alert" role="alert">
@@ -437,7 +431,7 @@ function CrewContributionForm({ store }: { store: CrewStore }) {
             </p>
           )}
           <div className="crew-form-actions">
-            <button className="participation-primary" disabled={store.busy}>
+            <button className="participation-secondary" disabled={store.busy}>
               기여 확인
             </button>
           </div>
@@ -513,7 +507,7 @@ function CrewOwnerSettings({ store }: { store: CrewStore }) {
               window.confirm(
                 "'" +
                   store.data.name +
-                  "'을 보관할까요? 새 가입·공지·행사 연결·멤버 변경이 중지됩니다.",
+                  "'을 보관할까요? 신규 가입, 공지, 행사 연결, 멤버 변경이 중지됩니다.",
               )
             )
               void store.mutate("/archive", {}, "POST", "크루를 보관했어요.");
@@ -528,13 +522,14 @@ function CrewOwnerSettings({ store }: { store: CrewStore }) {
 export function CrewDetailView({ initial, canWrite }: { initial: CrewDetail; canWrite: boolean }) {
   const store = useCrew(initial, canWrite),
     crew = store.data;
-  const [tab, setTab] = useState<"overview" | "members" | "activity" | "management" | "chat">(
-      "overview",
-    ),
-    [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("tab") === "chat") setTab("chat");
-  }, []);
+  const [hidden, setHidden] = useState(false);
+  const selected = useSearchParams().get("tab");
+  function setTab(value: string) {
+    const url = new URL(window.location.href);
+    if (value === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", value);
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
   const canManage =
     store.canWrite && !crew.archived && (crew.myRole === "owner" || crew.myRole === "manager");
   const canConfirm =
@@ -543,8 +538,6 @@ export function CrewDetailView({ initial, canWrite }: { initial: CrewDetail; can
     !!crew.myRole &&
     crew.events.some((event) => event.canVerify);
   const canChat = store.canWrite && !!crew.myRole;
-  const activeTab =
-    (tab === "management" && !canManage) || (tab === "chat" && !canChat) ? "overview" : tab;
   const tabs = [
     { id: "overview", name: "소개" },
     { id: "members", name: "멤버" },
@@ -552,16 +545,16 @@ export function CrewDetailView({ initial, canWrite }: { initial: CrewDetail; can
     { id: "activity", name: "활동" },
     ...(canManage ? [{ id: "management", name: "관리" }] : []),
   ] as const;
+  const activeTab = tabs.find(({ id }) => id === selected)?.id ?? "overview";
   return (
     <ParticipationShell>
       <Link className="crew-back-link" href="/players?tab=crews">
-        <ArrowLeft size={15} />
-        크루 둘러보기
+        <ArrowLeft size={15} aria-hidden="true" /> 크루 둘러보기
       </Link>
       {hidden ? (
         <section className="crew-panel crew-empty">
           <h1>이 크루는 숨겨졌어요.</h1>
-          <p>다른 팀을 찾아보세요.</p>
+          <p>다른 크루는 목록에서 볼 수 있어요.</p>
           <Link className="participation-primary" href="/players?tab=crews">
             크루 목록
           </Link>
@@ -569,33 +562,32 @@ export function CrewDetailView({ initial, canWrite }: { initial: CrewDetail; can
       ) : (
         <>
           <section className="crew-detail-hero">
+            <h1>{crew.name}</h1>
             <div className="crew-hero-line">
-              <span className="crew-eyebrow">
-                <Handshake size={15} />
+              <span className={review.withIcon}>
+                <Handshake size={15} aria-hidden="true" />{" "}
                 {CATEGORIES.find((c) => c.slug === crew.category)?.name}
               </span>
               <span className="crew-state">
                 {crew.archived ? "보관된 크루" : crew.recruiting ? "멤버 모집 중" : "모집 마감"}
               </span>
-              {crew.myRole && (
-                <span className="crew-state is-outline">{CREW_ROLE_LABELS[crew.myRole]}</span>
+              {crew.myRole && activeTab !== "overview" && (
+                <span className="crew-my-role">{CREW_ROLE_LABELS[crew.myRole]}</span>
               )}
             </div>
-            <h1>{crew.name}</h1>
             <p>
-              <MapPin size={15} />
+              <MapPin size={15} aria-hidden="true" />
               {crew.region || "지역 자유"}
             </p>
             <CrewStatusStats crew={crew} />
           </section>
-          <nav className="crew-detail-tabs" aria-label="크루 상세 메뉴">
+          <nav className="crew-detail-tabs ui-segments" aria-label="크루 상세 메뉴">
             {tabs.map((item) => (
               <button
                 type="button"
                 key={item.id}
                 aria-pressed={activeTab === item.id}
-                className={activeTab === item.id ? "active" : ""}
-                onClick={() => setTab(item.id as typeof tab)}
+                onClick={() => setTab(item.id)}
               >
                 {item.name}
               </button>
@@ -611,7 +603,7 @@ export function CrewDetailView({ initial, canWrite }: { initial: CrewDetail; can
                   disabled={store.busy}
                   onClick={() => store.refresh()}
                 >
-                  현재 정보 확인
+                  크루 정보 다시 불러오기
                 </button>
               )}
             </p>
@@ -620,7 +612,7 @@ export function CrewDetailView({ initial, canWrite }: { initial: CrewDetail; can
             <div className="crew-detail-sections">
               <section className="crew-panel">
                 <div className="crew-section-heading">
-                  <h2>우리 크루는요</h2>
+                  <h2>크루 소개</h2>
                 </div>
                 <p className="crew-description">{crew.description}</p>
                 <CrewJoinPanel
@@ -633,23 +625,25 @@ export function CrewDetailView({ initial, canWrite }: { initial: CrewDetail; can
               <section className="crew-panel">
                 <div className="crew-section-heading">
                   <h2>
-                    <CalendarDays size={17} />
+                    <CalendarDays size={17} aria-hidden="true" />
                     함께하는 행사
                   </h2>
                   <span>{crew.events.length}회</span>
                 </div>
                 <div className="crew-event-list">
                   {crew.events.map((event) => (
-                    <article className="crew-event-row" key={event.postId}>
+                    <article className="crew-event-row ui-row" key={event.postId}>
                       <div>
-                        <Link href={postPath(event.postId)}>
-                          {event.title}
-                          <ArrowUpRight size={14} />
+                        <Link className="ui-row-link" href={postPath(event.postId)}>
+                          {event.title} <ArrowUpRight size={14} aria-hidden="true" />
                         </Link>
                         <small>{crewDate(event.startsAt)}</small>
                       </div>
-                      <Link className="crew-text-button" href={"/events/" + event.postId}>
-                        참가 · 공지방
+                      <Link
+                        className="crew-text-button ui-row-action"
+                        href={"/events/" + event.postId}
+                      >
+                        참가 안내와 공지방
                       </Link>
                     </article>
                   ))}
@@ -658,16 +652,6 @@ export function CrewDetailView({ initial, canWrite }: { initial: CrewDetail; can
                   <p className="crew-form-note">아직 연결된 행사가 없어요.</p>
                 )}
               </section>
-              {canChat && (
-                <section className="crew-panel">
-                  <div className="crew-section-heading">
-                    <h2>크루원과 이야기해요</h2>
-                    <button className="participation-primary" onClick={() => setTab("chat")}>
-                      톡방 입장
-                    </button>
-                  </div>
-                </section>
-              )}
               <CrewContributions
                 page={crew.contributions}
                 busy={store.busy}

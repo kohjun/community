@@ -1,5 +1,8 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
+  DRAWING_CHOICE_SECONDS,
+  DRAWING_GUESS_LIMIT,
+  DRAWING_GUESS_INTERVAL_MS,
   DRAWING_MODES,
   normalizeDrawingAnswer,
   type CreativePlayerAction,
@@ -7,6 +10,7 @@ import {
   type DrawingState,
   type DrawingView,
 } from "../domain/creative-games";
+import { DRAWING_WORDS } from "./drawing-words";
 import { AppError } from "./errors";
 const prompts = [
   "떡볶이를 먹는 펭귄",
@@ -65,6 +69,25 @@ function enter(s: DrawingState, stage: DrawingState["stage"], now: number, secon
   s.endsAt = seconds === null ? null : now + seconds * 1000;
   s.paused = null;
 }
+function chooseWord(s: DrawingState, index: number, now: number) {
+  const count = s.settings.choices ?? 1;
+  const deck = s.wordDeck;
+  const word = deck?.[index];
+  if (!deck || !word || !Number.isInteger(index) || index < 0 || index >= count)
+    throw new AppError("VALIDATION", "화면에 나온 제시어 중 하나를 골라주세요.");
+  const chain = current(s)!;
+  chain.prompt = word;
+  chain.interpretation = word;
+  // Discard all the candidates, including the ones only this artist saw.
+  deck.splice(0, count);
+  enter(s, "live", now, s.settings.seconds);
+}
+function beginLiveTurn(s: DrawingState, now: number) {
+  // Older games already assigned every prompt at the start of the set.
+  if (current(s)?.prompt) enter(s, "live", now, s.settings.seconds);
+  else if ((s.settings.choices ?? 1) > 1) enter(s, "choose", now, DRAWING_CHOICE_SECONDS);
+  else chooseWord(s, 0, now);
+}
 function beginSet(s: DrawingState, now: number) {
   s.set++;
   s.index = 0;
@@ -86,12 +109,10 @@ function beginSet(s: DrawingState, now: number) {
     winner: null,
   }));
   if (s.settings.mode === "live") {
-    for (const c of s.chains) {
-      c.finalPainter = c.author;
-      c.prompt = prompts[randomInt(prompts.length)]!;
-      c.interpretation = c.prompt;
-    }
-    enter(s, "live", now, s.settings.seconds);
+    if (s.set === 1 || !s.wordDeck)
+      s.wordDeck = shuffle(DRAWING_WORDS).slice(0, n * s.settings.sets * (s.settings.choices ?? 1));
+    for (const c of s.chains) c.finalPainter = c.author;
+    beginLiveTurn(s, now);
   } else enter(s, "prompt", now, 30);
 }
 export function startDrawing(
@@ -158,7 +179,8 @@ function nextChain(s: DrawingState, now: number) {
     finishSet(s, now);
     return;
   }
-  if (s.settings.mode === "relay") enter(s, "gallery", now, 15);
+  if (s.settings.mode === "live") beginLiveTurn(s, now);
+  else if (s.settings.mode === "relay") enter(s, "gallery", now, 15);
   else if (current(s)!.skipped) enter(s, "review", now, 5);
   else enter(s, "live", now, s.settings.seconds);
 }
@@ -183,7 +205,8 @@ function advance(s: DrawingState, now: number) {
       now,
       current(s)?.skipped ? 5 : s.settings.mode === "relay" ? 15 : s.settings.seconds,
     );
-  } else if (s.stage === "live") enter(s, "judging", now, 10);
+  } else if (s.stage === "choose") chooseWord(s, 0, now);
+  else if (s.stage === "live") enter(s, "judging", now, 10);
   else if (s.stage === "judging") review(s, now);
   else if (s.stage === "review" || s.stage === "gallery") nextChain(s, now);
   else if (s.stage === "voting") finishSet(s, now);
@@ -224,6 +247,12 @@ export function actDrawing(s: DrawingState, id: string, action: CreativePlayerAc
   if (s.paused !== null) throw new AppError("CONFLICT", "잠시 쉬는 중이에요.");
   const assignment = drawingAssignment(s, id),
     c = current(s);
+  if (action.action === "drawing-choose") {
+    if (s.stage !== "choose" || id !== c?.finalPainter)
+      throw new AppError("FORBIDDEN", "지금 그릴 사람만 제시어를 고를 수 있어요.");
+    chooseWord(s, action.choice, now);
+    return;
+  }
   if (action.action === "drawing-text") {
     if (!assignment || !["prompt", "interpret"].includes(s.stage))
       throw new AppError("FORBIDDEN", "지금은 문장을 제출할 차례가 아니에요.");
@@ -253,7 +282,10 @@ export function actDrawing(s: DrawingState, id: string, action: CreativePlayerAc
     )
       throw new AppError("FORBIDDEN", "이번 정답을 알고 있는 사람은 추리하지 않아요.");
     const mine = s.guesses.filter((g) => g.playerId === id);
-    if (mine.length >= 20 || now - (mine.at(-1)?.receivedAt ?? 0) < 1000)
+    if (
+      mine.length >= DRAWING_GUESS_LIMIT ||
+      (mine.length && now - mine.at(-1)!.receivedAt < DRAWING_GUESS_INTERVAL_MS)
+    )
       throw new AppError("RATE_LIMITED", "잠시 생각한 뒤 다시 제출해주세요.");
     const accepted =
       normalizeDrawingAnswer(action.text) === normalizeDrawingAnswer(c.interpretation ?? "");
@@ -290,9 +322,54 @@ export function actDrawing(s: DrawingState, id: string, action: CreativePlayerAc
   }
   throw new AppError("VALIDATION", "현재 게임의 동작을 사용해주세요.");
 }
+const initials = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+function wordHint(
+  s: DrawingState,
+  now: number,
+  word: string | null,
+): Pick<DrawingView, "hint" | "nextHintAt"> {
+  if (!word) return { hint: null, nextHintAt: null };
+  const duration = s.settings.seconds * 1000;
+  const elapsed = duration - (s.paused ?? s.endsAt! - now);
+  const showLength = elapsed >= duration / 3;
+  const showInitials = s.settings.hints === 2 && elapsed >= (duration * 2) / 3;
+  const next = !showLength ? 1 : !showInitials && s.settings.hints === 2 ? 2 : null;
+  return {
+    hint: showLength
+      ? {
+          length: word.length,
+          initials: showInitials
+            ? Array.from(
+                word,
+                (ch) => initials[Math.floor((ch.charCodeAt(0) - 0xac00) / (21 * 28))],
+              ).join("")
+            : null,
+        }
+      : null,
+    nextHintAt: next && s.endsAt !== null ? s.endsAt - duration + (duration * next) / 3 : null,
+  };
+}
+
+/** After a shared prefix, skip one substitution, insertion or deletion and compare the rest. */
+function oneLetterAway(guess: string, word: string) {
+  const a = Array.from(normalizeDrawingAnswer(guess));
+  const b = Array.from(normalizeDrawingAnswer(word));
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (i === a.length && i === b.length) return false;
+  return (
+    a.slice(a.length >= b.length ? i + 1 : i).join("") ===
+    b.slice(b.length >= a.length ? i + 1 : i).join("")
+  );
+}
 export function drawingView(s: DrawingState, id: string | null, now: number): DrawingView {
   const c = current(s),
     judge = s.settings.mode === "mix" ? c?.interpreter : c?.finalPainter;
+  const hintedWord =
+    s.stage === "live" && s.settings.mode === "live" && s.settings.hints
+      ? (c?.interpretation ?? null)
+      : null;
   const final = ["result", "aborted"].includes(s.stage),
     publicStage = ["review", "gallery", "voting"].includes(s.stage);
   const revealed = final
@@ -326,7 +403,12 @@ export function drawingView(s: DrawingState, id: string | null, now: number): Dr
       s.runId && c && ["live", "judging"].includes(s.stage)
         ? `${s.runId}:${s.set}:${c.id}:final`
         : null,
-    artistId: ["live", "judging"].includes(s.stage) ? (c?.finalPainter ?? null) : null,
+    wordChoices:
+      s.stage === "choose" && id === c?.finalPainter
+        ? (s.wordDeck?.slice(0, s.settings.choices ?? 1) ?? [])
+        : [],
+    ...wordHint(s, now, hintedWord),
+    artistId: ["choose", "live", "judging"].includes(s.stage) ? (c?.finalPainter ?? null) : null,
     judgeId: ["live", "judging"].includes(s.stage) ? (judge ?? null) : null,
     canGuess:
       s.stage === "live" &&
@@ -338,7 +420,11 @@ export function drawingView(s: DrawingState, id: string | null, now: number): Dr
     guesses: (id === judge || publicStage || final
       ? s.guesses
       : s.guesses.filter((g) => g.playerId === id)
-    ).map((g) => ({ ...g })),
+    ).map((g) =>
+      hintedWord && g.playerId === id && !g.accepted && oneLetterAway(g.text, hintedWord)
+        ? { ...g, near: true }
+        : { ...g },
+    ),
     revealed,
     submitted: !!(assignment && key && s.chains.find((c) => c.id === assignment.chainId)?.[key]),
     submittedCount: key ? s.chains.filter((c) => !!c[key]).length : 0,

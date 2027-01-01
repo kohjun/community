@@ -151,7 +151,7 @@ export function SubmittedApplicationDetails({
     <details className="application-response-details">
       <summary>
         <CheckCircle2 size={15} aria-hidden />
-        질문 답변 · 요청사항
+        질문 답변과 요청사항
         {!completed && <small>답변 대기</small>}
       </summary>
       {!completed && <p>참가자가 질문 답변과 정보 제공 동의를 아직 제출하지 않았어요.</p>}

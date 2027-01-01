@@ -1,16 +1,346 @@
 "use client";
 import {
   forwardRef,
+  useCallback,
   useEffect,
+  useId,
   useImperativeHandle,
   useRef,
   useState,
   type PointerEvent,
+  type ReactNode,
 } from "react";
-import { Eraser, Undo2, Trash2, Wifi, LoaderCircle } from "lucide-react";
+import {
+  ChevronDown,
+  Circle,
+  Eraser,
+  Pencil,
+  Slash,
+  Square,
+  Undo2,
+  Trash2,
+  Wifi,
+  LoaderCircle,
+} from "lucide-react";
 import { appRequest } from "@/lib/api-client";
-import { paintInk, replayInk, type InkCommand, type InkEvent } from "@/domain/game-ink";
+import {
+  INK_PALETTE,
+  paintInk,
+  replayInk,
+  shapePoints,
+  type InkCommand,
+  type InkEvent,
+  type InkPoint,
+  type InkShape,
+  type InkStroke,
+} from "@/domain/game-ink";
 import styles from "./creative-games.module.css";
+
+const tools = [
+  ["pen", "자유펜", Pencil],
+  ["eraser", "지우개", Eraser],
+  ["line", "직선", Slash],
+  ["rectangle", "사각형", Square],
+  ["ellipse", "타원", Circle],
+] as const;
+type Tool = (typeof tools)[number][0];
+type Colour = keyof typeof INK_PALETTE;
+type Draft = {
+  pointer: number;
+  shape: InkShape | null;
+  start: InkPoint;
+  last: InkPoint;
+  command: InkStroke;
+};
+
+function Toolbar({
+  label,
+  target,
+  picker,
+  children,
+}: {
+  label: string;
+  target: string;
+  picker?: string;
+  children: ReactNode;
+}) {
+  const bar = useRef<HTMLDivElement>(null);
+  const id = useId();
+  useEffect(() => {
+    const node = bar.current!;
+    const buttons = Array.from(node.querySelectorAll("button"));
+    const hints = new Map<HTMLButtonElement, HTMLElement>();
+    if (
+      "interestForElement" in HTMLButtonElement.prototype &&
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+      CSS.supports("position-area", "block-end")
+    ) {
+      for (const button of buttons) {
+        if (!button.title || button.hasAttribute("aria-expanded")) continue;
+        const hint = document.createElement("div");
+        hint.id = `${id}-hint-${hints.size}`;
+        hint.popover = "hint";
+        hint.className = styles.toolHint!;
+        hint.textContent = button.title;
+        button.setAttribute("interestfor", hint.id);
+        button.removeAttribute("title");
+        document.body.append(hint);
+        hints.set(button, hint);
+      }
+    }
+    const activate = ({ target }: FocusEvent) => {
+      for (const button of buttons) button.tabIndex = button === target ? 0 : -1;
+    };
+    const navigate = (event: KeyboardEvent) => {
+      const index = buttons.indexOf(event.target as HTMLButtonElement);
+      if (index < 0) return;
+      const right = getComputedStyle(node).direction === "rtl" ? -1 : 1;
+      const { key } = event;
+      let next;
+      if (key === "Home") next = 0;
+      else if (key === "End") next = buttons.length - 1;
+      else if (key === "ArrowLeft" || key === "ArrowRight")
+        next = (index + (key === "ArrowRight" ? right : -right) + buttons.length) % buttons.length;
+      else return;
+      event.preventDefault();
+      buttons[next]?.focus();
+    };
+    if (!("focusGroup" in HTMLElement.prototype)) {
+      buttons.forEach((button, i) => {
+        button.tabIndex = i === 0 ? 0 : -1;
+      });
+      node.addEventListener("focusin", activate);
+      node.addEventListener("keydown", navigate);
+    }
+    if (picker)
+      node
+        .querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+        ?.focus({ preventScroll: true });
+    return () => {
+      node.removeEventListener("focusin", activate);
+      node.removeEventListener("keydown", navigate);
+      for (const [button, hint] of hints) {
+        button.title = hint.textContent ?? "";
+        button.removeAttribute("interestfor");
+        hint.remove();
+      }
+    };
+  }, [id, picker]);
+  return (
+    <div
+      ref={bar}
+      id={picker}
+      role="toolbar"
+      aria-label={label}
+      aria-controls={target}
+      {...{ focusgroup: "toolbar wrap" }}
+      className={picker ? styles.toolPicker : styles.toolbar}
+    >
+      {children}
+    </div>
+  );
+}
+
+function WidthDot({ width }: { width: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={styles.widthDot}
+      style={{ inlineSize: width / 2 + 3, blockSize: width / 2 + 3 }}
+    />
+  );
+}
+
+function DrawingTools({
+  target,
+  tool,
+  setTool,
+  colour,
+  setColour,
+  width,
+  setWidth,
+  canUndo,
+  undo,
+  clear,
+}: {
+  target: string;
+  tool: Tool;
+  setTool: (tool: Tool) => void;
+  colour: Colour;
+  setColour: (colour: Colour) => void;
+  width: number;
+  setWidth: (width: number) => void;
+  canUndo: boolean;
+  undo: () => void;
+  clear: () => void;
+}) {
+  const [picker, setPicker] = useState<"colour" | "width" | null>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const pickerId = useId();
+  function closePicker() {
+    setPicker(null);
+    trigger.current?.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    if (!picker) return;
+    const dismiss = (event: Event) => {
+      if (!wrapper.current?.contains(event.target as Node)) setPicker(null);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [picker]);
+  return (
+    <div
+      ref={wrapper}
+      className={styles.toolArea}
+      onKeyDown={(e) => {
+        if (picker && e.key === "Escape") {
+          e.stopPropagation();
+          closePicker();
+        }
+      }}
+    >
+      <Toolbar label="그림 도구" target={target}>
+        <div className={styles.toolGroup} role="group" aria-label="그리기 방식">
+          {tools.map(([value, label, Icon]) => (
+            <button
+              type="button"
+              className={styles.tool}
+              key={value}
+              aria-label={label}
+              title={label}
+              aria-pressed={tool === value}
+              onClick={() => {
+                setPicker(null);
+                setTool(value);
+              }}
+            >
+              <Icon size={19} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        <span role="separator" aria-orientation="vertical" className={styles.toolDivider} />
+        <div className={styles.toolGroup} role="group" aria-label="선 모양">
+          {(["colour", "width"] as const).map((option) => {
+            const label = option === "colour" ? `펜 색상 ${colour}` : `펜 굵기 ${width}px`;
+            return (
+              <button
+                key={option}
+                type="button"
+                className={styles.tool}
+                aria-label={label}
+                title={label}
+                aria-expanded={picker === option}
+                aria-controls={picker === option ? pickerId : undefined}
+                onClick={(e) => {
+                  trigger.current = e.currentTarget;
+                  setPicker(picker === option ? null : option);
+                }}
+              >
+                {option === "colour" ? (
+                  <span
+                    className={styles.colour}
+                    style={{ backgroundColor: INK_PALETTE[colour] }}
+                  />
+                ) : (
+                  <>
+                    <WidthDot width={width} />
+                    {width}
+                  </>
+                )}
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+        <span role="separator" aria-orientation="vertical" className={styles.toolDivider} />
+        <div className={styles.toolGroup} role="group" aria-label="그림 편집">
+          <button
+            type="button"
+            className={styles.tool}
+            aria-disabled={!canUndo}
+            aria-label="마지막 선 되돌리기"
+            title="마지막 선 되돌리기"
+            aria-keyshortcuts="Control+Z Meta+Z"
+            onClick={() => {
+              if (canUndo) {
+                setPicker(null);
+                undo();
+              }
+            }}
+          >
+            <Undo2 size={18} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={styles.tool}
+            aria-disabled={!canUndo}
+            aria-label="그림 전체 지우기"
+            title="그림 전체 지우기"
+            onClick={() => {
+              if (canUndo) {
+                setPicker(null);
+                clear();
+              }
+            }}
+          >
+            <Trash2 size={18} aria-hidden="true" />
+          </button>
+        </div>
+      </Toolbar>
+      {picker && (
+        <Toolbar
+          key={picker}
+          picker={pickerId}
+          target={target}
+          label={picker === "colour" ? "색상 선택" : "굵기 선택"}
+        >
+          {picker === "colour"
+            ? (Object.keys(INK_PALETTE) as Colour[]).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className={styles.tool}
+                  title={`펜 색상 ${name}`}
+                  aria-label={`펜 색상 ${name}`}
+                  aria-pressed={name === colour}
+                  onClick={() => {
+                    setColour(name);
+                    if (tool === "eraser") setTool("pen");
+                    closePicker();
+                  }}
+                >
+                  <span className={styles.colour} style={{ backgroundColor: INK_PALETTE[name] }} />
+                </button>
+              ))
+            : [2, 4, 10, 20, 30].map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  className={styles.tool}
+                  title={`펜 굵기 ${w}px`}
+                  aria-label={`펜 굵기 ${w}px`}
+                  aria-pressed={w === width}
+                  onClick={() => {
+                    setWidth(w);
+                    closePicker();
+                  }}
+                >
+                  <WidthDot width={w} />
+                  {w}
+                </button>
+              ))}
+        </Toolbar>
+      )}
+    </div>
+  );
+}
+
 export type CanvasHandle = { image: () => Promise<Blob> };
 export const GameCanvas = forwardRef<
   CanvasHandle,
@@ -22,13 +352,19 @@ export const GameCanvas = forwardRef<
     inflight = useRef<{ seq: number; command: InkCommand } | null>(null),
     nextSeq = useRef(1),
     socket = useRef<WebSocket | null>(null),
-    stroke = useRef<{ id: string; points: [number, number][] } | null>(null),
-    active = useRef<number | null>(null);
-  const [colour, setColour] = useState("#111827"),
+    draft = useRef<Draft | null>(null),
+    frame = useRef<number | null>(null);
+  const id = useId();
+  const [tool, setTool] = useState<Tool>("pen"),
+    [colour, setColour] = useState<Colour>("검정"),
     [width, setWidth] = useState(4),
+    [hasInk, setHasInk] = useState(false),
+    [feedback, setFeedback] = useState(""),
     [ready, setReady] = useState(false),
     [message, setMessage] = useState("그림판에 연결하고 있어요.");
-  const draw = () => {
+  const draw = useCallback(() => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
     const c = canvas.current,
       ctx = c?.getContext("2d");
     if (!c || !ctx) return;
@@ -39,46 +375,62 @@ export const GameCanvas = forwardRef<
       seq = inflight.current.seq;
     }
     for (const command of queue.current) future.push({ seq: ++seq, command });
-    if (stroke.current?.points.length)
-      future.push({
-        seq: ++seq,
-        command: {
-          op: "stroke",
-          id: stroke.current.id,
-          points: [...stroke.current.points],
-          colour: colour as "#111827",
-          width,
-        },
-      });
-    paintInk(ctx, replayInk(future), c.width, c.height);
-  };
-  const render = useRef(draw);
-  render.current = draw;
-  const add = (command: InkCommand) => {
-    queue.current.push(command);
-    render.current();
-  };
-  const flush = () => {
-    if (!stroke.current?.points.length) return;
-    if (stroke.current?.points.length) {
-      queue.current.push({
-        op: "stroke",
-        id: stroke.current.id,
-        points: stroke.current.points.splice(0, 128),
-        colour: colour as "#111827",
-        width,
-      });
-    }
-    render.current();
-  };
-  const flushing = useRef(flush);
-  flushing.current = flush;
+    const preview = draft.current?.command;
+    if (preview?.points.length) future.push({ seq: ++seq, command: preview });
+    const strokes = replayInk(future);
+    if (!draft.current) setHasInk(strokes.length > 0);
+    paintInk(ctx, strokes, c.width, c.height);
+  }, []);
+  const flush = useCallback((finish = false) => {
+    const active = draft.current;
+    // Only the released shape goes on the wire. Pen strokes stream as the pointer moves.
+    if (!active || (active.shape && !finish)) return;
+    const { command } = active;
+    if (command.points.length) queue.current.push({ ...command, points: command.points.splice(0) });
+    if (finish) draft.current = null;
+  }, []);
+  const edit = useCallback(
+    (op: "undo" | "clear") => {
+      if (!editable || !ready || !hasInk || draft.current) return;
+      if (op === "clear" && !confirm("지금 그린 그림을 모두 지울까요?")) return;
+      queue.current.push({ op });
+      setFeedback(op === "undo" ? "마지막 선을 되돌렸어요." : "그림을 모두 지웠어요.");
+      draw();
+    },
+    [editable, ready, hasInk, draw],
+  );
+  useEffect(() => {
+    if (!editable || !ready) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.key.toLowerCase() !== "z"
+      )
+        return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest("input,textarea,select,[role=textbox],[role=dialog]"))
+      )
+        return;
+      event.preventDefault();
+      edit("undo");
+    };
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, [editable, ready, edit]);
   useImperativeHandle(
     ref,
     () => ({
       image: () =>
         new Promise((resolve, reject) => {
-          flushing.current();
+          flush(true);
+          draw();
           const c = canvas.current;
           if (!c) {
             reject(new Error("그림판을 확인해주세요."));
@@ -91,28 +443,21 @@ export const GameCanvas = forwardRef<
           );
         }),
     }),
-    [],
+    [flush, draw],
   );
   useEffect(() => {
-    const c = canvas.current;
-    if (!c) return;
-    const resize = () => {
-      c.width = 800;
-      c.height = 600;
-      render.current();
-    };
-    resize();
-  }, [canvasId]);
-  useEffect(() => {
     let live = true,
+      synced = false,
       retry: ReturnType<typeof setTimeout> | undefined;
     const controller = new AbortController();
     events.current = [];
     queue.current = [];
     inflight.current = null;
+    draft.current = null;
     nextSeq.current = 1;
     setReady(false);
-    render.current();
+    setFeedback("");
+    draw();
     const connect = async () => {
       if (!live) return;
       setMessage("그림판에 연결하고 있어요.");
@@ -138,9 +483,16 @@ export const GameCanvas = forwardRef<
           if (data.canvas && data.canvas !== canvasId) return;
           if (data.type === "snapshot") {
             events.current = data.events;
-            nextSeq.current = (events.current.at(-1)?.seq ?? 0) + 1;
+            const next = (events.current.at(-1)?.seq ?? 0) + 1;
+            // A reconnect may have lost the frame or just its acknowledgement.
+            // Resume only the same sequence, never replay edits onto a divergent snapshot.
+            if (!synced && inflight.current?.seq === next)
+              queue.current.unshift(inflight.current.command);
+            else if (synced || next !== nextSeq.current) queue.current = [];
+            nextSeq.current = next;
             inflight.current = null;
-            queue.current = [];
+            draft.current = null;
+            synced = true;
           }
           if (data.type === "ink" && data.event.seq > (events.current.at(-1)?.seq ?? 0))
             events.current.push(data.event);
@@ -152,7 +504,7 @@ export const GameCanvas = forwardRef<
             setReady(true);
             setMessage(
               editable
-                ? "자동 저장 중 · 손가락이나 펜으로 그려보세요."
+                ? "그림을 자동으로 저장하고 있어요."
                 : "실시간으로 그려지는 모습을 보고 있어요.",
             );
           }
@@ -160,13 +512,17 @@ export const GameCanvas = forwardRef<
             setReady(false);
             inflight.current = null;
             queue.current = [];
-            stroke.current = null;
+            draft.current = null;
             setMessage(data.message);
           }
-          render.current();
+          draw();
         };
         ws.onclose = () => {
           if (!live) return;
+          synced = false;
+          flush();
+          draft.current = null;
+          draw();
           setReady(false);
           setMessage("다시 연결하고 있어요. 저장된 그림을 복원할게요.");
           retry = setTimeout(() => void connect(), 1000);
@@ -181,7 +537,8 @@ export const GameCanvas = forwardRef<
     };
     void connect();
     const interval = setInterval(() => {
-      flushing.current();
+      if (!synced) return;
+      flush();
       const ws = socket.current;
       if (!ws || ws.readyState !== WebSocket.OPEN || inflight.current || !queue.current.length)
         return;
@@ -195,10 +552,12 @@ export const GameCanvas = forwardRef<
       controller.abort();
       clearInterval(interval);
       clearTimeout(retry);
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      frame.current = null;
       socket.current?.close();
       socket.current = null;
     };
-  }, [roomId, host, phaseId, canvasId, editable]);
+  }, [roomId, host, phaseId, canvasId, editable, draw, flush]);
   function point(e: PointerEvent<HTMLCanvasElement>): [number, number] {
     const r = e.currentTarget.getBoundingClientRect();
     return [
@@ -206,88 +565,52 @@ export const GameCanvas = forwardRef<
       Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
     ];
   }
+  function move(e: PointerEvent<HTMLCanvasElement>, finish: boolean) {
+    const active = draft.current;
+    if (active?.pointer !== e.pointerId) return;
+    const p = point(e);
+    if (active.shape) {
+      active.command.points = shapePoints(active.shape, active.start, p);
+    } else {
+      const distance = Math.hypot(p[0] - active.last[0], p[1] - active.last[1]);
+      if (distance > (finish ? 0 : 0.0015)) {
+        active.command.points.push(p);
+        active.last = p;
+        if (active.command.points.length >= 128) flush();
+      }
+    }
+    if (finish) {
+      flush(true);
+      draw();
+    } else if (frame.current === null) frame.current = requestAnimationFrame(draw);
+  }
+  function cancel(e: PointerEvent<HTMLCanvasElement>) {
+    if (draft.current?.pointer !== e.pointerId) return;
+    flush();
+    draft.current = null;
+    draw();
+  }
   return (
     <div className={styles.canvasWrap}>
       {editable && (
-        <div className={styles.toolbar} role="group" aria-label="그림 도구">
-          {/* Most-used first; "clear all" sits last so it is never hit by accident. */}
-          <button
-            type="button"
-            className={styles.tool}
-            disabled={!ready}
-            aria-label="마지막 선 되돌리기"
-            title="되돌리기"
-            onClick={() => {
-              flushing.current();
-              add({ op: "undo" });
-            }}
-          >
-            <Undo2 size={18} />
-          </button>
-          <button
-            type="button"
-            className={styles.tool}
-            aria-label="지우개"
-            title="지우개"
-            aria-pressed={colour === "#ffffff"}
-            onClick={() => {
-              flushing.current();
-              setColour("#ffffff");
-            }}
-          >
-            <Eraser size={18} />
-          </button>
-          <button
-            type="button"
-            className={styles.tool}
-            aria-label={`펜 굵기 ${width === 4 ? "가늘게" : width === 10 ? "보통" : "굵게"} · 눌러서 바꾸기`}
-            title="펜 굵기"
-            onClick={() => {
-              flushing.current();
-              setWidth((v) => (v === 4 ? 10 : v === 10 ? 20 : 4));
-            }}
-          >
-            <span
-              className={styles.widthDot}
-              style={{ inlineSize: width / 2 + 4, blockSize: width / 2 + 4 }}
-            />
-          </button>
-          <span className={styles.toolDivider} aria-hidden="true" />
-          {["#111827", "#0A84FE", "#ef4444", "#f59e0b", "#22c55e", "#8b5cf6"].map((c) => (
-            <button
-              type="button"
-              className={styles.tool}
-              key={c}
-              disabled={!ready}
-              aria-label={`펜 색상 ${{ "#111827": "검정", "#0A84FE": "파랑", "#ef4444": "빨강", "#f59e0b": "주황", "#22c55e": "초록", "#8b5cf6": "보라" }[c]}`}
-              aria-pressed={colour === c}
-              onClick={() => {
-                flushing.current();
-                setColour(c);
-              }}
-            >
-              <span className={styles.colour} style={{ background: c }} />
-            </button>
-          ))}
-          <span className={styles.toolDivider} aria-hidden="true" />
-          <button
-            type="button"
-            className={styles.tool}
-            disabled={!ready}
-            aria-label="그림 전체 지우기"
-            title="전체 지우기"
-            onClick={() => {
-              if (confirm("지금 그린 그림을 모두 지울까요?")) {
-                stroke.current = null;
-                add({ op: "clear" });
-              }
-            }}
-          >
-            <Trash2 size={18} />
-          </button>
-        </div>
+        <DrawingTools
+          target={id}
+          tool={tool}
+          setTool={setTool}
+          colour={colour}
+          setColour={setColour}
+          width={width}
+          setWidth={setWidth}
+          canUndo={ready && hasInk}
+          undo={() => edit("undo")}
+          clear={() => edit("clear")}
+        />
       )}
+      <span role="status" className={styles.hiddenLabel}>
+        {feedback}
+      </span>
       <canvas
+        id={id}
         ref={canvas}
         className={styles.canvas}
         data-editable={editable && ready}
@@ -296,34 +619,30 @@ export const GameCanvas = forwardRef<
         width={800}
         height={600}
         onPointerDown={(e) => {
-          if (!editable || !ready || active.current !== null) return;
+          if (!editable || !ready || draft.current || e.button !== 0 || !e.isPrimary) return;
           e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
-          active.current = e.pointerId;
-          stroke.current = { id: crypto.randomUUID(), points: [point(e)] };
-          render.current();
+          const start = point(e);
+          setFeedback("");
+          draft.current = {
+            pointer: e.pointerId,
+            shape: tool === "pen" || tool === "eraser" ? null : tool,
+            start,
+            last: start,
+            command: {
+              op: "stroke",
+              id: crypto.randomUUID(),
+              colour: tool === "eraser" ? "#ffffff" : INK_PALETTE[colour],
+              width,
+              points: [start],
+            },
+          };
+          draw();
         }}
-        onPointerMove={(e) => {
-          if (active.current !== e.pointerId || !stroke.current) return;
-          const p = point(e),
-            last = stroke.current.points.at(-1);
-          if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.0015)
-            stroke.current.points.push(p);
-          if (stroke.current.points.length >= 128) flushing.current();
-          render.current();
-        }}
-        onPointerUp={(e) => {
-          if (active.current !== e.pointerId) return;
-          flushing.current();
-          stroke.current = null;
-          active.current = null;
-          render.current();
-        }}
-        onPointerCancel={() => {
-          flushing.current();
-          stroke.current = null;
-          active.current = null;
-        }}
+        onPointerMove={(e) => move(e, false)}
+        onPointerUp={(e) => move(e, true)}
+        onPointerCancel={cancel}
+        onLostPointerCapture={cancel}
       />
       <div className={styles.connection} data-ready={ready} role="status">
         {ready ? (

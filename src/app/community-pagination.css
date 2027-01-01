@@ -28,18 +28,18 @@
   border-radius: 9px;
   background: transparent;
   color: #728094;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 .community-page-nav button:hover:not(:disabled) {
-  background: var(--sl-paper-2);
+  background: var(--ui-hover);
   color: #0874dc;
 }
 .community-page-nav button[aria-current="page"] {
   border-color: #d2e7ff;
-  background: #edf6ff;
+  background: #fff;
   color: #0867c5;
   font-weight: 700;
 }
@@ -64,11 +64,10 @@
 .community-pagination > p {
   margin: 0;
   color: #8993a2;
-  font-size: 11px;
+  font-size: 12px;
 }
 .site-header .top-nav {
   overflow-x: auto;
-  scrollbar-width: none;
 }
 .site-header .top-nav > a,
 .site-header .top-nav > button {
@@ -111,12 +110,12 @@
   margin: 12px 0;
   border: 1px solid #d8e8fb;
   border-radius: 10px;
-  background: #f3f8ff;
+  background: #fff;
   color: #466489;
 }
 .community-feed-error p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.6;
 }
 .community-feed-error button {

@@ -1,6 +1,7 @@
 "use client";
 import { SnapPangStage } from "./snap-pang-stage";
 import { ClocktowerGameStage } from "./clocktower-game-stage";
+import dynamic from "next/dynamic";
 import { MafiaGameStage } from "./mafia-game-stage";
 import { DrawingGameStage } from "./drawing-game-stage";
 import { ClueGameStage } from "./clue-game-stage";
@@ -31,7 +32,12 @@ import type { SwitchableGameId } from "@/domain/game-room-switch";
 import { appRequest, RequestError } from "@/lib/api-client";
 import { connectGameRoom } from "@/lib/game-room-client";
 import { useMediaQuery } from "@/lib/use-media-query";
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
+import { useRacingFullscreen } from "@/lib/use-racing-fullscreen";
+import { RACE_COUNTDOWN_SECONDS } from "@/domain/racing-game";
+import { ICE_COUNTDOWN_SECONDS } from "@/domain/ice-brawl";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { formatDateTime } from "@/lib/ui-format";
+import { isGameResultReady } from "@/domain/game-share-card";
 import { trackEvent } from "@/lib/analytics-client";
 import styles from "./game-room.module.css";
 import { GameTutorial } from "./game-tutorial";
@@ -47,8 +53,26 @@ import { useEdge, useGameAudio } from "@/lib/useGameAudio";
 import { JuiceLayer } from "./juice-layer";
 import { GameRoundActionsTarget } from "./game-round-layout";
 import { GamePostPlayHub } from "./game-post-play-hub";
+// Keep the lobby's fullscreen session mounted while the race chunk loads.
+const RacingGameStage = dynamic(
+  () => import("./racing-game-stage").then((mod) => mod.RacingGameStage),
+  { loading: () => null },
+);
+const IceBrawlStage = dynamic(() => import("./ice-brawl-stage").then((mod) => mod.IceBrawlStage), {
+  loading: () => null,
+});
+const WitnessStage = dynamic(() => import("./witness-stage").then((mod) => mod.WitnessStage), {
+  loading: () => null,
+});
+const SecretMissionStage = dynamic(
+  () => import("./secret-mission-stage").then((mod) => mod.SecretMissionStage),
+  { loading: () => null },
+);
+const FoleyStage = dynamic(() => import("./foley-stage").then((mod) => mod.FoleyStage), {
+  loading: () => null,
+});
 const phases = {
-  lobby: "함께 준비해요",
+  lobby: "대기실",
   playing: "게임 진행 중",
   finished: "라운드 종료",
   closed: "종료된 방",
@@ -58,11 +82,24 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     [nickname, setNickname] = useState("");
   const [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
+    [copied, setCopied] = useState(false),
     [busy, setBusy] = useState(false),
     [connected, setConnected] = useState(false),
     [attempt, setAttempt] = useState(0);
   const [myMbti, setMyMbti] = useState<Mbti | "">("");
   const [switchOpen, setSwitchOpen] = useState(false);
+  const [raceStart, setRaceStart] = useState(0);
+  const raceScreen = useRacingFullscreen();
+  const fullscreenParticipant =
+    room?.viewer.status === "admitted" &&
+    ((room.phase === "lobby" &&
+      (room.racing?.stage === "lobby" || room.iceBrawl?.stage === "lobby") &&
+      room.viewer.ready) ||
+      (room.phase === "playing" &&
+        (room.racing?.stage === "racing" || room.iceBrawl?.stage === "playing")));
+  useEffect(() => {
+    if (!busy && !fullscreenParticipant) raceScreen.exit();
+  }, [busy, fullscreenParticipant, raceScreen]);
   const narrow = useMediaQuery("(max-width: 720px)");
   const playHeading = useRef<HTMLHeadingElement>(null);
   const playContent = useRef<HTMLDivElement>(null);
@@ -72,7 +109,16 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     (room.phase === "playing" || room.phase === "finished") &&
     (room.isHost || room.viewer.status === "admitted");
   const mobilePlay = playView && narrow === true;
+  const [infoOpen, setInfoOpen] = useState(false);
+  const infoToggle = useRef<HTMLButtonElement>(null);
+  const showRoomInfo = mobilePlay && infoOpen;
+  useEdge(mobilePlay ? room?.phase : null, () => setInfoOpen(false));
   const roundStep =
+    room?.racing?.stage ??
+    room?.iceBrawl?.stage ??
+    room?.witness?.stage ??
+    room?.secretMission?.stage ??
+    room?.foley?.stage ??
     room?.clocktower?.stage ??
     room?.mafia?.stage ??
     room?.snapPang?.stage ??
@@ -85,7 +131,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     room?.mbti?.stage ??
     room?.phase;
   const roundNumber = room?.round;
-  const turn = room?.temperature?.turn ?? room?.toast?.turn;
+  const turn = room?.witness?.turn ?? room?.temperature?.turn ?? room?.toast?.turn;
 
   useEffect(() => {
     if (!mobilePlay) return;
@@ -135,6 +181,14 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
         current.current.settingsVersion !== view.settingsVersion
       ) {
         setNotice("호스트가 게임방 설정을 변경했어요. 준비 상태는 그대로 유지돼요.");
+      }
+      // Anchor the server clock on receipt, before the race bundle loads.
+      // New snapshots can catch up after sleep, but can't rewind a driver.
+      if (view.racing?.stage === "racing") {
+        const estimate = performance.now() + view.racing.startsAt - view.racing.serverNow;
+        const last = current.current?.racing;
+        const continuing = last?.stage === "racing" && last.runId === view.racing.runId;
+        setRaceStart((previous) => (continuing ? Math.min(estimate, previous) : estimate));
       }
       current.current = view;
       setRoom(view);
@@ -268,7 +322,11 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
       return true;
     } catch (e) {
       if (!mounted.current) return false;
-      setError(e instanceof Error ? e.message : "요청을 처리하지 못했어요.");
+      setError(
+        e instanceof Error
+          ? e.message
+          : "게임방 변경 내용을 저장하지 못했어요. 연결을 확인해주세요.",
+      );
       try {
         apply(await appRequest<GameRoomView>(base + suffix));
       } catch {
@@ -289,9 +347,11 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     const url = gameJoinUrl(window.location.origin, roomId);
     try {
       await navigator.clipboard.writeText(url);
-      setNotice("참가 링크를 복사했어요.");
+      setCopied(true);
+      setNotice("");
     } catch {
-      setNotice("아래 참가 링크를 길게 눌러 복사해주세요.");
+      setCopied(false);
+      setNotice("링크를 복사하지 못했어요. 참가 링크를 선택해 복사해주세요.");
     }
   }
   function save(event: FormEvent) {
@@ -305,6 +365,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     !!room && room.phase !== "closed" && !["left", "kicked"].includes(room.viewer.status);
   useGameAudio(room ? (room.gameType ?? "lobby") : null, {
     active: roomAudioActive,
+    variant: room?.gameType === "foley" && room.phase === "lobby" ? "lobby" : null,
     scope: "context",
     ...(room ? { role: room.isHost ? "host" : "player" } : {}),
   });
@@ -314,6 +375,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     }
   });
   useEdge(room ? room.viewer.ready : null, (next, prev) => {
+    if (room?.gameType === "foley" && room.phase !== "lobby") return;
     if (prev === false && next === true) juice.morph();
     else if (prev === true && next === false) juice.tap();
   });
@@ -321,13 +383,19 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     if (prev === false && next === true) juice.combo(0);
   });
   useEdge(room?.gameType ?? null, (next, prev) => {
+    if (next === "foley" && room?.phase !== "lobby") return;
     if (prev && next && next !== prev) juice.morph();
   });
   useEdge(room?.phase ?? null, (next, prev) => {
     if (prev === null) return;
-    if (next === "playing" && prev !== "playing") juice.start();
+    if (next === "playing" && prev !== "playing") {
+      // Racing and ice cue GO after the countdown. Foley opens the recording screen.
+      const game = room?.gameType;
+      juice.start({ silent: game === "racing" || game === "ice-brawl" || game === "foley" });
+      return;
+    }
     // Free rooms have no game stage of their own, so the room celebrates the finish.
-    else if (next === "finished" && prev === "playing") {
+    if (next === "finished" && prev === "playing") {
       const view = current.current;
       const freeRoom =
         view &&
@@ -339,29 +407,33 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
       if (freeRoom) juice.celebrate({ intensity: 0.7 });
     }
   });
+  if (!room && !error) return <LoadingSkeleton label="게임방에 연결하는 중" />;
   if (!room)
     return (
       <div className={styles.screen}>
         <section className={`${styles.card} ${styles.center}`} aria-live="polite">
-          <Gamepad2 size={36} />
-          <h1>{error ? "입장을 확인해주세요" : "게임방에 연결하고 있어요"}</h1>
-          <p>{error || "접속한 순서대로 자리를 안내할게요."}</p>
-          {error && (
-            <button className={styles.primary} onClick={() => setAttempt((v) => v + 1)}>
-              다시 연결하기
-            </button>
-          )}
-          {host && error && (
+          <Gamepad2 size={36} aria-hidden="true" />
+          <h1>게임방에 입장하지 못했어요</h1>
+          <p>{error}</p>
+          <button className={styles.primary} onClick={() => setAttempt((v) => v + 1)}>
+            다시 연결하기
+          </button>
+          {host && (
             <Link href={`/login?returnTo=${encodeURIComponent(`/games/${roomId}?host=1`)}`}>
               호스트 계정으로 로그인
             </Link>
           )}
-          <Link href="/games">게임방 만들기로</Link>
+          <Link href="/games">웹게임 목록 보기</Link>
         </section>
       </div>
     );
   const me = room.viewer,
     inactive = ["left", "kicked"].includes(me.status) || room.phase === "closed";
+  const needsProfile =
+    !me.nickname ||
+    nickname.trim() !== me.nickname ||
+    (room.gameType === "mbti-intro" &&
+      (!room.mbtiIntro?.myMbti || myMbti !== room.mbtiIntro.myMbti));
   const refreshGame = () => {
     void appRequest<GameRoomView>(base + suffix)
       .then(apply)
@@ -403,22 +475,22 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
     <>
       <div className={styles.stats}>
         <span>
-          <UsersRound size={18} />
-          <strong>{room.players.length}</strong> / {room.capacity}명 입장
+          <UsersRound size={18} aria-hidden="true" />
+          <strong>{room.players.length}명</strong> 입장
+          {room.phase !== "lobby" && <> (정원 {room.capacity}명)</>}
         </span>
         <span>
-          <CheckCheck size={18} />
-          <strong>{room.readyCount}</strong>명 준비
+          <CheckCheck size={18} aria-hidden="true" />
+          <strong>{room.readyCount}명</strong> 준비
         </span>
         <span>
-          대기 <strong>{room.waitingCount}</strong>명
+          <strong>{room.waitingCount}명</strong> 대기
         </span>
       </div>
       <div className={styles.liveGrid}>
         <section className={styles.card}>
           <div className={styles.sectionTitle}>
             <h2>{room.phase === "lobby" ? "플레이어" : "이번 라운드 플레이어"}</h2>
-            <small>최소 {room.minPlayers}명부터 시작</small>
           </div>
           <ul className={styles.players}>
             {room.players.map((p, i) => (
@@ -431,23 +503,19 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                     {p.nickname || "닉네임을 정하고 있어요"}
                     {p.id === me.id && <em>나</em>}
                   </strong>
-                  <small>
-                    {!p.online
-                      ? "잠시 연결이 끊겼어요"
-                      : p.ready
-                        ? "준비를 마쳤어요"
-                        : "함께할 준비 중"}
-                  </small>
+                  {!p.online && <small>연결 끊김</small>}
                 </div>
-                <span className={styles.readyMark} data-ready={p.ready}>
-                  {p.ready ? (
-                    <>
-                      <Check size={14} /> 준비
-                    </>
-                  ) : (
-                    "대기"
-                  )}
-                </span>
+                {room.phase === "lobby" && (
+                  <span className={styles.readyMark} data-ready={p.ready}>
+                    {p.ready ? (
+                      <>
+                        <Check size={14} aria-hidden="true" /> 준비
+                      </>
+                    ) : (
+                      "대기"
+                    )}
+                  </span>
+                )}
                 {room.isHost && room.phase === "lobby" && p.id !== me.id && (
                   <button
                     className={styles.iconButton}
@@ -458,7 +526,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                         void act({ action: "kick", playerId: p.id, revision: room.revision }, true);
                     }}
                   >
-                    <X size={16} />
+                    <X size={16} aria-hidden="true" />
                   </button>
                 )}
               </li>
@@ -466,9 +534,8 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
           </ul>
           {!room.players.length && (
             <div className={styles.empty}>
-              <UsersRound size={30} />
-              <h3>첫 플레이어를 기다려요</h3>
-              <p>링크를 공유하고 함께할 사람들을 초대해보세요.</p>
+              <UsersRound size={30} aria-hidden="true" />
+              <h3>참가자를 기다리는 중이에요</h3>
             </div>
           )}
           {room.isHost && room.waiting.length > 0 && (
@@ -505,18 +572,11 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
             <>
               <div className={styles.sectionTitle}>
                 <h2>
-                  <Crown size={19} /> 호스트 진행
+                  <Crown size={19} aria-hidden="true" /> 방장 메뉴
                 </h2>
-                <span className={styles.pill}>
-                  {me.status === "admitted" ? "진행 · 참가" : "진행자"}
-                </span>
               </div>
-              {room.phase === "lobby" && (
-                <p className={styles.description}>
-                  {me.status === "host"
-                    ? "직접 플레이할 경우 정원에 1명으로 포함돼요."
-                    : "플레이어로 참가하면서 방 설정과 진행도 맡을 수 있어요."}
-                </p>
+              {room.phase === "lobby" && me.status === "host" && (
+                <p className={styles.description}>방장도 참가하면 정원에 포함돼요.</p>
               )}
               {room.phase === "lobby" && (
                 <>
@@ -527,7 +587,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                       disabled={busy}
                       onClick={() => void runAction(() => connectGameRoom(roomId, true, true))}
                     >
-                      <Gamepad2 size={17} /> 플레이어로 참가
+                      <Gamepad2 size={17} aria-hidden="true" /> 플레이어로 참가
                     </button>
                   ) : (
                     <button
@@ -536,7 +596,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                       disabled={busy}
                       onClick={() => void act({ action: "leave" })}
                     >
-                      <LogOut size={16} /> 플레이어 참가 취소
+                      <LogOut size={16} aria-hidden="true" /> 플레이어 참가 취소
                     </button>
                   )}
                   <button
@@ -545,19 +605,19 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                     disabled={busy}
                     onClick={() => setSwitchOpen(true)}
                   >
-                    <Shuffle size={16} /> 다른 게임으로 바꾸기
+                    <Shuffle size={16} aria-hidden="true" /> 다른 게임으로 바꾸기
                   </button>
                 </>
               )}
               {room.phase === "playing" && (
                 <button
-                  className={styles.primary}
+                  className={styles.secondary}
                   disabled={busy}
                   onClick={() => {
                     if (
                       confirm(
                         room.drawing || room.clue
-                          ? "지금 게임을 중단할까요? 지금까지의 그림·완료된 결과는 참가자에게 남아요."
+                          ? "지금 게임을 중단할까요? 지금까지의 그림과 완료된 결과는 참가자에게 남아요."
                           : room.mafia
                             ? "진행 중인 마피아 게임을 중단하고 모두의 정체를 공개할까요?"
                             : room.temperature ||
@@ -568,7 +628,11 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                               ? room.auction
                                 ? "진행 중인 경매를 취소하고 중단할까요? 이번 매입금은 환급하며 완료된 거래는 유지해요."
                                 : "정답 공개 없이 현재 게임을 중단할까요?"
-                              : "현재 라운드를 종료할까요?",
+                              : room.foley
+                                ? "상영과 투표를 중단하고 제출된 녹음을 삭제할까요?"
+                                : room.secretMission
+                                  ? "몰래 미션을 중단하면 점수를 집계하지 않고 모든 기록을 지워요. 중단할까요?"
+                                  : "현재 라운드를 종료할까요?",
                       )
                     )
                       void act({ action: "finish", revision: room.revision }, true);
@@ -576,6 +640,8 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                 >
                   {room.drawing ||
                   room.clue ||
+                  room.secretMission ||
+                  room.foley ||
                   room.mafia ||
                   room.temperature ||
                   room.mbti ||
@@ -586,7 +652,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                     : "이번 라운드 종료"}
                 </button>
               )}
-              {room.phase === "finished" && (
+              {room.phase === "finished" && !isGameResultReady(room) && (
                 <>
                   <button
                     type="button"
@@ -594,7 +660,8 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                     disabled={busy}
                     onClick={() => setSwitchOpen(true)}
                   >
-                    <Shuffle size={18} />이 멤버로 다른 게임 바로 시작
+                    <Shuffle size={18} aria-hidden="true" />
+                    다른 게임으로 바꾸기
                   </button>
                   <button
                     type="button"
@@ -602,8 +669,8 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                     disabled={busy}
                     onClick={() => void act({ action: "reset", revision: room.revision }, true)}
                   >
-                    <RefreshCw size={18} />
-                    같은 게임 다음 라운드 준비
+                    <RefreshCw size={18} aria-hidden="true" />
+                    같은 게임 다시 준비하기
                   </button>
                 </>
               )}
@@ -611,7 +678,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
           )}
           {room.isHost && (me.status === "host" || room.phase !== "lobby") ? null : inactive ? (
             <div className={styles.center}>
-              <LogOut size={30} />
+              <LogOut size={30} aria-hidden="true" />
               <h2>
                 {me.status === "kicked"
                   ? "입장이 제한됐어요"
@@ -619,9 +686,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                     ? "게임방이 종료됐어요"
                     : "게임방에서 나왔어요"}
               </h2>
-              <p>
-                {me.status === "kicked" ? "호스트에게 문의해주세요." : "함께해주셔서 고마워요."}
-              </p>
+              {me.status === "kicked" && <p>방장에게 문의해주세요.</p>}
               {me.status === "left" && room.phase !== "closed" && (
                 <button className={styles.primary} onClick={() => setAttempt((v) => v + 1)}>
                   다시 입장하기
@@ -631,7 +696,6 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
             </div>
           ) : me.status === "waiting" ? (
             <div className={styles.queueCard} aria-live="polite">
-              <span className={styles.pill}>선착순 대기 중</span>
               <strong>
                 {me.queuePosition}
                 <small>번째</small>
@@ -647,8 +711,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
           ) : room.phase === "lobby" ? (
             <>
               <div className={styles.sectionTitle}>
-                <h2>{room.isHost ? "내 참가 준비" : "함께할 준비"}</h2>
-                <span className={styles.pill}>입장 완료</span>
+                <h2>{room.isHost ? "내 참가 준비" : "참가 준비"}</h2>
               </div>
               <form className={styles.form} onSubmit={save}>
                 <label>
@@ -680,13 +743,13 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                       }}
                     />
                     <small className={styles.muted}>
-                      게임이 끝나면 이 방 참가자들에게 공개돼요. E 외향 / I 내향 · S 감각 / N 직관 ·
-                      T 사고 / F 감정 · J 판단 / P 인식
+                      게임이 끝나면 이 방 참가자들에게 공개돼요. E 외향, I 내향, S 감각, N 직관, T
+                      사고, F 감정, J 판단, P 인식
                     </small>
                   </label>
                 )}
                 <button
-                  className={styles.secondary}
+                  className={needsProfile ? styles.primary : styles.secondary}
                   disabled={
                     busy ||
                     (room.gameType === "mbti-intro"
@@ -701,46 +764,43 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                 </button>
               </form>
               <button
-                className={styles.primary}
+                className={needsProfile || me.ready ? styles.secondary : styles.primary}
                 disabled={
                   busy ||
                   !me.nickname ||
                   editing.current ||
                   (room.gameType === "mbti-intro" && !room.mbtiIntro?.myMbti)
                 }
-                onClick={() => void act({ action: "ready", ready: !me.ready })}
+                onClick={() => {
+                  if ((room.racing || room.iceBrawl) && !me.ready) void raceScreen.enter();
+                  void act({ action: "ready", ready: !me.ready });
+                }}
               >
                 {me.ready ? (
                   <>
-                    <CheckCheck size={18} />
-                    준비 완료 · 취소하기
+                    <CheckCheck size={18} aria-hidden="true" />
+                    준비 취소
                   </>
                 ) : (
                   <>
-                    <Check size={18} />
+                    <Check size={18} aria-hidden="true" />
                     준비 완료
                   </>
                 )}
               </button>
               <p className={styles.muted}>
-                {me.ready
-                  ? room.isHost
-                    ? "다른 참가자도 준비를 마치면 게임을 시작할 수 있어요."
-                    : "호스트가 시작하면 게임 화면으로 함께 이동해요."
-                  : "닉네임을 저장하고 준비 버튼을 눌러주세요."}
+                {room.iceBrawl && me.ready
+                  ? `휴대폰을 가로로 돌려주세요. 호스트가 시작하면 ${ICE_COUNTDOWN_SECONDS}초 뒤에 빙판 대난투가 시작돼요.`
+                  : room.racing && me.ready
+                    ? `휴대폰을 가로로 돌려주세요. 호스트가 시작하면 ${RACE_COUNTDOWN_SECONDS}초 카운트다운 후 출발해요.`
+                    : me.ready
+                      ? room.isHost
+                        ? "다른 참가자도 준비를 마치면 게임을 시작할 수 있어요."
+                        : "호스트가 시작하면 게임 화면으로 함께 이동해요."
+                      : "닉네임을 저장하고 준비 버튼을 눌러주세요."}
               </p>
             </>
-          ) : (
-            <div className={styles.center}>
-              <Gamepad2 size={34} />
-              <h2>{room.phase === "playing" ? "게임이 시작됐어요!" : "이번 라운드를 마쳤어요"}</h2>
-              <p>
-                {room.phase === "playing"
-                  ? "호스트의 안내에 따라 함께 플레이해주세요."
-                  : "호스트가 다음 라운드를 열면 다시 준비할 수 있어요."}
-              </p>
-            </div>
-          )}
+          ) : null}
           {room.isHost && room.phase === "lobby" && (
             <>
               <div className={styles.progress}>
@@ -755,7 +815,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                   ? "모두 준비됐어요. 지금 시작할 수 있어요."
                   : me.status === "waiting"
                     ? "내 자리가 나면 준비를 마친 뒤 시작할 수 있어요."
-                    : `최소 ${room.minPlayers}명 입장 · 입장한 참가자 전원 준비가 필요해요.`}
+                    : `최소 ${room.minPlayers}명이 입장하고 모두 준비해야 시작할 수 있어요.`}
               </p>
               {room.auction && room.players.length >= room.auction.settings.maxRounds && (
                 <p className={styles.error}>
@@ -763,20 +823,26 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                 </p>
               )}
               <button
-                className={styles.primary}
+                className={
+                  me.status === "admitted" && (needsProfile || !me.ready)
+                    ? styles.secondary
+                    : styles.primary
+                }
                 disabled={busy || !room.canStart}
                 onClick={() => {
+                  if ((room.racing || room.iceBrawl) && me.status === "admitted")
+                    void raceScreen.enter();
                   void act({ action: "start", revision: room.revision }, true).then((ok) => {
                     if (ok) trackEvent("web_game_started", { gameType: room.gameType ?? "lobby" });
                   });
                 }}
               >
-                <Play size={18} />
+                <Play size={18} aria-hidden="true" />
                 게임 시작
               </button>
             </>
           )}
-          {error && (
+          {!playView && error && (
             <p role="alert" className={styles.error}>
               {error}
             </p>
@@ -794,21 +860,35 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                 capacity={room.capacity}
                 waitingCount={room.waitingCount}
               />
-              <button className={styles.secondary} onClick={() => void copy()}>
-                <Copy size={16} />
-                참가 링크 복사
-              </button>
-              <label>
-                참가 링크
-                <input
-                  aria-label="참가 링크"
-                  readOnly
-                  value={
-                    typeof window === "undefined" ? "" : gameJoinUrl(window.location.origin, roomId)
-                  }
-                  onFocus={(e) => e.currentTarget.select()}
-                />
-              </label>
+              <div className={styles.inviteLink}>
+                <label>
+                  참가 링크
+                  <input
+                    aria-label="참가 링크"
+                    readOnly
+                    value={
+                      typeof window === "undefined"
+                        ? ""
+                        : gameJoinUrl(window.location.origin, roomId)
+                    }
+                    onFocus={(e) => e.currentTarget.select()}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className={styles.secondary}
+                  onClick={() => void copy()}
+                  onBlur={() => setCopied(false)}
+                  aria-live="polite"
+                >
+                  {copied ? (
+                    <Check size={16} aria-hidden="true" />
+                  ) : (
+                    <Copy size={16} aria-hidden="true" />
+                  )}
+                  {copied ? "링크 복사됨" : "참가 링크 복사"}
+                </button>
+              </div>
               {!room.isHost && (
                 <button
                   className={styles.subtle}
@@ -818,7 +898,7 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
                       void act({ action: "leave" });
                   }}
                 >
-                  <LogOut size={15} />방 나가기
+                  <LogOut size={15} aria-hidden="true" />방 나가기
                 </button>
               )}
             </div>
@@ -843,12 +923,25 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
   );
 
   return (
-    <div className={playView ? styles.screen + " " + styles.playView : styles.screen}>
+    <div
+      className={playView ? styles.screen + " " + styles.playView : styles.screen}
+      onKeyDown={(event) => {
+        if (
+          !showRoomInfo ||
+          event.key !== "Escape" ||
+          event.defaultPrevented ||
+          (event.target instanceof Element && event.target.closest('[role="dialog"]'))
+        )
+          return;
+        setInfoOpen(false);
+        infoToggle.current?.focus();
+      }}
+    >
       <JuiceLayer scope="viewport" />
       <div className={styles.breadcrumb}>
-        <Link href="/games">웹 게임</Link>
-        <ChevronRight size={14} aria-hidden="true" />
-        <span>{playView ? phases[room.phase] : room.isHost ? "호스트 대기실" : "참가 대기실"}</span>
+        <Link href="/games">
+          웹게임 목록 <ChevronRight size={14} aria-hidden="true" />
+        </Link>
       </div>
       <header className={styles.roomHeader}>
         {mobilePlay && (
@@ -857,41 +950,42 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
           </Link>
         )}
         <div>
-          <span className={styles.eyebrow}>
-            <Gamepad2 size={17} aria-hidden="true" /> ROUND {String(room.round).padStart(2, "0")}
-          </span>
           <h1 ref={playHeading} tabIndex={mobilePlay ? -1 : undefined}>
             {room.title}
           </h1>
-          <p>
-            <span className={styles.connection} data-connected={connected} />
-            {mobilePlay && connected
-              ? phases[room.phase]
-              : connected
-                ? "실시간으로 함께하고 있어요"
-                : "연결 상태를 확인하고 있어요"}
+          <p role="status">
+            <Gamepad2 size={17} aria-hidden="true" /> {room.round}라운드 {phases[room.phase]}
+            {!connected && <span>연결 확인 중</span>}
           </p>
         </div>
-        {mobilePlay ? (
-          <Dialog>
-            <DialogTrigger asChild>
-              <button type="button" className={styles.playInfoButton}>
-                방 정보
-              </button>
-            </DialogTrigger>
-            <DialogContent className={styles.screen + " " + styles.roomInfoDialog}>
-              <DialogTitle>방 정보</DialogTitle>
-              <DialogDescription>
-                참가자, 게임 설명, 초대 링크를 확인할 수 있어요.
-              </DialogDescription>
-              {guide}
-              {roomInfo}
-            </DialogContent>
-          </Dialog>
-        ) : (
-          <span className={styles.pill}>{phases[room.phase]}</span>
+        {mobilePlay && (
+          <button
+            type="button"
+            className={styles.playInfoButton}
+            ref={infoToggle}
+            aria-controls="room-details"
+            aria-expanded={showRoomInfo}
+            onClick={() => setInfoOpen(!showRoomInfo)}
+          >
+            {showRoomInfo ? "방 정보 닫기" : "방 정보"}
+          </button>
         )}
       </header>
+      {mobilePlay && (
+        <section
+          id="room-details"
+          className={styles.roomInfoPanel}
+          hidden={!showRoomInfo}
+          aria-label="방 정보"
+        >
+          {showRoomInfo && (
+            <>
+              {guide}
+              {roomInfo}
+            </>
+          )}
+        </section>
+      )}
       {!playView && guide}
       {room.phase === "lobby" && (
         <>
@@ -914,9 +1008,62 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
         {(playView || room.phase === "lobby") && (
           <div
             ref={playContent}
+            hidden={showRoomInfo}
             className={styles.playContent}
             data-game-phase={playView ? room.phase : undefined}
           >
+            {room.foley && (
+              <FoleyStage
+                key={room.foley.runId}
+                game={room.foley}
+                room={room}
+                busy={busy}
+                onAction={act}
+                onRefresh={refreshGame}
+                onRecorded={apply}
+              />
+            )}
+            {room.secretMission && room.secretMission.stage !== "lobby" && (
+              <SecretMissionStage
+                key={room.secretMission.runId}
+                game={room.secretMission}
+                room={room}
+                busy={busy}
+                onAction={act}
+                onRefresh={refreshGame}
+              />
+            )}
+            {room.witness && (
+              <WitnessStage
+                key={room.witness.runId}
+                game={room.witness}
+                room={room}
+                busy={busy}
+                onAction={act}
+                onRefresh={refreshGame}
+              />
+            )}
+            {room.iceBrawl && room.iceBrawl.stage !== "lobby" && (
+              <IceBrawlStage
+                key={room.iceBrawl.runId}
+                fullscreen={raceScreen}
+                room={room}
+                game={room.iceBrawl}
+                onRefresh={refreshGame}
+              />
+            )}
+            {room.racing && room.racing.stage !== "lobby" && (
+              <RacingGameStage
+                key={room.racing.runId}
+                raceStart={raceStart}
+                fullscreen={raceScreen}
+                room={room}
+                game={room.racing}
+                busy={busy}
+                onAction={act}
+                onRefresh={refreshGame}
+              />
+            )}
             {room.clocktower && room.clocktower.stage !== "lobby" && (
               <ClocktowerGameStage
                 room={room}
@@ -998,10 +1145,10 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
             {room.phase === "finished" &&
               (room.drawing?.runId || room.clue?.runId || room.snapPang?.runId) && (
                 <Link
-                  className={styles.primary}
+                  className={styles.secondary}
                   href={`/games/${room.id}/results/${room.drawing?.runId ?? room.clue?.runId ?? room.snapPang?.runId}${room.isHost ? "?host=1" : ""}`}
                 >
-                  이 게임 결과 다시 보기 · 24시간 보관
+                  게임 결과 다시 보기 (24시간 보관)
                 </Link>
               )}
             {room.phase === "finished" && (
@@ -1026,29 +1173,28 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
               !room.drawing &&
               !room.clue &&
               !room.clocktower &&
+              !room.racing &&
+              !room.iceBrawl &&
+              !room.witness &&
+              !room.secretMission &&
+              !room.foley &&
               !room.mafia &&
               !room.snapPang && (
                 <section className={`${styles.card} ${styles.gameStage}`}>
-                  <span className={styles.eyebrow}>PLAY TOGETHER</span>
+                  <Gamepad2 size={34} aria-hidden="true" />
                   <h2>라운드 {room.round} 진행 중</h2>
                   <p>호스트의 안내에 따라 함께 플레이해주세요.</p>
                   <small>
-                    시작 시각{" "}
-                    {room.startedAt
-                      ? new Intl.DateTimeFormat("ko-KR", {
-                          timeZone: "Asia/Seoul",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          second: "2-digit",
-                        }).format(new Date(room.startedAt))
-                      : ""}
+                    시작 시각 {room.startedAt ? formatDateTime(room.startedAt, "second") : ""}
                   </small>
                 </section>
               )}
           </div>
         )}
       </GameRoundActionsTarget.Provider>
-      {mobilePlay && <div ref={setActionsTarget} className={styles.roundActions} />}
+      {mobilePlay && (
+        <div ref={setActionsTarget} hidden={showRoomInfo} className={styles.roundActions} />
+      )}
       {playView && !mobilePlay && guide}
       {!mobilePlay && roomInfo}
       {room.isHost && (room.phase === "finished" || room.phase === "lobby") && (
@@ -1057,14 +1203,21 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
           onOpenChange={setSwitchOpen}
           room={room}
           busy={busy}
-          onSwitch={async (gameType: SwitchableGameId, startImmediately: boolean) => {
+          onSwitch={async (gameType: SwitchableGameId, startImmediately: boolean, foleyFilm) => {
             const fromGame = room.gameType ?? "lobby";
+            if (
+              (gameType === "racing" || gameType === "ice-brawl") &&
+              startImmediately &&
+              me.status === "admitted"
+            )
+              void raceScreen.enter();
             const ok = await act(
               {
                 action: "switch-game",
                 revision: room.revision,
                 gameType,
                 startImmediately,
+                ...(foleyFilm ? { foleyFilm } : {}),
               },
               true,
             );
@@ -1082,8 +1235,8 @@ export function GameRoomLobby({ roomId, host }: { roomId: string; host: boolean 
       )}
       {!mobilePlay && (
         <p className={styles.templateNote}>
-          화면을 2분 이상 닫으면 대기실 자리가 해제될 수 있어요. 진행 중인 라운드는 연결이 끊겨도
-          자리를 유지해요.
+          화면을 2분 이상 닫으면 대기실 자리가 해제될 수 있어요. 진행 중인 라운드에서는 연결이
+          끊겨도 자리를 유지해요.
         </p>
       )}
     </div>

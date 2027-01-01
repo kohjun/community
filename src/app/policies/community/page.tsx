@@ -1,6 +1,7 @@
 import { publicPageMetadata } from "@/domain/search-visibility";
 import Link from "next/link";
 import { ParticipationShell } from "@/components/participation-shell";
+import { PolicyNavigation } from "@/components/detail-navigation";
 import { POLICY_VERSION } from "@/domain/safety";
 export default function Page() {
   return (
@@ -8,11 +9,14 @@ export default function Page() {
       <div className="safety-page policy-content">
         <div className="safety-heading">
           <div>
-            <p className="safety-eyebrow">운영 기준 · {POLICY_VERSION}</p>
-            <h1>함께 지키는 이용규칙</h1>
-            <p>서로의 취향을 존중하고, 약속한 모임을 책임 있게 만들어가요.</p>
+            <h1>커뮤니티 이용규칙</h1>
+            <p>
+              운영 기준{" "}
+              <time dateTime={POLICY_VERSION}>{POLICY_VERSION.replaceAll("-", ". ")}.</time>
+            </p>
           </div>
         </div>
+        <PolicyNavigation active="community" />
         <section className="safety-card">
           <h2>이야기를 나눌 때</h2>
           <ul>

@@ -258,7 +258,7 @@ test("player public HTTP profiles expose aggregate scores and guard self-owned p
       const menu = html.match(/<nav\b[^>]*aria-label="주 메뉴"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
       assert.ok(menu, path + " shared navigation");
       assert.equal([...menu.matchAll(/href="\/players"/g)].length, 1, path + " single people menu");
-      assert.ok(menu.includes("플레이어·크루"));
+      assert.ok(menu.includes("플레이어와 크루"));
       assert.equal(menu.includes('href="/crews"'), false, path + " no duplicate crew menu");
     }
     const filteredPlayers = await fetch(

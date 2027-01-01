@@ -1,6 +1,30 @@
 import { DISCUSSION_TYPES } from "./discussions";
 import type { FeedQuery } from "./community";
 import { CATEGORY_SLUGS } from "./categories";
+import { z } from "zod";
+
+const calendarDate = z.iso.date();
+const price = z
+  .string()
+  .regex(/^\d{1,8}$/)
+  .transform(Number)
+  .pipe(z.number().int().max(10_000_000));
+
+function publicEventFilters(params: URLSearchParams): FeedQuery {
+  const from = calendarDate.safeParse(params.get("fromDate")).data;
+  const to = calendarDate.safeParse(params.get("toDate")).data;
+  const min = price.safeParse(params.get("minPriceKRW")).data;
+  const max = price.safeParse(params.get("maxPriceKRW")).data;
+  return {
+    ...(params.get("eventOnly") === "true" ? { eventOnly: true } : {}),
+    ...(params.get("availableOnly") === "true" ? { availableOnly: true } : {}),
+    ...(from && (!to || from <= to) ? { fromDate: from } : {}),
+    ...(to && (!from || from <= to) ? { toDate: to } : {}),
+    ...(min !== undefined && (max === undefined || min <= max) ? { minPriceKRW: min } : {}),
+    ...(max !== undefined && (min === undefined || min <= max) ? { maxPriceKRW: max } : {}),
+  };
+}
+
 /** Shareable listing state; device coordinates are deliberately not persisted in URLs. */
 export function communityLocation(
   params: URLSearchParams,
@@ -31,7 +55,7 @@ export function communityLocation(
       ? (discussion as FeedQuery["discussionType"])
       : undefined;
   return {
-    ...(stories ? { board: "stories" as const } : {}),
+    ...(stories ? { board: "stories" as const } : publicEventFilters(params)),
     discussionType,
     focus:
       !eventType && (focus === "interests" || (focus === "unanswered" && selectedKind !== "투표"))
@@ -68,6 +92,7 @@ export function communityLocation(
 }
 export function communityLocationUrl(current: string, query: FeedQuery, page: number) {
   const url = new URL(current);
+  for (const key of ["latitude", "longitude", "radiusKm"]) url.searchParams.delete(key);
   for (const key of [
     "category",
     "kind",
@@ -81,6 +106,12 @@ export function communityLocationUrl(current: string, query: FeedQuery, page: nu
     "focus",
     "tag",
     "meetupType",
+    "eventOnly",
+    "availableOnly",
+    "fromDate",
+    "toDate",
+    "minPriceKRW",
+    "maxPriceKRW",
   ] as const) {
     const value = query[key];
     if (value !== undefined) url.searchParams.set(key, String(value));

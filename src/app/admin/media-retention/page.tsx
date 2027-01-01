@@ -1,3 +1,5 @@
+import { AdminAccessNotice } from "@/components/admin-access-notice";
+import { formatDateTime, formatNumber } from "@/lib/ui-format";
 import Link from "next/link";
 import { getDatabase } from "@/db/client";
 import { currentActor } from "@/server/identity";
@@ -12,46 +14,38 @@ export default async function Page() {
   } catch (error) {
     if (!(error instanceof AppError) || !["UNAUTHENTICATED", "FORBIDDEN"].includes(error.code))
       throw error;
-    return (
-      <ParticipationShell advertising={false}>
-        <section className="safety-card">
-          <h1>미디어 보관 관리</h1>
-          <p>관리자 권한이 있는 계정으로 로그인해주세요.</p>
-          <Link href="/login?returnTo=/admin/media-retention">로그인</Link>
-        </section>
-      </ParticipationShell>
-    );
+    return <AdminAccessNotice title="미디어 보관 관리" path="/admin/media-retention" />;
   }
   const cards = [
     ["정리 가능한 미첨부 사진", data.eligibleImages],
     ["정리 가능한 미첨부 영상", data.eligibleVideos],
     ["정리 대기", data.queued],
     ["처리 중", data.processing],
-    ["삭제 실패·확인 필요", data.failed],
+    ["삭제 실패, 확인 필요", data.failed],
     ["정리 완료", data.removed],
   ];
   return (
     <ParticipationShell advertising={false}>
-      <main className="metrics-page">
-        <nav className="operations-health-links">
-          <Link href="/admin/health">← 운영 점검</Link>
+      <section className="metrics-page">
+        <nav className="operations-health-links" aria-label="운영 화면">
+          <Link href="/admin/health">운영 점검</Link>
+        </nav>
+        <header className="staff-page-heading">
+          <h1>미디어 보관 관리</h1>
           <form action="/admin/media-retention" method="get">
             <button className="participation-secondary" type="submit">
               다시 확인
             </button>
           </form>
-        </nav>
-        <h1>미디어 보관 관리</h1>
-        <p>첨부하지 않은 사진·영상은 마지막 첨부 해제 후 {data.retentionDays}일간 보관해요.</p>
-        <p className="metrics-caption">
-          확인 시각 {new Date(data.checkedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
-        </p>
+        </header>
+        <p>첨부하지 않은 사진과 영상은 마지막 첨부 해제 후 {data.retentionDays}일간 보관해요.</p>
+        <p className="metrics-caption">확인 시각 {formatDateTime(data.checkedAt)}</p>
         <div className="metrics-grid">
           {cards.map(([label, count]) => (
             <article key={label}>
               <h2>{label}</h2>
-              <strong>
-                {count}
+              <strong className="ui-number">
+                {formatNumber(Number(count))}
                 <small>개</small>
               </strong>
             </article>
@@ -70,7 +64,7 @@ export default async function Page() {
             재시도해요.
           </p>
         </section>
-      </main>
+      </section>
     </ParticipationShell>
   );
 }

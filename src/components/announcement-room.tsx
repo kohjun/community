@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/ui-format";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import {
@@ -183,7 +184,7 @@ function RoomMembers({
       {open && (
         <div id={`room-members-${room.postId}`} className="room-members-panel">
           <div className="room-members-panel-heading">
-            <p>주최자·담당자·참가자 포함 · 프로필 사진과 닉네임만 공유돼요.</p>
+            <p>프로필 사진과 닉네임만 공유합니다.</p>
             <button
               type="button"
               className="room-members-refresh"
@@ -398,8 +399,8 @@ export function AnnouncementRoom({ initial }: { initial: RoomView }) {
           <p aria-live="polite">
             <LockKeyhole size={15} aria-hidden="true" />
             {chatEnabled
-              ? "참가자 전용 채팅방 · 승인된 참가자끼리 대화할 수 있어요."
-              : "참가자 전용 공지방 · 담당자만 메시지를 보낼 수 있어요."}
+              ? "승인된 참가자끼리 대화할 수 있습니다."
+              : "담당자만 공지를 보낼 수 있습니다."}
           </p>
           {room && (
             <Link
@@ -431,8 +432,8 @@ export function AnnouncementRoom({ initial }: { initial: RoomView }) {
                   <strong>참가자 채팅 허용</strong>
                   <small id="room-chat-help">
                     {chatEnabled
-                      ? "대화 모드 · 끄면 담당자만 공지를 보낼 수 있어요."
-                      : "공지 모드 · 켜면 승인된 참가자가 메시지를 보낼 수 있어요."}
+                      ? "대화를 끄면 담당자만 공지를 보낼 수 있습니다."
+                      : "대화를 켜면 승인된 참가자도 메시지를 보낼 수 있습니다."}
                   </small>
                 </span>
                 <input
@@ -466,10 +467,7 @@ export function AnnouncementRoom({ initial }: { initial: RoomView }) {
                   )}
                   <strong>{chatEnabled ? "참가자 채팅" : "행사 공지"}</strong>
                 </div>
-                <span className="room-connection">
-                  <i />
-                  {connection}
-                </span>
+                <span className="room-connection">{connection}</span>
               </header>
               <div
                 className="announcement-messages"
@@ -521,9 +519,7 @@ export function AnnouncementRoom({ initial }: { initial: RoomView }) {
                         {message.isMine ? "나" : message.author}
                         {message.isAnnouncement && <small>공지</small>}
                       </span>
-                      <time dateTime={message.createdAt}>
-                        {new Date(message.createdAt).toLocaleString("ko-KR")}
-                      </time>
+                      <time dateTime={message.createdAt}>{formatDateTime(message.createdAt)}</time>
                     </div>
                     {message.isAnnouncement ? (
                       <Markdown>{message.body}</Markdown>
@@ -537,7 +533,9 @@ export function AnnouncementRoom({ initial }: { initial: RoomView }) {
                 <form className="announcement-compose" onSubmit={send}>
                   <label htmlFor="announcement-body">
                     {chatEnabled ? "메시지 작성" : "새 공지 작성"}
-                    {!chatEnabled && <small>마크다운 지원 · 참가자 모두에게 표시됩니다.</small>}
+                    {!chatEnabled && (
+                      <small>참가자 모두에게 표시됩니다. 마크다운을 지원합니다.</small>
+                    )}
                   </label>
                   <textarea
                     id="announcement-body"
@@ -568,18 +566,14 @@ export function AnnouncementRoom({ initial }: { initial: RoomView }) {
                     }
                     enterKeyHint={chatEnabled ? "send" : undefined}
                     readOnly={busy}
-                    placeholder={
-                      chatEnabled
-                        ? "참가자에게 메시지를 보내보세요"
-                        : "참가자에게 전달할 준비물과 행사 안내를 적어주세요"
-                    }
+                    placeholder={chatEnabled ? "메시지 입력" : "준비물과 행사 안내 입력"}
                   />
                   <button
                     type="submit"
                     className="participation-primary"
                     disabled={busy || !body.trim()}
                   >
-                    <Send size={16} />
+                    <Send size={16} aria-hidden="true" />
                     {chatEnabled ? "메시지 보내기" : "공지 보내기"}
                   </button>
                 </form>

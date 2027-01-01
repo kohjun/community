@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/ui-format";
 import { loginHref } from "@/domain/login-return";
 
 import Link from "next/link";
@@ -27,11 +28,11 @@ interface LibraryPurchaseCardProps {
 }
 
 const includedMaterials = [
-  { icon: BookOpen, label: "시나리오 전문", detail: "게임의 흐름과 이야기" },
-  { icon: FileText, label: "규칙과 승리 조건", detail: "점수·진행 방식까지" },
-  { icon: ClipboardList, label: "준비물 체크리스트", detail: "준비부터 빠짐없이" },
-  { icon: MessageSquareText, label: "진행자 멘트 가이드", detail: "현장에서 바로 활용" },
-  { icon: Clock3, label: "라운드 타이머", detail: "시간에 맞춘 매끄러운 진행" },
+  { icon: BookOpen, label: "시나리오 전문" },
+  { icon: FileText, label: "규칙과 승리 조건" },
+  { icon: ClipboardList, label: "준비물 체크리스트" },
+  { icon: MessageSquareText, label: "진행자 멘트 가이드" },
+  { icon: Clock3, label: "라운드 타이머" },
 ];
 
 export function LibraryPurchaseCard({
@@ -50,22 +51,17 @@ export function LibraryPurchaseCard({
   return (
     <section className="library-purchase-card" aria-labelledby={titleId} aria-busy={busy}>
       <header className="library-purchase-header">
-        <div className="library-purchase-badges">
-          <span className="library-purchase-badge">
-            <LockKeyhole size={13} aria-hidden="true" />
-            전체 가이드
-          </span>
-          {localTestPurchase && <span className="library-purchase-badge is-test">테스트 구매</span>}
-        </div>
-        <h2 id={titleId}>완성된 진행 가이드를 만나보세요</h2>
-        <p>준비부터 현장 진행까지, 모임에 필요한 자료를 한곳에서 확인하세요.</p>
+        <h2 id={titleId} className="ui-actions">
+          <LockKeyhole size={13} aria-hidden="true" /> 진행 가이드 구매
+        </h2>
+        {localTestPurchase && <span className="library-purchase-badge is-test">테스트 구매</span>}
       </header>
 
       <div className="library-purchase-price-row">
         <div className="library-purchase-price">
           <span>자료 가격</span>
-          <strong>
-            {entry.priceKRW.toLocaleString("ko-KR")}
+          <strong className="ui-number">
+            {formatNumber(entry.priceKRW)}
             <small>원</small>
           </strong>
         </div>
@@ -76,16 +72,15 @@ export function LibraryPurchaseCard({
 
       <div className="library-purchase-layout">
         <div className="library-purchase-included">
-          <h3>구매하면 열리는 자료</h3>
+          <h3>포함 자료</h3>
           <ul>
-            {includedMaterials.map(({ icon: Icon, label, detail }) => (
+            {includedMaterials.map(({ icon: Icon, label }) => (
               <li key={label}>
                 <span className="library-purchase-feature-icon">
                   <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 <div>
                   <strong>{label}</strong>
-                  <span>{detail}</span>
                 </div>
                 <Check size={14} className="library-purchase-feature-check" aria-hidden="true" />
               </li>
@@ -102,7 +97,7 @@ export function LibraryPurchaseCard({
               <span className="library-purchase-state-icon">
                 <Clock3 size={21} aria-hidden="true" />
               </span>
-              <h3>구매 확인을 기다리고 있어요</h3>
+              <h3>구매 확인 대기</h3>
               <p>작성자가 구매 내역을 확인하면 전체 가이드가 열려요.</p>
               <div className="library-purchase-pending-actions">
                 <button
@@ -115,8 +110,7 @@ export function LibraryPurchaseCard({
                   {busy ? "확인 중…" : "확인 상태 새로고침"}
                 </button>
                 <Link className="library-purchase-text-link" href="/archive/purchases">
-                  내 구매에서 기록 보기
-                  <ArrowRight size={14} aria-hidden="true" />
+                  내 구매에서 기록 보기 <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               </div>
             </div>
@@ -148,8 +142,7 @@ export function LibraryPurchaseCard({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        외부 플랫폼에서 구매
-                        <ExternalLink size={15} aria-hidden="true" />
+                        외부 플랫폼에서 구매 <ExternalLink size={15} aria-hidden="true" />
                       </a>
                     )}
                     <label className="library-purchase-field">
@@ -179,7 +172,7 @@ export function LibraryPurchaseCard({
                 <label className="library-purchase-consent">
                   <input name="consent" type="checkbox" required />
                   <span>
-                    위 이용 조건을 확인했으며, 구매 요청 내용을 판매자·운영 담당자에게 전달하는 데
+                    위 이용 조건을 확인했으며, 구매 요청 내용을 판매자, 운영 담당자에게 전달하는 데
                     동의해요.
                   </span>
                 </label>
@@ -200,17 +193,11 @@ export function LibraryPurchaseCard({
             </form>
           ) : (
             <div className="library-purchase-login">
-              <h3>로그인하고 이어서 진행하세요</h3>
-              <p>
-                {localTestPurchase
-                  ? "테스트 구매하면 전체 가이드를 바로 열람할 수 있어요."
-                  : "구매 내역을 연결하고 전체 가이드를 열람할 수 있어요."}
-              </p>
               <Link
                 className="library-purchase-button is-primary"
                 href={loginHref(`/archive/${entry.id}`)}
               >
-                {localTestPurchase ? "로그인하고 테스트 구매하기" : "로그인 후 구매 확인 요청"}
+                {localTestPurchase ? "로그인하고 테스트 구매하기" : "로그인 후 구매 확인 요청"}{" "}
                 <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>

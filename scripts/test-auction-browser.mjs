@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
+import { gameRoomBrowserPlugin } from "../tests/browser/game-room-fixture-plugin.mjs";
 import { chromium } from "playwright";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -79,25 +80,7 @@ const bundle = await build({
   platform: "browser",
   jsx: "automatic",
   define: { "process.env.NODE_ENV": '"development"' },
-  plugins: [
-    {
-      name: "next-fixture-boundary",
-      setup(builder) {
-        builder.onResolve({ filter: /^next\/(link|navigation)$/ }, ({ path }) => ({
-          path,
-          namespace: "fixture",
-        }));
-        builder.onLoad({ filter: /.*/, namespace: "fixture" }, ({ path }) => ({
-          loader: "tsx",
-          contents:
-            path === "next/link"
-              ? "export default function Link({href,children,...p}){return <a href={href} {...p}>{children}</a>}"
-              : "export function usePathname(){return location.pathname}export function useRouter(){return {push:href=>location.assign(href),refresh(){}}}",
-          resolveDir: process.cwd(),
-        }));
-      },
-    },
-  ],
+  plugins: [gameRoomBrowserPlugin],
 });
 const js = bundle.outputFiles.find((v) => v.path.endsWith(".js")).text,
   css = bundle.outputFiles.find((v) => v.path.endsWith(".css")).text;
@@ -242,7 +225,7 @@ try {
   hp.on("pageerror", (e) => browserErrors.push(e.message));
   hp.on("dialog", (d) => d.accept());
   await hp.goto(origin + "/games");
-  await hp.getByRole("button", { name: "수상한 경매장 선택", exact: true }).click();
+  await hp.getByRole("link", { name: "수상한 경매장 선택", exact: true }).click();
   await hp.getByLabel("참가 정원", { exact: true }).selectOption("3");
   await hp.getByLabel("총 경매 라운드", { exact: true }).fill("4");
   await hp.getByLabel("물건당 입찰 시간", { exact: true }).selectOption("30");

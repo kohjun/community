@@ -82,7 +82,7 @@ export function TemperatureSettingsFields({
           <small>
             {basic
               ? `설명 시간은 ${TEMPERATURE_CLUE_SECONDS}초로 정해져 있어요`
-              : "쓰기·줄 세우기 각각"}
+              : "쓰기와 줄 세우기 각각"}
           </small>
         </label>
       </div>

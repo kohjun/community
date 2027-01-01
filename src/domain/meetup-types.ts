@@ -1,7 +1,7 @@
 /** User-facing names for the two recruitment formats, kept identical everywhere they appear. */
 export const MEETUP_TYPE_LABELS = {
-  event: "이벤트·행사",
-  lightning: "번개·모임",
+  event: "이벤트",
+  lightning: "번개 모임",
 } as const;
 export type MeetupType = keyof typeof MEETUP_TYPE_LABELS;
 export const meetupTypeLabel = (type: MeetupType | null | undefined) =>

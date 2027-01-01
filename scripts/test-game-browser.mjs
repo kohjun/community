@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
+import { gameRoomBrowserPlugin } from "../tests/browser/game-room-fixture-plugin.mjs";
 import { chromium } from "playwright";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -75,25 +76,7 @@ const bundle = await build({
   platform: "browser",
   jsx: "automatic",
   define: { "process.env.NODE_ENV": '"development"' },
-  plugins: [
-    {
-      name: "next-fixture-boundary",
-      setup(builder) {
-        builder.onResolve({ filter: /^next\/(link|navigation)$/ }, ({ path }) => ({
-          path,
-          namespace: "fixture",
-        }));
-        builder.onLoad({ filter: /.*/, namespace: "fixture" }, ({ path }) => ({
-          loader: "tsx",
-          contents:
-            path === "next/link"
-              ? "export default function Link({href,children,...p}){return <a href={href} {...p}>{children}</a>}"
-              : "export function usePathname(){return location.pathname}export function useRouter(){return {push:href=>location.assign(href),refresh(){}}}",
-          resolveDir: process.cwd(),
-        }));
-      },
-    },
-  ],
+  plugins: [gameRoomBrowserPlugin],
 });
 const js = bundle.outputFiles.find((v) => v.path.endsWith(".js")).text,
   css = bundle.outputFiles.find((v) => v.path.endsWith(".css")).text;
@@ -238,14 +221,14 @@ try {
   hp.on("pageerror", (e) => browserErrors.push(e.message));
   hp.on("dialog", (d) => d.accept());
   await hp.goto(`${origin}/games`);
-  await hp.getByRole("button", { name: "자유 게임 대기실 선택", exact: true }).waitFor();
-  await hp.getByRole("button", { name: "자유 게임 대기실 선택", exact: true }).click();
+  await hp.getByRole("link", { name: "자유 게임 대기실 선택", exact: true }).waitFor();
+  await hp.getByRole("link", { name: "자유 게임 대기실 선택", exact: true }).click();
   await hp.getByLabel("방 이름").fill("브라우저 통합 게임");
   await hp.getByLabel("참가 정원").selectOption("2");
   await hp.screenshot({ path: `${artifact}/create-desktop.png`, fullPage: true });
   await hp.getByRole("button", { name: "게임방 만들기", exact: true }).click();
   await hp.waitForURL(/games\/[a-f0-9-]+\?host=1/);
-  await hp.getByRole("heading", { name: "호스트 진행" }).waitFor();
+  await hp.getByRole("heading", { name: "방장 메뉴" }).waitFor();
   const roomId = new URL(hp.url()).pathname.split("/")[2];
   await assert.equal(
     await hp.getByRole("button", { name: "게임 시작", exact: true }).isDisabled(),
@@ -259,7 +242,9 @@ try {
   );
   assert.equal(joinUrl, `${origin}/games/${roomId}`);
   assert.equal(new URL(joinUrl).search, "");
-  const smallPng = (await inlineQr.screenshot()).toString("base64");
+  const smallPng = (await inlineQr.screenshot({ path: artifact + "/inline-qr.png" })).toString(
+    "base64",
+  );
   assert.equal(
     await hp.evaluate(
       async (src) => window.__decodeGameQr(src),
@@ -317,7 +302,7 @@ try {
     pages.push(page);
     await page.goto(joinUrl);
     await page
-      .getByRole("heading", { name: i < 2 ? "함께할 준비" : "곧 자리가 나면 알려드릴게요" })
+      .getByRole("heading", { name: i < 2 ? "참가 준비" : "곧 자리가 나면 알려드릴게요" })
       .waitFor();
   }
   assert.equal(calls.joins, 5);
@@ -356,8 +341,14 @@ try {
   await c.getByRole("heading", { name: "다음 라운드를 기다려요" }).waitFor();
   assert.equal(await c.locator('[data-game-phase="playing"]').count(), 0);
   await hp.getByRole("button", { name: "방 정보", exact: true }).click();
-  const roomInfo = hp.getByRole("dialog", { name: "방 정보", exact: true });
+  const roomInfo = hp.getByRole("region", { name: "방 정보", exact: true });
   await roomInfo.getByRole("heading", { name: "이번 라운드 플레이어" }).waitFor();
+  await roomInfo.getByRole("button", { name: "QR 크게 보기", exact: true }).click();
+  await hp.getByRole("dialog").waitFor();
+  assert.equal(await hp.getByRole("dialog").count(), 1);
+  await hp.keyboard.press("Escape");
+  await hp.getByRole("dialog").waitFor({ state: "hidden" });
+  assert.equal(await roomInfo.isVisible(), true);
   await hp.keyboard.press("Escape");
   await roomInfo.waitFor({ state: "hidden" });
   await hp.getByRole("button", { name: "방 정보", exact: true }).click();
@@ -372,11 +363,11 @@ try {
   assert.equal(repeated.viewer.id, initial.viewer.id);
   ok("all browsers enter playing together and refresh preserves the seat");
   await roomInfo.getByRole("button", { name: "이번 라운드 종료", exact: true }).click();
-  await roomInfo.getByRole("button", { name: "다음 라운드 준비", exact: true }).click();
+  await hp.getByRole("button", { name: "같은 게임 다시 준비하기", exact: true }).click();
   await roomInfo.waitFor({ state: "hidden" });
-  await b.getByRole("heading", { name: "함께할 준비" }).waitFor();
+  await b.getByRole("heading", { name: "참가 준비" }).waitFor();
   await a.getByRole("button", { name: "방 나가기", exact: true }).click();
-  await c.getByRole("heading", { name: "함께할 준비" }).waitFor();
+  await c.getByRole("heading", { name: "참가 준비" }).waitFor();
   await d.getByRole("heading", { name: "곧 자리가 나면 알려드릴게요" }).waitFor();
   ok("next round resets readiness and vacancy promotes first waiting guest");
   await hp.screenshot({ path: `${artifact}/host-desktop.png`, fullPage: true });

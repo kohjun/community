@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { formatDate, formatNumber } from "@/lib/ui-format";
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Award,
   BookOpenCheck,
@@ -32,30 +35,14 @@ import { appRequest } from "@/lib/api-client";
 import { useAdSenseContentGuard } from "./adsense-provider";
 import { ParticipationShell } from "./participation-shell";
 
-export const recordDate = (value: string | null) =>
-  value
-    ? new Intl.DateTimeFormat("ko-KR", {
-        timeZone: "Asia/Seoul",
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      }).format(new Date(value))
-    : "일정 미등록";
+export const recordDate = (value: string | null) => (value ? formatDate(value) : "일정 미등록");
 export const recordStatus = (status: RecordSummary["status"]) =>
   status === "published" ? "회원 공개" : status === "withdrawn" ? "공개 철회" : "기록 작성 중";
 
-const SORT_DESCRIPTIONS: Record<RecordSort, string> = {
-  popular: "별점·후기 수·참가 인원을 종합해 반응이 좋은 모임 순위로 정렬했어요.",
-  rating: "참가자 평균 별점이 높은 순서대로 순위를 매겼어요.",
-  reviews: "참가 후기가 많이 쌓인 모임 순서대로 정렬했어요.",
-  attended: "실제 참가 인원이 많은 모임 순서대로 정렬했어요.",
-  latest: "가장 최근에 완료된 모임부터 순서대로 보여드려요.",
-};
-
 const MEETUP_FILTER_LABELS: Record<RecordMeetupFilter, string> = {
   all: "전체 모임",
-  event: "이벤트·행사",
-  lightning: "번개·모임",
+  event: "행사",
+  lightning: "번개",
 };
 
 function SortIcon({ sort }: { sort: RecordSort }) {
@@ -84,41 +71,30 @@ function rankTier(rank: number, sort: RecordSort): "gold" | "silver" | "bronze" 
 export function RecordCard({ item, sort = "popular" }: { item: RecordSummary; sort?: RecordSort }) {
   const categoryName = CATEGORIES.find((c) => c.slug === item.category)?.name ?? "모임";
   const tier = rankTier(item.rank, sort);
-  const showRank = item.rank > 0;
+  const showRank = sort !== "latest" && item.rank > 0;
 
   return (
     <li className="record-card">
-      <Link href={"/records/" + item.postId} className="record-card__link">
-        <div className="record-card__cover" data-category={item.category}>
-          {item.coverImageSrc ? (
+      <Link href={"/records/" + item.postId} className="record-card__link ui-row">
+        {item.coverImageSrc && (
+          <div className="record-card__cover">
             <img src={item.coverImageSrc} alt="" loading="lazy" />
-          ) : (
-            <div className="record-card__cover-fallback" aria-hidden="true">
-              <span className="record-card__cover-label">{categoryName}</span>
-            </div>
-          )}
-          {showRank && (
-            <span className="record-rank-badge" data-tier={tier}>
-              {tier === "gold" && <Crown size={13} aria-hidden="true" />}
-              {(tier === "silver" || tier === "bronze") && <Award size={13} aria-hidden="true" />}
-              {sort === "latest" ? `#${item.rank}` : `${item.rank}위`}
-            </span>
-          )}
-          <span
-            className={
-              item.meetupType === "lightning"
-                ? "record-type-badge record-type-badge--lightning"
-                : "record-type-badge"
-            }
-          >
-            {item.meetupType === "lightning" && <Zap size={11} aria-hidden="true" />}
-            {item.meetupType === "lightning" ? "번개·모임" : "이벤트·행사"}
-          </span>
-        </div>
-
+          </div>
+        )}
         <div className="record-card__body">
           <div className="record-tags">
-            <span className="record-status">{categoryName}</span>
+            {showRank && (
+              <span className="record-rank-badge" data-tier={tier}>
+                {tier === "gold" && <Crown size={13} aria-hidden="true" />}
+                {(tier === "silver" || tier === "bronze") && <Award size={13} aria-hidden="true" />}
+                {formatNumber(item.rank)}위
+              </span>
+            )}
+            <span>{categoryName}</span>
+            <span>
+              {item.meetupType === "lightning" && <Zap size={11} aria-hidden="true" />}{" "}
+              {MEETUP_FILTER_LABELS[item.meetupType]}
+            </span>
             {item.canEdit && <span className="record-status">{recordStatus(item.status)}</span>}
           </div>
           <h3 className="record-card__title">{item.title}</h3>
@@ -160,7 +136,7 @@ export function RecordCard({ item, sort = "popular" }: { item: RecordSummary; so
               }
             >
               <span className="record-metric-cell__value">
-                <strong>{item.reviewCount}개</strong>
+                <strong>{formatNumber(item.reviewCount)}개</strong>
               </span>
               <small>참가 후기</small>
             </div>
@@ -170,7 +146,7 @@ export function RecordCard({ item, sort = "popular" }: { item: RecordSummary; so
               }
             >
               <span className="record-metric-cell__value">
-                <strong>{item.attended}명</strong>
+                <strong>{formatNumber(item.attended)}명</strong>
               </span>
               <small>참가 확인</small>
             </div>
@@ -199,7 +175,7 @@ export function RecordPagination({
         onClick={() => onChange(page - 1)}
         aria-label="이전 페이지"
       >
-        <ChevronLeft size={16} />
+        <ChevronLeft size={16} aria-hidden="true" />
       </button>
       {page > 1 && (
         <button disabled={busy} onClick={() => onChange(page - 1)}>
@@ -219,7 +195,7 @@ export function RecordPagination({
         onClick={() => onChange(page + 1)}
         aria-label="다음 페이지"
       >
-        <ChevronRight size={16} />
+        <ChevronRight size={16} aria-hidden="true" />
       </button>
     </nav>
   ) : null;
@@ -238,9 +214,8 @@ export function RecordsLogin({
   return (
     <Shell>
       <section className="record-page record-empty workspace-record-login">
-        <BookOpenCheck size={30} />
-        <Heading>함께 만든 경험이 기록과 랭킹으로 남아요</Heading>
-        <p>로그인하면 완료한 이벤트·번개 모임의 별점 랭킹과 참가 후기를 볼 수 있어요.</p>
+        <BookOpenCheck aria-hidden="true" size={30} />
+        <Heading>행사 기록은 회원만 볼 수 있어요</Heading>
         <Link className="participation-primary" href={loginHref(returnTo)}>
           로그인하고 기록 보기
         </Link>
@@ -255,29 +230,41 @@ export function RecordsList({
 }: { libraryId?: string; embedded?: boolean } = {}) {
   useAdSenseContentGuard(true);
   const Shell = embedded ? Fragment : ParticipationShell;
+  const search = useSearchParams();
+  const filters = useMemo(() => {
+    const page = Number(search.get("page"));
+    return {
+      q: (search.get("q") ?? "").trim().slice(0, 100),
+      category: CATEGORIES.find((entry) => entry.slug === search.get("category"))?.slug ?? "",
+      meetupType: RECORD_MEETUP_FILTERS.find((type) => type === search.get("meetupType")) ?? "all",
+      sort: RECORD_SORTS.find((sort) => sort === search.get("sort")) ?? "popular",
+      mine: search.get("mine") === "1",
+      page: Number.isInteger(page) && page > 0 && page <= 1000 ? page : 1,
+    };
+  }, [search]);
+
+  function changeFilters(update: Partial<typeof filters>) {
+    const next = { ...filters, page: 1, ...update };
+    const url = new URL(window.location.href);
+    const values = {
+      q: next.q,
+      category: next.category,
+      meetupType: next.meetupType === "all" ? "" : next.meetupType,
+      sort: next.sort === "popular" ? "" : next.sort,
+      mine: next.mine ? "1" : "",
+      page: next.page > 1 ? String(next.page) : "",
+    };
+    for (const [key, value] of Object.entries(values)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    window.history.replaceState(null, "", url);
+  }
+
   const [data, setData] = useState<RecordPage | null>(null),
-    [q, setQ] = useState(""),
-    [category, setCategory] = useState<CategorySlug | "">(""),
-    [mine, setMine] = useState(false),
-    [busy, setBusy] = useState(false),
+    [busy, setBusy] = useState(true),
     [error, setError] = useState("");
   const sequence = useRef(0);
-  const [filters, setFilters] = useState<{
-    q: string;
-    category: CategorySlug | "";
-    meetupType: RecordMeetupFilter;
-    sort: RecordSort;
-    mine: boolean;
-    page: number;
-  }>({
-    q: "",
-    category: "",
-    meetupType: "all",
-    sort: "popular",
-    mine: false,
-    page: 1,
-  });
-
   useEffect(() => {
     const controller = new AbortController(),
       token = ++sequence.current;
@@ -308,81 +295,55 @@ export function RecordsList({
     return () => controller.abort();
   }, [filters, libraryId]);
 
-  function submit(event: FormEvent) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFilters((before) => ({ ...before, q: q.trim(), category, mine, page: 1 }));
+    const term = new FormData(event.currentTarget).get("q");
+    changeFilters({ q: String(term ?? "").trim() });
   }
 
   return (
     <Shell>
       <div className="record-page">
-        {!embedded ? (
-          <header className="record-heading">
-            <div>
-              <span className="record-kicker">SLIPER EVENT RANKING & RECORDS</span>
-              <h1>즐거움은 끝나도, 별점과 기록은 남아요</h1>
-              <p>완료된 이벤트·번개 모임의 랭킹과 참가자들의 생생한 후기를 한눈에 비교해보세요.</p>
-            </div>
-            <Link className="participation-secondary" href="/mypage?tab=events&view=hosting">
-              내 행사 기록하기
-            </Link>
-          </header>
-        ) : (
-          <div className="record-heading">
-            <div>
-              <span className="record-kicker">EVENT RANKING & RECORDS</span>
-              <p>완료된 이벤트·번개 모임의 순위와 참가자 별점·후기를 카드로 둘러보세요.</p>
-            </div>
-            <Link className="participation-secondary" href="/mypage?tab=events&view=hosting">
-              내 행사 기록하기
-            </Link>
-          </div>
-        )}
+        <header className="record-heading">
+          {embedded ? <h2 className="sr-only">행사 기록</h2> : <h1>행사 기록</h1>}
+          <Link className="participation-secondary" href="/mypage?tab=events&view=hosting">
+            내 행사 기록하기
+          </Link>
+        </header>
         {libraryId && (
           <p className="record-note">
             선택한 자료와 연결된 행사 기록이에요.{" "}
-            <Link href="/archive?tab=records">모든 기록 보기 →</Link>
+            <Link href="/archive?tab=records">모든 기록 보기</Link>
           </p>
         )}
 
         <div className="record-ranking-controls">
-          <div className="record-sort-bar" role="tablist" aria-label="행사 기록 랭킹 정렬 기준">
-            {RECORD_SORTS.map((sortOption) => {
-              const active = filters.sort === sortOption;
-              return (
-                <button
-                  key={sortOption}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  className={active ? "record-sort-pill is-active" : "record-sort-pill"}
-                  disabled={busy}
-                  onClick={() => setFilters((before) => ({ ...before, sort: sortOption, page: 1 }))}
-                >
-                  <SortIcon sort={sortOption} />
-                  {RECORD_SORT_LABELS[sortOption]}
-                </button>
-              );
-            })}
+          <div className="record-sort-bar ui-segments" role="group" aria-label="행사 기록 정렬">
+            {RECORD_SORTS.map((sortOption) => (
+              <button
+                key={sortOption}
+                type="button"
+                aria-pressed={filters.sort === sortOption}
+                disabled={busy}
+                onClick={() => changeFilters({ sort: sortOption })}
+              >
+                <SortIcon sort={sortOption} />
+                {RECORD_SORT_LABELS[sortOption]}
+              </button>
+            ))}
           </div>
-          <div className="record-meetup-bar" role="group" aria-label="모임 유형 필터">
-            {RECORD_MEETUP_FILTERS.map((typeOption) => {
-              const active = filters.meetupType === typeOption;
-              return (
-                <button
-                  key={typeOption}
-                  type="button"
-                  aria-pressed={active}
-                  className={active ? "record-meetup-pill is-active" : "record-meetup-pill"}
-                  disabled={busy}
-                  onClick={() =>
-                    setFilters((before) => ({ ...before, meetupType: typeOption, page: 1 }))
-                  }
-                >
-                  {MEETUP_FILTER_LABELS[typeOption]}
-                </button>
-              );
-            })}
+          <div className="record-meetup-bar ui-segments" role="group" aria-label="모임 유형 필터">
+            {RECORD_MEETUP_FILTERS.map((typeOption) => (
+              <button
+                key={typeOption}
+                type="button"
+                aria-pressed={filters.meetupType === typeOption}
+                disabled={busy}
+                onClick={() => changeFilters({ meetupType: typeOption })}
+              >
+                {MEETUP_FILTER_LABELS[typeOption]}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -393,19 +354,16 @@ export function RecordsList({
               type="search"
               maxLength={100}
               placeholder="행사 이름으로 검색"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
+              key={filters.q}
+              name="q"
+              defaultValue={filters.q}
             />
           </label>
           <label>
             활동 분야
             <select
-              value={category}
-              onChange={(e) => {
-                const next = e.target.value as CategorySlug | "";
-                setCategory(next);
-                setFilters((before) => ({ ...before, category: next, page: 1 }));
-              }}
+              value={filters.category}
+              onChange={(e) => changeFilters({ category: e.target.value as CategorySlug | "" })}
             >
               <option value="">모든 분야</option>
               {CATEGORIES.map((c) => (
@@ -418,20 +376,16 @@ export function RecordsList({
           <label>
             보기
             <select
-              value={mine ? "mine" : "all"}
-              onChange={(e) => {
-                const nextMine = e.target.value === "mine";
-                setMine(nextMine);
-                setFilters((before) => ({ ...before, mine: nextMine, page: 1 }));
-              }}
+              value={filters.mine ? "mine" : "all"}
+              onChange={(e) => changeFilters({ mine: e.target.value === "mine" })}
             >
               <option value="all">공개된 행사 기록</option>
               <option value="mine">내 행사와 작성 중인 기록</option>
             </select>
           </label>
           <button className="participation-primary" disabled={busy}>
-            <Search size={15} />
-            찾기
+            <Search size={15} aria-hidden="true" />
+            기록 검색
           </button>
         </form>
 
@@ -440,19 +394,16 @@ export function RecordsList({
             {error}
           </p>
         )}
-        {busy && !data && (
-          <p className="record-note" role="status">
-            행사 기록 랭킹을 불러오고 있어요.
-          </p>
-        )}
+        {busy && !data && <LoadingSkeleton label="행사 기록 불러오는 중" />}
         {data && (
           <>
             <div className="record-ranking-summary">
-              <p className="record-results-count">
-                <strong>{RECORD_SORT_LABELS[data.sort]}</strong> · 총{" "}
-                {data.total.toLocaleString("ko-KR")}개 행사
-              </p>
-              <span className="record-ranking-caption">{SORT_DESCRIPTIONS[data.sort]}</span>
+              <p className="record-results-count">행사 {formatNumber(data.total)}개</p>
+              {data.sort === "popular" && (
+                <span className="record-ranking-caption">
+                  인기순은 별점, 후기 수와 참가 인원을 반영해요.
+                </span>
+              )}
             </div>
             {data.items.length > 0 ? (
               <ul className="record-card-grid">
@@ -462,12 +413,12 @@ export function RecordsList({
               </ul>
             ) : (
               <section className="record-empty">
-                <BookOpenCheck size={30} />
-                <h2>다음 즐거움의 첫 기록을 기다려요</h2>
+                <BookOpenCheck aria-hidden="true" size={30} />
+                <h2>조건에 맞는 행사 기록이 없어요</h2>
                 <p>
                   {filters.mine
                     ? "담당하는 행사를 완료 확인하면 기록 초안이 만들어져요."
-                    : "아직 이 조건에 맞는 공개 기록이 없어요."}
+                    : "검색어나 필터를 바꿔보세요."}
                 </p>
                 <Link href="/mypage?tab=events&view=hosting" className="participation-secondary">
                   내 행사 확인
@@ -478,7 +429,7 @@ export function RecordsList({
               page={data.page}
               hasMore={data.hasMore}
               busy={busy}
-              onChange={(page) => setFilters((before) => ({ ...before, page }))}
+              onChange={(page) => changeFilters({ page })}
             />
           </>
         )}

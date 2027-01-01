@@ -1,17 +1,18 @@
 import { publicPageMetadata } from "@/domain/search-visibility";
 import Link from "next/link";
 import { ParticipationShell } from "@/components/participation-shell";
+import { PolicyNavigation } from "@/components/detail-navigation";
 export default function Page() {
   return (
     <ParticipationShell>
       <div className="safety-page policy-content">
         <div className="safety-heading">
           <div>
-            <p className="safety-eyebrow">행사 신청 안내</p>
             <h1>취소와 환불</h1>
             <p>신청 전 행사 일정과 외부 결제 플랫폼의 안내를 함께 확인해주세요.</p>
           </div>
         </div>
+        <PolicyNavigation active="refunds" />
         <section className="safety-card">
           <h2>슬리퍼 환불 기준</h2>
           <p>

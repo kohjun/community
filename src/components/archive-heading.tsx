@@ -12,17 +12,13 @@ export function ArchiveHeading({
     <header className="marketplace-hero">
       <div>
         <h1>아카이브</h1>
-        <p>
-          함께 놀 방법과 실제로 함께한 경험을 한곳에. 룰북·이벤트 템플릿과 완료된 행사의 기록을
-          만나보세요.
-        </p>
       </div>
       {canWrite && (
         <Link
           href={kind === "template" ? "/archive/new?kind=template" : "/archive/new"}
-          className="participation-primary"
+          className="participation-secondary"
         >
-          <Plus size={17} />
+          <Plus aria-hidden="true" size={17} />
           자료 올리기
         </Link>
       )}

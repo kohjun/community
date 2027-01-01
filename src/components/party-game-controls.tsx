@@ -44,9 +44,9 @@ export function GameSettingChoice<T extends string | number>({
   return (
     <fieldset className={styles.choice} disabled={disabled}>
       <legend>{label}</legend>
-      <div className={`${styles.options} ${cards ? styles.courseOptions : ""}`}>
+      <div className={cards ? styles.courseOptions : "ui-segments"}>
         {options.map((option) => (
-          <label key={option.value} className={styles.option}>
+          <label key={option.value} className={cards ? styles.option : undefined}>
             <input
               className={styles.controlInput}
               type="radio"

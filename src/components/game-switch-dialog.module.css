@@ -1,3 +1,16 @@
+.film {
+  align-self: start;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  background: white;
+  color: #16436f;
+  border-radius: 9px;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
+  font: inherit;
+  font-size: 14px;
+}
+
 .dialog {
   width: min(760px, calc(100vw - 24px));
   max-width: 760px;
@@ -16,30 +29,32 @@
   padding-right: 36px;
 }
 
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  align-self: flex-start;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #edf6ff;
-  color: #0868cc;
-  font-size: 11.5px;
-  font-weight: 750;
+.radio {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+}
+.card:has(:focus-visible) {
+  outline: 2px solid #075fc4;
+  outline-offset: 1px;
 }
 
+.title > svg {
+  display: inline;
+  vertical-align: -2px;
+}
 .title {
   margin: 0;
   font-size: 20px;
   font-weight: 800;
-  letter-spacing: -0.03em;
+
   color: #121d30;
 }
 
 .description {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.55;
   color: #56647a;
 }
@@ -63,35 +78,29 @@
 .card {
   display: flex;
   flex-direction: column;
-  border: 1.5px solid #e1e6ed;
+  position: relative;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
   border-radius: 16px;
   background: #ffffff;
   padding: 0;
   overflow: hidden;
   text-align: left;
   cursor: pointer;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.15s ease;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-
-.card:hover:not(:disabled) {
-  border-color: #93c5fd;
-  transform: translateY(-1px);
-  box-shadow: 0 8px 20px -12px rgba(10, 132, 254, 0.28);
+.card:hover:not(.cardDisabled) {
+  background: var(--ui-hover);
 }
 
 .cardActive {
-  border-color: #0a84fe;
-  background: #f5faff;
-  box-shadow: 0 0 0 3px rgba(10, 132, 254, 0.14);
+  background: #fff;
 }
 
 .cardDisabled {
   opacity: 0.52;
   cursor: not-allowed;
-  background: #f8fafc;
+  background: #fff;
 }
 
 .coverWrap {
@@ -100,10 +109,11 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #e9edf3;
+  background: #fff;
 }
 
 .coverWrap > div {
+  border-radius: 0;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -118,9 +128,8 @@
   border-radius: 999px;
   background: rgba(18, 29, 48, 0.78);
   color: #ffffff;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 700;
-  backdrop-filter: blur(6px);
 }
 
 .checkBadge {
@@ -132,9 +141,8 @@
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: #0a84fe;
+  background: #075fc4;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(10, 132, 254, 0.4);
 }
 
 .cardBody {
@@ -143,12 +151,6 @@
   gap: 4px;
   padding: 11px 12px 12px;
   flex: 1;
-}
-
-.genre {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #0868cc;
 }
 
 .cardBody strong {
@@ -160,23 +162,21 @@
 
 .cardBody p {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
   color: #56647a;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .meta {
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
   margin-top: auto;
   padding-top: 8px;
-  font-size: 11px;
+  font-size: 13px;
   color: #606e83;
 }
 
@@ -187,28 +187,10 @@
   font-weight: 600;
 }
 
-.readyTag,
-.lobbyTag,
 .warnTag {
   font-style: normal;
-  font-size: 10.5px;
-  font-weight: 750;
   padding: 2px 6px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.readyTag {
-  background: #ecfdf5;
-  color: #047857;
-}
-
-.lobbyTag {
-  background: #eff6ff;
-  color: #0868cc;
-}
-
-.warnTag {
+  border-radius: 6px;
   background: #fef2f2;
   color: #dc2626;
 }
@@ -244,7 +226,7 @@
 
 .selectionNote {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   color: #56647a;
 }
 
@@ -273,8 +255,8 @@
 
 .primaryBtn {
   flex: 1 1 200px;
-  border: 0;
-  background: #0a84fe;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
+  background: #075fc4;
   color: #ffffff;
 }
 
@@ -284,14 +266,13 @@
 
 .secondaryBtn {
   flex: 1 1 180px;
-  border: 1px solid #cdd5e0;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
   background: #ffffff;
   color: #2a3850;
 }
 
 .secondaryBtn:hover:not(:disabled) {
-  border-color: #93c5fd;
-  background: #f5faff;
+  background: var(--ui-hover);
   color: #0868cc;
 }
 

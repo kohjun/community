@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ParticipationShell } from "@/components/participation-shell";
+import { PolicyNavigation } from "@/components/detail-navigation";
 import { OperatorContact } from "@/components/operator-contact";
 import { readObservabilityConfig } from "@/domain/observability";
-import { readSiteOperations } from "@/domain/site-operations";
+import { readSiteOperations, supportMailto } from "@/domain/site-operations";
 import { publicPageMetadata } from "@/domain/search-visibility";
 export const dynamic = "force-dynamic";
 export function generateMetadata() {
@@ -69,13 +70,20 @@ export default function Page() {
       <article className="safety-page policy-content">
         <header className="safety-heading">
           <div>
-            <p className="safety-eyebrow">개인정보 처리 안내 · 2026년 10월 30일</p>
-            <h1>내 정보는 이렇게 사용해요</h1>
+            <h1>개인정보 처리 안내</h1>
             <p>
-              운영 {config.operatorName} · 문의 및 개인정보 요청 {config.supportEmail}
+              <time dateTime="2026-10-30">2026. 10. 30.</time>
+            </p>
+            <p className="policy-contact">
+              <span>운영 {config.operatorName}</span>
+              <span>
+                문의 및 개인정보 요청{" "}
+                <a href={supportMailto(config.supportEmail)!}>{config.supportEmail}</a>
+              </span>
             </p>
           </div>
         </header>
+        <PolicyNavigation active="privacy" />
         {!config.privacyReviewed && (
           <aside className="safety-card">
             <h2>보관 기준 보완 안내</h2>

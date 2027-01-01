@@ -16,7 +16,7 @@
 }
 .playbook-heading h2 {
   margin: 4px 0 0;
-  font-size: 21px;
+  font-size: var(--ui-title);
   letter-spacing: -0.04em;
 }
 .playbook-eyebrow {
@@ -30,38 +30,7 @@
   font-size: 12px;
 }
 .playbook-tabs {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  gap: 4px;
-  padding: 5px;
   margin-bottom: 20px;
-  border: 1px solid #e4ebf3;
-  border-radius: 12px;
-  background: var(--sl-paper);
-}
-.playbook-tabs > button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: 0;
-  gap: 7px;
-  min-height: 44px;
-  padding: 9px 16px;
-  border: 0;
-  border-radius: 8px;
-  color: #65748a;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 650;
-  background: transparent;
-  cursor: pointer;
-  white-space: normal;
-  line-height: 1.45;
-}
-.playbook-tabs > button[aria-selected="true"] {
-  color: #0868cc;
-  background: #fff;
-  box-shadow: 0 1px 5px #172e5110;
 }
 .library-playbook button:focus-visible,
 .library-playbook summary:focus-visible,
@@ -78,14 +47,14 @@
   display: none;
 }
 .playbook-section {
-  border: 1px solid #e3e9f1;
+  border: 1px solid var(--ui-control-line);
   border-radius: 14px;
   background: #fff;
   padding: 24px;
   min-width: 0;
 }
 .playbook-section h3 {
-  font-size: 17px;
+  font-size: 18px;
   letter-spacing: -0.025em;
   margin: 0 0 15px;
   color: #243349;
@@ -97,7 +66,7 @@
   margin: 0;
 }
 .playbook-section h4 {
-  font-size: 14px;
+  font-size: var(--ui-label);
   margin: 16px 0 9px;
 }
 .library-playbook p,
@@ -138,7 +107,7 @@
 .playbook-facts small {
   display: inline-block;
   color: #54647a;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
   margin-left: 5px;
 }
@@ -148,7 +117,7 @@
   gap: 10px;
   border-radius: 10px;
   padding: 13px 15px;
-  background: #edf6ff;
+  background: #fff;
   color: #126bbd;
   font-weight: 650;
 }
@@ -170,9 +139,8 @@
 }
 .playbook-callout {
   padding: 13px 16px;
-  border-left: 3px solid #0a84fe;
-  border-radius: 0 8px 8px 0;
-  background: #f2f8ff;
+  border-radius: var(--ui-control-radius);
+  background: #fff;
   margin: 14px 0 0;
 }
 .playbook-callout > strong {
@@ -198,21 +166,20 @@
 .playbook-mission-filter select {
   width: 100%;
   min-height: 42px;
-  border: 1px solid #dfe6ef;
+  border: 1px solid var(--ui-control-line);
   border-radius: 8px;
   padding: 9px 12px;
   color: #465b73;
   background: #fff;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .playbook-missions {
   display: grid;
   gap: 10px;
 }
 .playbook-mission {
-  border: 1px solid #e2e9f2;
-  border-radius: 11px;
+  border-top: 1px solid var(--sl-line);
   overflow: hidden;
 }
 .playbook-mission > summary {
@@ -234,23 +201,19 @@
 .playbook-mission-number {
   color: #0a84fe;
   font-weight: 750;
-  font-size: 14px;
+  font-size: var(--ui-label);
   padding-top: 3px;
 }
 .playbook-mission-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  color: #7890a8;
-  font-size: 10px;
-}
-.playbook-mission-meta > span + span::before {
-  content: "·";
-  margin-right: 6px;
+  gap: 6px 14px;
+  color: #526073;
+  font-size: 12px;
 }
 .playbook-mission h4 {
   margin: 5px 0;
-  font-size: 15px;
+  font-size: var(--ui-body);
 }
 .playbook-mission summary p {
   color: #7d8a9a;
@@ -266,7 +229,7 @@
   transform: rotate(180deg);
 }
 .playbook-mission[open] > summary {
-  background: #f7faff;
+  background: #fff;
 }
 .playbook-mission-body {
   border-top: 1px solid #e9eef6;
@@ -280,7 +243,7 @@
 .playbook-empty {
   color: #8290a1;
   padding: 12px 0;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .playbook-timeline {
   list-style: none;
@@ -294,23 +257,22 @@
   padding-bottom: 24px;
 }
 .playbook-cue-time {
-  font-size: 14px;
+  font-size: var(--ui-label);
   font-weight: 700;
   color: #156bb7;
   padding-top: 4px;
   overflow-wrap: anywhere;
 }
 .playbook-cue-body {
-  border-left: 2px solid #e6edf7;
   padding-left: 20px;
 }
 .playbook-cue-body h4 {
   margin: 7px 0;
-  font-size: 15px;
+  font-size: var(--ui-body);
 }
 .playbook-phase {
   display: inline-block;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
   padding: 3px 7px;
   border-radius: 5px;
@@ -319,7 +281,7 @@
 }
 .playbook-phase.is-main {
   color: #0a74df;
-  background: #eaf4ff;
+  background: #fff;
 }
 .playbook-phase.is-wrapup {
   color: #486887;
@@ -336,7 +298,7 @@
 }
 .playbook-cue-note strong {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: #91a0b3;
   margin-bottom: 2px;
 }
@@ -358,7 +320,7 @@
 .playbook-budget-heading span {
   display: block;
   color: #8b98a9;
-  font-size: 11px;
+  font-size: 12px;
 }
 .playbook-budget-heading strong {
   font-size: 24px;
@@ -367,23 +329,26 @@
 }
 .playbook-budget-table {
   overflow-x: auto;
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
 }
 .playbook-budget-table table {
   width: 100%;
+  min-width: 28rem;
   border-collapse: collapse;
   font-size: 12px;
 }
 .playbook-budget-table th,
 .playbook-budget-table td {
   text-align: left;
-  border-bottom: 1px solid #edf1f6;
+  border-bottom: 1px solid var(--sl-line);
   padding: 13px 9px;
   overflow-wrap: anywhere;
 }
 .playbook-budget-table thead th {
   color: #7c8c9f;
   background: var(--sl-paper);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 .playbook-budget-table td:nth-last-child(-n + 2),
@@ -393,7 +358,7 @@
   font-variant-numeric: tabular-nums;
 }
 .playbook-budget-table tfoot {
-  color: #136fc5;
+  color: var(--sl-ink);
   font-weight: 700;
 }
 .playbook-editor {
@@ -403,15 +368,15 @@
   margin: 0 0 18px;
 }
 .playbook-editor-title h2 {
-  font-size: 19px;
+  font-size: var(--ui-title);
   margin-bottom: 7px;
 }
 .playbook-editor-title p {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #7a899b;
 }
 .playbook-editor-group {
-  border: 1px solid #e1e8f2;
+  border: 1px solid var(--ui-control-line);
   background: #fff;
   border-radius: 12px;
   margin-bottom: 12px;
@@ -427,22 +392,22 @@
 }
 .playbook-editor-group summary > span {
   color: #0a84fe;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 700;
 }
 .playbook-editor-group summary strong {
-  font-size: 14px;
+  font-size: var(--ui-label);
 }
 .playbook-editor-group summary small {
   display: block;
   margin-top: 4px;
   color: #8190a3;
-  font-size: 11px;
+  font-size: 12px;
 }
 .playbook-editor-group > summary::after {
   content: "+";
   margin-left: auto;
-  font-size: 19px;
+  font-size: var(--ui-title);
   color: #90a1b6;
 }
 .playbook-editor-group[open] > summary::after {
@@ -451,6 +416,7 @@
 .playbook-editor-group-body {
   padding: 0 20px 20px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .playbook-editor-group-body .playbook-note {
@@ -460,8 +426,7 @@
   margin: 0;
 }
 .playbook-editor-mission {
-  border: 1px solid #e6edf5;
-  border-radius: 8px;
+  border-top: 1px solid var(--sl-line);
 }
 .playbook-editor-mission > summary {
   padding: 14px;
@@ -476,8 +441,7 @@
   white-space: nowrap;
 }
 .playbook-editor-row {
-  border: 1px solid #e6edf5;
-  border-radius: 8px;
+  border-top: 1px solid var(--sl-line);
   padding: 14px;
   display: grid;
   gap: 12px;
@@ -492,13 +456,13 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border: 1px solid #e1e9f2;
+  border: 1px solid var(--ui-control-line);
   background: #fff;
   color: #728297;
   border-radius: 6px;
-  min-width: 34px;
-  min-height: 34px;
-  font-size: 11px;
+  min-width: 40px;
+  min-height: 40px;
+  font-size: 12px;
   padding: 5px 7px;
   cursor: pointer;
 }
@@ -513,12 +477,12 @@
   gap: 7px;
   width: 100%;
   border: 1px dashed #aacdee;
-  background: #f5faff;
+  background: #fff;
   color: #1273cd;
   border-radius: 8px;
   min-height: 44px;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   cursor: pointer;
 }
 .playbook-add:disabled {
@@ -531,14 +495,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border: 1px solid #d9eaff;
+  border: 1px solid var(--sl-line);
   border-radius: 12px;
-  background: #f4f9ff;
+  background: #fff;
   padding: 18px 20px;
   margin-bottom: 22px;
 }
 .playbook-example-banner strong {
-  font-size: 14px;
+  font-size: var(--ui-label);
 }
 .playbook-example-banner p {
   font-size: 12px;
@@ -561,7 +525,7 @@
   border-radius: 12px;
 }
 .playbook-example-preview > summary {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #2873b6;
   cursor: pointer;
 }
@@ -575,16 +539,11 @@
     font-size: 18px;
   }
   .playbook-tabs {
-    margin-inline: -2px;
+    --segment-padding: 4px;
   }
-  .playbook-tabs > button {
-    padding: 8px 10px;
-    font-size: 12px;
-    min-width: 113px;
-  }
-  .playbook-tabs svg {
-    width: 14px;
-    height: 14px;
+  .library-playbook .playbook-tabs > button {
+    flex-direction: column;
+    font-size: var(--ui-caption);
   }
   .playbook-section {
     padding: 18px 15px;
@@ -604,7 +563,7 @@
     margin: 0;
   }
   .playbook-facts dd {
-    font-size: 13px;
+    font-size: var(--ui-caption);
   }
   .playbook-facts small {
     display: block;
@@ -640,12 +599,12 @@
     align-items: flex-start;
   }
   .playbook-budget-heading strong {
-    font-size: 21px;
+    font-size: var(--ui-title);
   }
   .playbook-budget-table th,
   .playbook-budget-table td {
     padding: 11px 5px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .playbook-editor-group > summary {
     padding: 16px;

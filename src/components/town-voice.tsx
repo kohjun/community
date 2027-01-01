@@ -175,10 +175,10 @@ export function TownVoice({
       <Volume2 size={15} />
       <span>
         {active
-          ? `근접 음성 · 주변 ${targets.length}명`
+          ? `주변 ${targets.length}명과 음성 대화`
           : enabled
             ? "가까운 사람과 음성으로 이야기해요"
-            : "근접 음성 · 연결 준비 중"}
+            : "음성 연결 준비 중"}
       </span>
       {active ? (
         <>

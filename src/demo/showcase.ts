@@ -1,9 +1,8 @@
-import type { MeetupType } from "@/domain/meetup-types";
+import { MEETUP_TYPE_LABELS, type MeetupType } from "@/domain/meetup-types";
 
 export type ExampleKind = MeetupType | "player";
 export const EXAMPLE_LABELS = {
-  event: "이벤트·행사",
-  lightning: "번개·모임",
+  ...MEETUP_TYPE_LABELS,
   player: "플레이어",
 } as const;
 
@@ -93,7 +92,7 @@ export const EXAMPLES: Record<ExampleKind, readonly Example[]> = {
     {
       id: "lightning-photo",
       title: "저녁빛 따라 사진 산책",
-      category: "산책·사진",
+      category: "산책과 사진",
       summary: "휴대폰으로 마음에 드는 풍경을 찍고 사진 한 장씩 소개해요",
       facts: [
         ["장소", "서울 용산구 한강진"],
@@ -141,7 +140,7 @@ export const EXAMPLES: Record<ExampleKind, readonly Example[]> = {
       summary: "지도 들고 걷는 팀 미션과 야외 예능을 좋아해요.",
       facts: [
         ["활동 지역", "서울 마포"],
-        ["선호 활동", "미션 레이스 · 산책"],
+        ["선호 활동", "미션 레이스, 산책"],
       ],
       detail:
         "팀 분위기를 살리며 먼저 길을 찾아보는 편이에요. 체력에 맞춰 속도를 조절하고, 동네에서 열리는 가벼운 미션과 산책에 관심이 있어요.",
@@ -153,7 +152,7 @@ export const EXAMPLES: Record<ExampleKind, readonly Example[]> = {
       summary: "작은 단서를 연결하고 팀원 의견을 정리하는 걸 좋아해요.",
       facts: [
         ["활동 지역", "서울 종로"],
-        ["선호 활동", "크라임씬 · 협동 추리"],
+        ["선호 활동", "크라임씬, 협동 추리"],
       ],
       detail:
         "추리 모임에서는 증거와 가설을 표로 정리하는 역할을 주로 맡아요. 밖에서 가볍게 단서를 찾는 미션도 좋아해요.",
@@ -165,7 +164,7 @@ export const EXAMPLES: Record<ExampleKind, readonly Example[]> = {
       summary: "처음 만난 사람도 섞일 수 있는 팀 게임을 좋아해요.",
       facts: [
         ["활동 지역", "서울 성동"],
-        ["선호 활동", "팀 전략 · 파티 게임"],
+        ["선호 활동", "팀 전략, 파티 게임"],
       ],
       detail:
         "설명이 쉬운 게임으로 시작해 팀 분위기에 맞게 난이도를 올리는 편이에요. 예능 모임에서 전략 토론이나 진행도 즐겨요.",
@@ -177,7 +176,7 @@ export const EXAMPLES: Record<ExampleKind, readonly Example[]> = {
       summary: "가벼운 보드게임에 뜻밖의 선택을 보태는 걸 즐겨요.",
       facts: [
         ["활동 지역", "인천 부평"],
-        ["선호 활동", "보드게임 · 번개"],
+        ["선호 활동", "보드게임, 번개"],
       ],
       detail:
         "주말 오후에 부담 없이 만나 두어 판 하는 모임을 선호해요. 초보자와 규칙을 함께 익히고 매판 다른 전략을 시도하는 게 재미있어요.",

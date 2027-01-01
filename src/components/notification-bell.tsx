@@ -1,10 +1,13 @@
 "use client";
+import { ArrowRight } from "lucide-react";
+import { formatDateTime } from "@/lib/ui-format";
 import { loginHref } from "@/domain/login-return";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
-import { ArrowRight, Bell, Check, RefreshCw, X } from "lucide-react";
+import { Bell, Check, RefreshCw, X } from "lucide-react";
+import { LoadingSkeleton } from "./ui/loading-skeleton";
 import { appRequest, RequestError } from "@/lib/api-client";
 import { PUSH_ONBOARDING_CHANGED_EVENT } from "@/lib/push-onboarding-events";
 import { useSession } from "./session-provider";
@@ -294,9 +297,7 @@ export function NotificationBell({ mobile = false, label }: { mobile?: boolean; 
           </header>
           <div className="notification-popover-body" aria-busy={loading}>
             {loading && !items.length ? (
-              <p className="notification-popover-empty" role="status">
-                알림을 불러오는 중…
-              </p>
+              <LoadingSkeleton label="알림 불러오는 중" rows={3} />
             ) : needsLogin ? (
               <div className="notification-popover-empty">
                 <p>로그인하고 내 알림을 확인하세요.</p>
@@ -342,15 +343,7 @@ export function NotificationBell({ mobile = false, label }: { mobile?: boolean; 
                       <div>
                         <strong>{item.title}</strong>
                         <p>{item.body}</p>
-                        <time dateTime={item.createdAt}>
-                          {new Intl.DateTimeFormat("ko-KR", {
-                            timeZone: "Asia/Seoul",
-                            month: "numeric",
-                            day: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          }).format(new Date(item.createdAt))}
-                        </time>
+                        <time dateTime={item.createdAt}>{formatDateTime(item.createdAt)}</time>
                       </div>
                     </Link>
                   </li>
@@ -368,7 +361,7 @@ export function NotificationBell({ mobile = false, label }: { mobile?: boolean; 
             href="/notifications"
             onClick={() => setOpen(false)}
           >
-            더보기 <ArrowRight size={15} aria-hidden="true" />
+            모든 알림 보기 <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </section>
       )}

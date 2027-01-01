@@ -1,4 +1,6 @@
 "use client";
+import { formatNumber } from "@/lib/ui-format";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -107,28 +109,24 @@ export function RecordDetailPage({
     return <RecordEditor key={data.postId} initial={data} onSaved={setData} />;
   return (
     <ParticipationShell>
-      <div className="record-page">
+      <div className="record-page record-detail-page">
         <Link className="record-backlink" href="/archive?tab=records">
-          <ArrowLeft size={14} />
-          행사 기록
+          <ArrowLeft size={14} aria-hidden="true" /> 행사 기록
         </Link>
         {error && (
           <p className="participation-error" role="alert">
             {error}
           </p>
         )}
-        {!data && !error && (
-          <p className="record-note" role="status">
-            행사 기록을 불러오고 있어요.
-          </p>
-        )}
+        {!data && !error && <LoadingSkeleton label="행사 기록을 불러오는 중" />}
         {data && (
           <>
             <header className="record-heading">
               <div>
+                <h1>{data.title}</h1>
                 <div className="record-tags">
                   <span className="record-status">
-                    <CheckCircle2 size={12} />
+                    <CheckCircle2 aria-hidden="true" size={12} />
                     완료 확인
                   </span>
                   <span className="record-status">
@@ -138,18 +136,17 @@ export function RecordDetailPage({
                     <span className="record-status">{recordStatus(data.status)}</span>
                   )}
                 </div>
-                <h1>{data.title}</h1>
                 <div className="record-meta">
                   <span>
-                    <CalendarDays size={14} />
-                    {recordDate(data.startsAt)} · 종료 {recordDate(data.endsAt)}
+                    <CalendarDays aria-hidden="true" size={14} />
+                    시작 {recordDate(data.startsAt)} 종료 {recordDate(data.endsAt)}
                   </span>
                   <span>
-                    <MapPin size={14} />
+                    <MapPin aria-hidden="true" size={14} />
                     {data.location || "장소 미등록"}
                   </span>
                   <span>
-                    주최{" "}
+                    <Users size={17} aria-hidden="true" /> 주최{" "}
                     {data.hostPublicId ? (
                       <Link href={"/players/" + data.hostPublicId}>{data.hostNickname}</Link>
                     ) : (
@@ -160,8 +157,13 @@ export function RecordDetailPage({
               </div>
               <div className="record-heading-actions">
                 {data.canEdit && (
-                  <Link href={"/records/" + postId + "/edit"} className="participation-primary">
-                    회고 편집·발행
+                  <Link
+                    href={"/records/" + postId + "/edit"}
+                    className={
+                      withdrawConfirm ? "participation-secondary" : "participation-primary"
+                    }
+                  >
+                    회고 편집 및 발행
                   </Link>
                 )}
                 <Link href={"/events/" + postId} className="participation-secondary">
@@ -183,16 +185,15 @@ export function RecordDetailPage({
             {data.snapshot.venue && (
               <section className="record-panel record-venue-snapshot">
                 <div>
-                  <span className="record-kicker">행사 당시 보존된 장소</span>
                   <h2>
-                    <MapPin size={17} />
+                    <MapPin aria-hidden="true" size={17} />
                     {data.snapshot.venue.name}
                   </h2>
                   <p className="record-note">{data.snapshot.venue.address}</p>
                   <div className="record-tags">
                     <span className="record-status">
                       {
-                        { indoor: "실내", outdoor: "야외", mixed: "실내 · 야외" }[
+                        { indoor: "실내", outdoor: "야외", mixed: "실내외" }[
                           data.snapshot.venue.spaceType
                         ]
                       }
@@ -202,20 +203,18 @@ export function RecordDetailPage({
                     </span>
                     {data.snapshot.venue.capacity && (
                       <span className="record-status">
-                        공간 정원 {data.snapshot.venue.capacity}명
+                        공간 정원 {formatNumber(data.snapshot.venue.capacity)}명
                       </span>
                     )}
                   </div>
-                  <p className="record-note">
-                    장소 v{data.snapshot.venue.version} · 행사에 연결할 때의 정보예요.
-                  </p>
+                  <p className="record-note">행사 당시 장소 v{data.snapshot.venue.version}</p>
                 </div>
                 {data.snapshot.venue.id && (
                   <Link
                     className="participation-secondary"
                     href={"/places/" + data.snapshot.venue.id}
                   >
-                    이 장소의 행사 기록 <ArrowRight size={14} />
+                    이 장소의 행사 기록 <ArrowRight size={14} aria-hidden="true" />
                   </Link>
                 )}
               </section>
@@ -223,29 +222,24 @@ export function RecordDetailPage({
             <div className="record-stat-grid">
               <div>
                 <span>참가 확인</span>
-                <strong>{data.attended}명</strong>
-                <small>
-                  QR {data.qrAttended} · 담당자 {data.managerAttended}
-                </small>
+                <strong>{formatNumber(data.attended)}명</strong>
               </div>
               <div>
                 <span>QR 입장 확인</span>
-                <strong>{data.qrAttended}명</strong>
-                <small>현장 입장에 근거한 참가</small>
+                <strong>{formatNumber(data.qrAttended)}명</strong>
               </div>
               <div>
                 <span>담당자 참가 확인</span>
-                <strong>{data.managerAttended}명</strong>
-                <small>담당자가 확인한 참가</small>
+                <strong>{formatNumber(data.managerAttended)}명</strong>
               </div>
               <div>
                 <span>행사 만족도</span>
                 <strong>{data.averageRating?.toFixed(1) ?? "—"}</strong>
-                <small>인증 후기 {data.reviewCount}개</small>
+                <small>인증 후기 {formatNumber(data.reviewCount)}개</small>
               </div>
             </div>
             <section className="record-panel">
-              <h2>함께 만든 행사 이야기</h2>
+              <h2>행사 회고</h2>
               <div className="record-form-grid">
                 {[
                   ["기획 의도", data.purpose],
@@ -269,13 +263,13 @@ export function RecordDetailPage({
                   videos={data.videos}
                 />
               ) : (
-                <p className="record-note">사진과 영상이 담긴 운영 회고를 기다리고 있어요.</p>
+                <p className="record-note">등록된 회고가 없어요.</p>
               )}
             </section>
             {data.venueTips && (
               <section className="record-panel">
                 <h2>
-                  <MapPin size={17} />
+                  <MapPin aria-hidden="true" size={17} />
                   장소 운영 팁
                 </h2>
                 <p className="record-note place-tip-text">{data.venueTips}</p>
@@ -288,15 +282,12 @@ export function RecordDetailPage({
                     <Star size={18} fill="#f59e0b" color="#f59e0b" aria-hidden="true" />
                     별점 및 참가 후기
                   </h2>
-                  <p className="record-note">
-                    참가가 확정된 인원들이 행사 종료 후 남긴 별점과 솔직한 후기예요.
-                  </p>
                 </div>
                 <div className="record-actions">
                   {data.canReview && (
                     <button
                       type="button"
-                      className="participation-primary"
+                      className={data.canEdit ? "participation-secondary" : "participation-primary"}
                       onClick={() => setReviewModalOpen(true)}
                     >
                       <PenLine size={15} aria-hidden="true" />
@@ -340,7 +331,7 @@ export function RecordDetailPage({
                       );
                     })}
                   </div>
-                  <small>참가 후기 {data.reviewCount}개</small>
+                  <small>참가 후기 {formatNumber(data.reviewCount)}개</small>
                 </div>
                 <div className="record-rating-bars" aria-label="별점 분포">
                   {(["5", "4", "3", "2", "1"] as const).map((tier) => {
@@ -353,7 +344,7 @@ export function RecordDetailPage({
                         <div className="record-rating-bar-track" aria-hidden="true">
                           <div className="record-rating-bar-fill" style={{ width: `${pct}%` }} />
                         </div>
-                        <small>{count}</small>
+                        <small>{formatNumber(count)}</small>
                       </div>
                     );
                   })}
@@ -363,7 +354,7 @@ export function RecordDetailPage({
               {data.reviews.length > 0 ? (
                 <div className="record-review-cards">
                   {data.reviews.map((review) => (
-                    <article className="record-review-card" key={review.postId}>
+                    <article className="record-review-card ui-row" key={review.postId}>
                       <div className="record-review-card__top">
                         <div className="record-review-card__author">
                           <strong>{review.author}</strong>
@@ -393,7 +384,7 @@ export function RecordDetailPage({
                           <strong>{review.rating}.0</strong>
                         </span>
                       </div>
-                      <Link href={review.href} className="record-review-card__title">
+                      <Link href={review.href} className="record-review-card__title ui-row-link">
                         <h3>{review.title}</h3>
                       </Link>
                       <p className="record-review-card__body">
@@ -402,17 +393,15 @@ export function RecordDetailPage({
                       </p>
                       <div className="record-review-card__foot">
                         <small>{recordDate(review.createdAt)}</small>
-                        <Link href={review.href}>
+                        <span className="ui-actions" aria-hidden="true">
                           전체 후기 보기 <ArrowRight size={13} aria-hidden="true" />
-                        </Link>
+                        </span>
                       </div>
                     </article>
                   ))}
                 </div>
               ) : (
-                <p className="record-note">
-                  아직 등록된 참가 후기가 없어요. 참여하신 분이라면 첫 별점과 후기를 남겨보세요!
-                </p>
+                <p className="record-note">아직 참가 후기가 없어요.</p>
               )}
             </section>
             <ReviewComposeModal
@@ -429,30 +418,14 @@ export function RecordDetailPage({
               }}
               onSubmitted={() => setReloadKey((prev) => prev + 1)}
             />
-            <section className="record-panel">
-              <h2>
-                <Users size={17} />
-                주최자
-              </h2>
-              {data.hostPublicId && (
-                <div className="record-credit-row">
-                  <div>
-                    <Link href={"/players/" + data.hostPublicId}>
-                      <strong>{data.hostNickname}</strong>
-                    </Link>
-                    <small>주최자 · 주최 기록</small>
-                  </div>
-                </div>
-              )}
-            </section>
             {(data.canEdit || data.snapshot.template?.id) && (
               <section className="record-panel library-record-reuse">
                 <div>
-                  <h2>이번 경험을 다음 행사로 이어보세요</h2>
+                  <h2>다음 행사 준비</h2>
                   <p className="record-note">
                     {data.canEdit
-                      ? "기획 의도와 진행·개선 내용을 비공개 템플릿 초안으로 정리해요. 참가자 정보와 사진·영상은 복사하지 않으며, 공개 여부는 편집 후 직접 결정합니다."
-                      : "사용 자료의 현재 발행본과 이용 조건을 확인하고 새로운 모임을 준비해보세요. 원래 행사의 참가자와 공지방은 복사하지 않아요."}
+                      ? "기획 의도, 진행 내용과 개선점을 비공개 초안으로 저장해요. 참가자 정보, 사진, 영상은 복사하지 않아요."
+                      : "현재 발행본의 이용 조건을 확인하세요. 기존 참가자와 공지방은 복사하지 않아요."}
                   </p>
                 </div>
                 <div className="record-actions">
@@ -468,10 +441,10 @@ export function RecordDetailPage({
                   )}
                   {data.snapshot.template?.id && (
                     <Link
-                      className="participation-primary"
+                      className="participation-secondary"
                       href={templateRehostingUrl(data.snapshot.template.id, postId)}
                     >
-                      사용한 자료로 다음 행사 준비
+                      이 자료로 행사 열기
                     </Link>
                   )}
                 </div>
@@ -479,29 +452,27 @@ export function RecordDetailPage({
             )}
             <section className="record-panel">
               <h2>
-                <BookOpenCheck size={17} />
+                <BookOpenCheck aria-hidden="true" size={17} />
                 자료와 연결된 이야기
               </h2>
               {data.snapshot.template && (
                 <p className="record-note">
-                  사용한 템플릿: {data.snapshot.template.title} ·{" "}
+                  사용한 템플릿 {data.snapshot.template.title}{" "}
                   {data.snapshot.template.versionNumber
-                    ? `v${data.snapshot.template.versionNumber} · 개설 당시 보존본`
-                    : "이전 자료 사본 · 버전 미확인"}
+                    ? `v${data.snapshot.template.versionNumber} (개설 당시 버전)`
+                    : "이전 자료 사본 버전 미확인"}
                 </p>
               )}
               <div className="record-linked-list">
                 {data.links.map((link) => (
                   <Link key={link.kind + link.id} href={link.href}>
                     <span>{link.title}</span>
-                    <ArrowRight size={15} />
+                    <ArrowRight size={15} aria-hidden="true" />
                   </Link>
                 ))}
               </div>
-              {!data.links.length && (
-                <p className="record-note">관련 이야기나 룰북을 연결하면 이곳에 표시됩니다.</p>
-              )}
-              <p className="record-note">유료·비공개 자료는 원본의 열람 권한을 따릅니다.</p>
+              {!data.links.length && <p className="record-note">연결된 자료가 없어요.</p>}
+              <p className="record-note">유료 또는 비공개 자료는 원본의 열람 권한을 따릅니다.</p>
             </section>
             {data.status === "published" && (
               <SafetyActions

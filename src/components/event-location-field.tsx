@@ -68,7 +68,7 @@ export function EventLocationField({
           }}
         >
           <Search size={16} />
-          {value ? "주소·지도 확인 / 변경" : "주소·지도에서 선택"}
+          {value ? "주소 변경" : "주소 찾기"}
         </Button>
         {purpose === "search" && (
           <Button
@@ -114,9 +114,7 @@ export function EventLocationField({
               {displayAddress ||
                 (purpose === "search" ? "내 주변 검색 위치가 설정됐어요" : "등록된 지도 위치")}
             </strong>
-            {!displayAddress && purpose === "venue" && (
-              <small>주소·지도 확인을 눌러 정확한 주소를 선택해주세요.</small>
-            )}
+            {!displayAddress && purpose === "venue" && <small>정확한 주소를 선택하세요.</small>}
           </div>
           <a
             href={naverPlaceLink(value, displayAddress || "모임 장소")}
@@ -151,8 +149,8 @@ export function EventLocationField({
         <div className="location-place-selected" role="status">
           <MapPin size={15} />
           <span>
-            <strong>{displayAddress || "이벤트 맵 장소"}</strong>
-            {displayAddress && <small>이벤트 맵 장소와 연결됐어요</small>}
+            <strong>{displayAddress || "등록한 장소"}</strong>
+            {displayAddress && <small>등록한 장소와 연결됐어요</small>}
           </span>
           <Link href={"/places/" + value.communityVenueId}>행사 기록</Link>
         </div>

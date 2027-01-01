@@ -15,6 +15,7 @@ import type {
 } from "@/domain/crew";
 import { crewJoinSchema } from "@/domain/crew";
 import { crewDate } from "@/lib/crew-client";
+import { formatNumber } from "@/lib/ui-format";
 import { postPath } from "@/domain/post-sharing";
 import { Markdown } from "./markdown";
 export const CREW_ROLE_LABELS = { owner: "리더", manager: "운영진", member: "멤버" };
@@ -52,7 +53,7 @@ export function CrewJoinPanel({
   if (crew.myRole)
     return (
       <p className="crew-membership-note">
-        <CheckCircle2 size={16} />
+        <CheckCircle2 size={16} aria-hidden="true" />
         {CREW_ROLE_LABELS[crew.myRole]}
         {crew.myRole === "manager" ? "으로" : "로"} 함께하고 있어요.
       </p>
@@ -65,8 +66,7 @@ export function CrewJoinPanel({
     return (
       <div className="crew-join-pending">
         <div>
-          <strong>가입 신청을 확인하고 있어요.</strong>
-          <p>운영진이 승인하면 크루 멤버로 함께할 수 있어요.</p>
+          <strong>가입 승인 대기 중</strong>
         </div>
         <button
           className="participation-secondary"
@@ -88,12 +88,12 @@ export function CrewJoinPanel({
   if (!canWrite)
     return (
       <p className="crew-form-note">
-        <Link href={loginHref("/crews/" + crew.id)}>로그인하고 이 크루에 참여해보세요.</Link>
+        <Link href={loginHref("/crews/" + crew.id)}>로그인하고 가입 신청하기</Link>
       </p>
     );
   return (
     <form className="crew-join-form" onSubmit={submit}>
-      <h3>우리 크루에 함께할래요?</h3>
+      <h3>크루 가입 신청</h3>
       {crew.myRequest?.status === "rejected" && (
         <p className="crew-form-note">
           이전 신청이 승인되지 않았어요. 새로운 인사로 다시 신청할 수 있어요.
@@ -101,7 +101,7 @@ export function CrewJoinPanel({
       )}
       <textarea
         aria-label="크루 가입 인사"
-        placeholder="함께하고 싶은 이유나 내가 잘하는 역할을 소개해주세요."
+        placeholder="가입 인사와 맡고 싶은 역할을 적어주세요."
         minLength={2}
         maxLength={500}
         rows={3}
@@ -145,18 +145,21 @@ function MemberRow({
   busy: boolean;
   onMutate: Mutate;
 }) {
+  const [role, setRole] = useState(member.role);
   const canManage = crew.myRole === "owner" && !crew.archived && member.role !== "owner";
   return (
-    <div className="crew-member-row">
+    <div className="crew-member-row ui-row">
       <CrewAvatar nickname={member.nickname} avatar={member.avatar} />
       <div className="crew-member-copy">
-        <Link href={"/players/" + member.publicId}>{member.nickname}</Link>
+        <Link className="ui-row-link" href={"/players/" + member.publicId}>
+          {member.nickname}
+        </Link>
         <small>
-          {CREW_ROLE_LABELS[member.role]} · {crewDate(member.joinedAt)} 합류
+          {CREW_ROLE_LABELS[member.role]} {crewDate(member.joinedAt)} 합류
         </small>
       </div>
       {canManage && (
-        <div className="crew-member-controls">
+        <div className="crew-member-controls ui-row-action">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -169,21 +172,31 @@ function MemberRow({
               );
             }}
           >
-            <select
-              aria-label={member.nickname + " 역할"}
-              name="role"
-              defaultValue={member.role}
+            <input type="hidden" name="role" value={role} disabled={busy} />
+            <div className="ui-segments" role="group" aria-label={member.nickname + " 역할"}>
+              {(["member", "manager"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={role === value}
+                  disabled={busy}
+                  onClick={() => setRole(value)}
+                >
+                  {CREW_ROLE_LABELS[value]}
+                </button>
+              ))}
+            </div>
+            <button
+              className="crew-text-button"
+              aria-label={member.nickname + " 역할 변경"}
               disabled={busy}
             >
-              <option value="member">멤버</option>
-              <option value="manager">운영진</option>
-            </select>
-            <button className="crew-text-button" disabled={busy}>
-              변경
+              역할 변경
             </button>
           </form>
           <button
             className="crew-text-button"
+            aria-label={member.nickname + " 내보내기"}
             disabled={busy}
             onClick={() => {
               if (
@@ -221,7 +234,7 @@ export function CrewMembers({
     <section className="crew-panel">
       <div className="crew-section-heading">
         <h2>
-          함께 만드는 사람들 <span>{crew.memberCount}명</span>
+          멤버 <span>{crew.memberCount}명</span>
         </h2>
         <small>공개에 동의한 닉네임과 아이콘</small>
       </div>
@@ -273,34 +286,36 @@ export function CrewRequests({
     <section className="crew-panel">
       <div className="crew-section-heading">
         <h2>
-          가입 신청 <span>{page.total}건</span>
+          가입 신청 <span>{formatNumber(page.total)}건</span>
         </h2>
         <small>운영진만 확인할 수 있어요.</small>
       </div>
       {!page.items.length && <p className="crew-form-note">새로운 가입 신청이 없어요.</p>}
       {page.items.map((request) => (
-        <div className="crew-request-row" key={request.id}>
+        <div className="crew-request-row ui-row" key={request.id}>
           <CrewAvatar nickname={request.nickname} avatar={request.avatar} />
           <div className="crew-request-copy">
-            <strong>{request.nickname}</strong>
+            <Link className="ui-row-link" href={"/players/" + request.publicId}>
+              {request.nickname}
+            </Link>
             <small>{crewDate(request.createdAt)}</small>
             <p>{request.message}</p>
           </div>
           {request.status === "pending" ? (
             <div className="crew-request-actions">
               <button
-                className="participation-primary"
+                className="participation-secondary"
                 disabled={busy}
                 onClick={() => onDecision(request, true)}
               >
-                승인
+                가입 승인
               </button>
               <button
                 className="participation-secondary"
                 disabled={busy}
                 onClick={() => onDecision(request, false)}
               >
-                반려
+                가입 반려
               </button>
             </div>
           ) : (
@@ -335,9 +350,9 @@ export function CrewActivityFeed({
     <section className="crew-panel">
       <div className="crew-section-heading">
         <h2>크루의 기록</h2>
-        <small>{page.total}개 활동</small>
+        <small>{formatNumber(page.total)}개 활동</small>
       </div>
-      {!page.items.length && <p className="crew-form-note">첫 번째 에피소드를 기다리고 있어요.</p>}
+      {!page.items.length && <p className="crew-form-note">아직 활동 기록이 없어요.</p>}
       <div className="crew-timeline">
         {page.items.map((item) => (
           <article className="crew-activity" key={item.id}>
@@ -378,10 +393,10 @@ export function CrewContributions({
     <section className="crew-panel">
       <div className="crew-section-heading">
         <h2>
-          <CheckCircle2 size={17} />
+          <CheckCircle2 size={17} aria-hidden="true" />
           확인된 기여
         </h2>
-        <small>{page.total}건</small>
+        <small>{formatNumber(page.total)}건</small>
       </div>
       {!page.items.length && (
         <p className="crew-form-note">
@@ -389,13 +404,15 @@ export function CrewContributions({
         </p>
       )}
       {page.items.map((item) => (
-        <article className="crew-contribution" key={item.id}>
+        <article className="crew-contribution ui-row" key={item.id}>
           <div>
             <strong>{item.nickname}</strong>
             <span className="crew-state">{item.role}</span>
             <small>{crewDate(item.createdAt)}</small>
           </div>
-          <Link href={postPath(item.postId)}>{item.eventTitle}</Link>
+          <Link className="ui-row-link" href={postPath(item.postId)}>
+            {item.eventTitle}
+          </Link>
           <RecordBacklink postId={item.postId} />
           {item.note && <p>{item.note}</p>}
         </article>
@@ -412,14 +429,14 @@ export function CrewStatusStats({ crew }: { crew: CrewDetail }) {
   return (
     <div className="crew-stats">
       <span>
-        <Users size={15} />
+        <Users size={15} aria-hidden="true" />
         <strong>{crew.memberCount}</strong>/{crew.capacity}명
       </span>
       <span>
-        함께한 행사 <strong>{crew.eventCount}</strong>회
+        함께한 행사 <strong>{formatNumber(crew.eventCount)}</strong>회
       </span>
       <span>
-        확인된 기여 <strong>{crew.contributionCount}</strong>건
+        확인된 기여 <strong>{formatNumber(crew.contributionCount)}</strong>건
       </span>
     </div>
   );

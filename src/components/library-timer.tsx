@@ -36,7 +36,6 @@ export function LibraryTimer({ rounds }: { rounds: LibraryPayload["rounds"] }) {
     <section className="marketplace-timer" aria-label="라운드 타이머">
       <div className="marketplace-heading">
         <div>
-          <span className="marketplace-kicker">GAME TIMER</span>
           <h2>라운드 타이머</h2>
         </div>
         <select
@@ -52,7 +51,7 @@ export function LibraryTimer({ rounds }: { rounds: LibraryPayload["rounds"] }) {
         </select>
       </div>
       <p>
-        {current.name} · {index + 1} / {rounds.length} 라운드
+        {index + 1} / {rounds.length} 라운드
       </p>
       <div className="marketplace-timer-display" role="timer" aria-label={`${remaining}초 남음`}>
         {String(Math.floor(remaining / 60)).padStart(2, "0")}
@@ -66,10 +65,11 @@ export function LibraryTimer({ rounds }: { rounds: LibraryPayload["rounds"] }) {
           onClick={toggle}
           disabled={!remaining}
         >
-          {running ? <Pause size={16} /> : <Play size={16} />} {running ? "일시정지" : "시작"}
+          {running ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}{" "}
+          {running ? "일시정지" : "시작"}
         </button>
         <button className="participation-secondary" type="button" onClick={() => select(index)}>
-          <RotateCcw size={16} />
+          <RotateCcw aria-hidden="true" size={16} />
           초기화
         </button>
         <button
@@ -78,15 +78,11 @@ export function LibraryTimer({ rounds }: { rounds: LibraryPayload["rounds"] }) {
           onClick={() => select(index + 1)}
           disabled={index >= rounds.length - 1}
         >
-          <SkipForward size={16} />
+          <SkipForward aria-hidden="true" size={16} />
           다음 라운드
         </button>
       </div>
-      <p aria-live="polite">
-        {remaining === 0
-          ? "라운드가 끝났어요. 다음 미션을 안내해주세요."
-          : "잠시 자리를 비워도 실제 경과 시간을 기준으로 표시해요."}
-      </p>
+      <p aria-live="polite">{remaining === 0 ? "라운드가 끝났어요." : null}</p>
     </section>
   );
 }

@@ -1,6 +1,7 @@
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { naverPlaceLink } from "@/lib/naver-maps";
-import { ArrowUpRight, CalendarDays, MapPin, UsersRound, Wallet } from "lucide-react";
+import { CalendarDays, MapPin, UsersRound, Wallet } from "lucide-react";
 import { Button } from "./ui/button";
 import type { CommunityPost } from "@/domain/community";
 import { januaryRecruitmentSample } from "@/demo/january-recruitments";
@@ -21,9 +22,8 @@ export function RecruitmentApplyButton({
       size={cancelledAt ? "sm" : "default"}
     >
       {cancelledAt ? (
-        <Link href={`/events/${postId}`} aria-label="취소된 행사 안내와 취소·환불 확인">
-          취소 안내 보기
-          <ArrowUpRight size={15} />
+        <Link href={`/events/${postId}`} aria-label="취소된 행사 안내와 취소 및 환불 확인">
+          취소 안내 보기 <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
       ) : url ? (
         <a
@@ -32,13 +32,11 @@ export function RecruitmentApplyButton({
           rel="noopener noreferrer"
           aria-label="외부 플랫폼에서 신청하기 (새 탭)"
         >
-          신청하기
-          <ArrowUpRight size={16} />
+          신청하기 <ArrowUpRight size={16} aria-hidden="true" />
         </a>
       ) : (
         <Link href={`/events/${postId}`} aria-label="사이트에서 참가 신청하기">
-          신청하기
-          <ArrowUpRight size={16} />
+          신청하기 <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
       )}
     </Button>
@@ -50,7 +48,7 @@ export function RecruitmentCta({ post }: { post: CommunityPost }) {
   const lightning = post.meetupType === "lightning" && !post.applicationUrl;
   const facts = [
     { icon: MapPin, label: "장소", value: post.location },
-    { icon: CalendarDays, label: "일정 · 시간", value: post.eventDate },
+    { icon: CalendarDays, label: "일시", value: post.eventDate },
     ...(post.eventCapacity
       ? [{ icon: UsersRound, label: "모집 정원", value: `${post.eventCapacity}명` }]
       : []),
@@ -112,18 +110,18 @@ export function RecruitmentActions({ post }: { post: CommunityPost }) {
           rel="noopener noreferrer"
         >
           <MapPin size={15} />
-          네이버 지도에서 장소 보기 <ArrowUpRight size={13} />
+          네이버 지도에서 장소 보기 <ArrowUpRight size={13} aria-hidden="true" />
         </a>
       )}
       <p className="event-contact">
         {sample
           ? "2027년 1월 일정을 가정한 모집글이에요. 참가 신청이나 결제는 받지 않아요."
           : cancelled
-            ? "신규 신청과 QR 입장이 종료되었어요. 취소 사유와 기존 참가 내역, 전액 취소·환불 안내를 확인해주세요."
+            ? "신규 신청과 QR 입장이 종료되었어요. 취소 사유와 기존 참가 내역, 전액 취소 및 환불 안내를 확인해주세요."
             : lightning
               ? "슬리퍼에서 참가를 신청하고 담당자가 승인하면 공지방에 입장할 수 있어요. 비용은 현장에서 함께 정산해요."
               : post.applicationUrl
-                ? "외부 플랫폼에서 신청·결제를 완료한 뒤 참가 승인을 받으면 전용 공지방에 참여할 수 있어요."
+                ? "외부 플랫폼에서 신청과 결제를 완료한 뒤 참가 승인을 받으면 전용 공지방에 참여할 수 있어요."
                 : post.contactInfo || "신청하기 버튼에서 신청 정보와 전용 공지방을 확인하세요."}
       </p>
       {sample?.type === "event" && (
@@ -139,10 +137,10 @@ export function RecruitmentActions({ post }: { post: CommunityPost }) {
       {!sample && (
         <Link className="participation-text-link" href={`/events/${post.id}`}>
           {cancelled
-            ? "취소 안내 · 내 참가·환불 확인 →"
+            ? "취소 사유와 환불 내역 보기"
             : post.applicationUrl
-              ? "결제 후 참가 확인 · 공지방 →"
-              : "참가 신청 · 공지방 →"}
+              ? "결제 후 참가 확인하기"
+              : "참가 신청과 공지방 보기"}
         </Link>
       )}
       {post.isMine && (
@@ -151,7 +149,7 @@ export function RecruitmentActions({ post }: { post: CommunityPost }) {
           style={{ marginLeft: 16 }}
           href={`/management/events/${post.id}`}
         >
-          행사 관리 →
+          행사 관리
         </Link>
       )}
     </>

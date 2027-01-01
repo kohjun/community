@@ -12,7 +12,7 @@
 .participation-heading > span,
 .participation-eyebrow {
   color: #63748b;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   letter-spacing: 0.05em;
 }
@@ -28,7 +28,7 @@
 .participation-event-author {
   margin-bottom: 8px;
   color: #42556e;
-  font-size: 14px;
+  font-size: var(--ui-label);
   font-weight: 650;
 }
 .participation-heading p {
@@ -36,7 +36,7 @@
   display: flex;
   gap: 7px;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.8;
 }
 .participation-steps {
@@ -60,7 +60,7 @@
 }
 .participation-steps li.current {
   color: #63748b;
-  background: #edf6ff;
+  background: #fff;
 }
 .participation-steps li.done {
   color: #63748b;
@@ -90,7 +90,7 @@
   margin: 0 0 18px;
 }
 .participation-card h3 {
-  font-size: 16px;
+  font-size: var(--ui-body);
   line-height: 1.6;
   font-weight: 700;
   margin: 15px 0 11px;
@@ -106,7 +106,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #63748b;
   margin: 17px 0;
   line-height: 1.8;
@@ -134,7 +134,7 @@
   flex: none;
 }
 .participation-note strong {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #465971;
 }
 .participation-note p,
@@ -154,7 +154,7 @@
   min-height: 43px;
   border-radius: 9px;
   padding: 11px 16px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.5;
   font-weight: 650;
   text-decoration: none;
@@ -170,13 +170,13 @@
   border-color: #0875e2;
 }
 .participation-secondary {
-  border: 1px solid #e3e9f0;
+  border: 1px solid var(--ui-control-line);
   background: #fff;
   color: #607389;
 }
 .participation-secondary:hover:not(:disabled) {
-  background: var(--sl-paper);
-  border-color: #ccd8e7;
+  background: var(--ui-hover);
+  border-color: var(--ui-control-line);
 }
 .participation-primary:disabled,
 .participation-secondary:disabled {
@@ -204,7 +204,8 @@
   font-size: 12px;
   font-weight: 650;
 }
-.participation-page input:not([type="checkbox"]):not([type="radio"]),
+.participation-page
+  input:not([type="checkbox"]):not([type="radio"]):not(:where(.sr-only, .sl-sr-only)),
 .participation-page textarea,
 .participation-page select {
   color: #344d6d;
@@ -214,7 +215,7 @@
   border: 1px solid #e0e7f0;
   border-radius: 9px;
   background: var(--sl-paper);
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 400;
   outline-offset: 2px;
   resize: vertical;
@@ -225,7 +226,7 @@
   outline: 2px solid #0a84fe;
 }
 .participation-page small {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.75;
   color: #63748b;
   font-weight: 400;
@@ -234,7 +235,7 @@
   flex-direction: row;
   align-items: flex-start;
   gap: 10px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.9;
   font-weight: 400;
 }
@@ -254,7 +255,7 @@
   align-items: center;
   gap: 5px;
   padding: 4px 8px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.7;
   border-radius: 6px;
@@ -267,7 +268,7 @@
 }
 .participation-status.pending_payment {
   color: #63748b;
-  background: #edf6ff;
+  background: #fff;
 }
 .participation-status.pending_approval,
 .participation-status.review {
@@ -279,7 +280,7 @@
   background: #fff2f0;
 }
 .application-state > p {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #63748b;
   line-height: 1.9;
   margin: 17px 0;
@@ -310,7 +311,7 @@
   border-radius: 10px;
   background: #fff9ed;
   color: #63748b;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.85;
   margin-bottom: 23px;
 }
@@ -332,7 +333,7 @@
   margin: 0;
 }
 .participation-empty > p {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.85;
   max-width: 520px;
 }
@@ -359,15 +360,15 @@
   min-width: 0;
 }
 .room-preview h3 {
-  font-size: 15px;
+  font-size: var(--ui-body);
   margin: 7px 0;
 }
 .room-preview p {
-  font-size: 11px;
+  font-size: 12px;
   color: #63748b;
 }
 .room-preview span {
-  font-size: 10px;
+  font-size: 12px;
   color: #63748b;
 }
 .room-preview-icon {
@@ -376,7 +377,7 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #edf6ff;
+  background: #fff;
   flex: none;
 }
 .application-list {
@@ -415,13 +416,13 @@
   align-items: center;
   gap: 9px;
   color: #415772;
-  font-size: 14px;
+  font-size: var(--ui-label);
 }
 .room-connection {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   color: #63748b;
 }
 .room-connection i {
@@ -464,7 +465,7 @@
 }
 .room-chat-control strong {
   color: #233650;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .room-chat-control small {
   margin-top: 4px;
@@ -521,7 +522,7 @@
   margin-inline-start: auto;
   border-radius: 14px 3px 14px 14px;
   border-color: #cadff8;
-  background: #eaf4ff;
+  background: #fff;
 }
 .room-chat-message .announcement-author {
   margin-bottom: 5px;
@@ -530,7 +531,7 @@
 .room-chat-text {
   margin: 0;
   color: #233650;
-  font-size: 14px;
+  font-size: var(--ui-label);
   line-height: 1.55;
   white-space: pre-wrap;
 }
@@ -569,7 +570,7 @@
   background: var(--sl-paper-2);
 }
 .announcement-author time {
-  font-size: 10px;
+  font-size: 12px;
   color: #63748b;
 }
 .announcement-compose {
@@ -590,11 +591,11 @@
   border-top: 1px solid #edf1f6;
   padding: 19px 24px;
   color: #63748b;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.9;
 }
 .room-management h2 {
-  font-size: 15px;
+  font-size: var(--ui-body);
 }
 .attendee-list {
   margin-top: 14px;
@@ -610,7 +611,7 @@
 }
 .attendee-list p {
   color: #63748b;
-  font-size: 11px;
+  font-size: 12px;
   margin: 7px 0;
 }
 .manager-list {
@@ -627,7 +628,7 @@
   border-bottom: 1px solid #edf2f7;
 }
 .manager-list button {
-  font-size: 11px;
+  font-size: 12px;
   background: none;
   border: 0;
   color: #63748b;
@@ -638,14 +639,14 @@
   margin: 16px 0;
   background: var(--sl-paper);
   border-radius: 9px;
-  font-size: 10px;
+  font-size: 12px;
   text-align: left;
   color: #63748b;
 }
 .profile-public-id summary {
   color: #63748b;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 12px;
 }
 .profile-public-id > span {
   display: block;
@@ -653,7 +654,7 @@
 }
 .profile-public-id code {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: #63748b;
   user-select: all;
   overflow-wrap: anywhere;
@@ -661,7 +662,7 @@
 }
 .external-member-code p {
   color: #63748b;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.9;
 }
 .external-member-code code {
@@ -673,7 +674,7 @@
   color: #63748b;
   overflow-wrap: anywhere;
   user-select: all;
-  font-size: 10px;
+  font-size: 12px;
 }
 .dashboard-heading {
   display: flex;
@@ -682,7 +683,7 @@
   gap: 18px;
 }
 .dashboard-heading span {
-  font-size: 11px;
+  font-size: 12px;
   color: #63748b;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -708,13 +709,13 @@
   margin-top: 8px;
 }
 .dashboard-metric > strong span {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   color: #63748b;
   margin-left: 4px;
 }
 .dashboard-metric.blue {
-  background: #eff7ff;
+  background: #fff;
   color: #63748b;
   border-color: #dfeeff;
 }
@@ -755,7 +756,7 @@
 }
 .dashboard-section-heading button {
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   min-height: 35px;
   padding: 8px 12px;
 }
@@ -770,7 +771,7 @@
   flex: none;
 }
 .dashboard-filters label {
-  font-size: 11px;
+  font-size: 12px;
   margin: 0;
 }
 .dashboard-filters form {
@@ -808,7 +809,7 @@
   font-weight: 600;
   white-space: nowrap;
   color: #63748b;
-  font-size: 10px;
+  font-size: 12px;
 }
 .dashboard-table td {
   padding: 18px 11px;
@@ -825,11 +826,11 @@
 }
 .dashboard-table td small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   margin-top: 6px;
 }
 .dashboard-table td > p {
-  font-size: 10px;
+  font-size: 12px;
   color: #63748b;
   line-height: 1.8;
   margin-top: 9px;
@@ -845,12 +846,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 12px;
   padding: 6px 8px;
   border: 1px solid #dcecff;
   border-radius: 6px;
   color: #63748b;
-  background: #f2f8ff;
+  background: #fff;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -864,12 +865,12 @@
   padding: 22px;
   border: 1px solid #dceaff;
   border-radius: 12px;
-  background: #f7fbff;
+  background: #fff;
   margin-top: 23px;
 }
 .dashboard-decision-panel h3 {
   margin: 0 0 13px;
-  font-size: 16px;
+  font-size: var(--ui-body);
 }
 .dashboard-decision-panel > p {
   color: #63748b;
@@ -886,7 +887,7 @@
   border-radius: 9px;
   background: var(--sl-paper);
   padding: 13px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .managed-event-grid {
   display: grid;
@@ -919,7 +920,7 @@
   padding: 18px 0;
 }
 .managed-event-stats span {
-  font-size: 10px;
+  font-size: 12px;
   color: #63748b;
 }
 .managed-event-stats strong {
@@ -930,7 +931,7 @@
   display: block;
 }
 .managed-event-stats strong small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .managed-event-card footer {
   display: flex;
@@ -947,7 +948,7 @@
   display: flex;
   align-items: center;
   gap: 15px;
-  font-size: 11px;
+  font-size: 12px;
   color: #63748b;
 }
 @media (max-width: 1000px) {
@@ -975,7 +976,7 @@
     padding-top: 26px;
   }
   .participation-heading h1 {
-    font-size: 25px;
+    font-size: 24px;
   }
   .participation-heading p {
     font-size: 12px;
@@ -988,7 +989,7 @@
     padding: 12px 8px;
     gap: 5px;
     justify-content: center;
-    font-size: 10px;
+    font-size: 12px;
   }
   .participation-steps li svg {
     width: 15px;
@@ -1007,7 +1008,7 @@
     margin-bottom: 18px;
   }
   .participation-card h2 {
-    font-size: 17px;
+    font-size: 18px;
   }
   .announcement-channel {
     padding: 0;
@@ -1052,7 +1053,7 @@
     border-radius: 10px;
   }
   .dashboard-metric > strong {
-    font-size: 25px;
+    font-size: 24px;
   }
   .dashboard-metric small {
     font-size: 9px;
@@ -1060,7 +1061,7 @@
   .dashboard-toolbar-links > .participation-muted {
     margin: 4px 0 0;
     width: 100%;
-    font-size: 10px;
+    font-size: 12px;
   }
   .dashboard-attendees {
     padding: 20px;

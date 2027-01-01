@@ -1,0 +1,338 @@
+/* Detail headers share the content column with the sections below. */
+:where(.participation-page) :is(.metrics-page, .record-detail-page, .record-editor-page),
+.participation-page:has(> .archive-detail-heading) > .marketplace-form {
+  max-inline-size: none;
+}
+.staff-page-heading,
+.archive-detail-heading.marketplace-heading,
+.library-market-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-block: 16px;
+}
+.staff-page-heading h1,
+.archive-detail-heading h1,
+.library-market-header h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+:is(
+    .archive-detail-heading,
+    .library-market-header,
+    .record-detail-page .record-heading,
+    .record-editor-page .record-heading
+  )
+  > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.archive-detail-heading.marketplace-heading {
+  padding: 0;
+  align-items: flex-start;
+}
+.archive-detail-heading .marketplace-tags {
+  margin-block: 12px;
+  gap: 6px 16px;
+}
+.archive-detail-heading .marketplace-tags span:not(.archive-kind-badge),
+.record-detail-page .record-tags .record-status,
+.library-market-status:is(.is-pending, .is-paid) {
+  padding: 0;
+  background: transparent;
+  font-size: var(--ui-caption);
+}
+.archive-detail-heading .marketplace-meta,
+.record-detail-page .record-meta {
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+.archive-detail-heading .marketplace-disclaimer {
+  padding: 0;
+  background: none;
+}
+.archive-detail-heading ~ .marketplace-form .location-field-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--ui-control-radius);
+}
+.archive-detail-heading .archive-detail-actions {
+  gap: 8px;
+}
+.archive-detail-heading ~ .marketplace-section,
+.archive-detail-heading ~ .marketplace-form .marketplace-section,
+.archive-detail-heading ~ .library-purchase-card,
+.archive-detail-heading ~ .archive-preparation,
+.record-detail-page .record-stat-grid,
+.record-detail-page .record-panel,
+.record-editor-page .record-panel,
+.metrics-page .record-panel {
+  border: 1px solid var(--ui-control-line);
+  border-radius: var(--ui-radius);
+  background: #fff;
+}
+.archive-detail-heading
+  ~ .marketplace-form
+  :is(
+    .marketplace-section,
+    .library-editor-fieldset,
+    .marketplace-form-grid,
+    .marketplace-field,
+    .playbook-editor-group
+  ),
+.archive-detail-heading ~ .marketplace-section,
+.archive-detail-heading ~ .archive-preparation {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.archive-detail-heading ~ .marketplace-form .marketplace-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.archive-detail-heading ~ .marketplace-form :is(.marketplace-field, .record-switch-line) {
+  font-size: var(--ui-label);
+}
+.archive-detail-heading ~ .marketplace-form .marketplace-field {
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.archive-detail-heading ~ .marketplace-form .record-switch-line {
+  align-items: center;
+  gap: 16px;
+  padding-block: 12px;
+}
+.archive-detail-heading ~ .marketplace-form .record-switch-line > button {
+  flex: none;
+}
+.archive-detail-heading
+  ~ .marketplace-section
+  :is(.library-version-heading, .collaboration-toggle) {
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  color: var(--sl-ink);
+}
+.archive-detail-heading ~ .marketplace-section:has(> button[aria-expanded="false"]) {
+  padding-block: 6px;
+}
+:is(.archive-detail-heading ~ .marketplace-section, .playbook-example-preview)
+  :is(.collaboration-review, .collaboration-form, .playbook-section, .marketplace-section) {
+  border: 0;
+  padding-inline: 0;
+}
+.archive-detail-heading ~ .library-playbook .marketplace-section,
+.archive-detail-heading ~ .library-playbook .marketplace-timer {
+  border-color: var(--ui-control-line);
+}
+.marketplace-checklist label {
+  min-height: 42px;
+}
+.archive-print-box {
+  display: inline-flex;
+  vertical-align: middle;
+  width: 14px;
+  height: 14px;
+  border: 1px solid currentColor;
+}
+.library-market-list-heading {
+  justify-content: flex-end;
+}
+.library-market-row h3 {
+  margin-top: 0;
+}
+.library-market-row-side {
+  align-self: center;
+}
+.library-market-header .library-market-status {
+  margin-top: 8px;
+}
+.library-market-header p strong {
+  color: var(--sl-ink);
+  margin-inline-start: 8px;
+  font-size: var(--ui-body);
+}
+.library-market-section .library-market-id dd {
+  min-width: 0;
+  max-width: 100%;
+  gap: 10px;
+}
+.library-market-section .library-market-id code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.library-market-id button,
+.library-market-pagination a,
+.library-market-dispute,
+.library-purchase-card .library-purchase-button.is-secondary {
+  border-color: var(--ui-control-line);
+}
+.library-market-pagination a[aria-current="page"] {
+  border-color: var(--ui-control-line);
+  background: var(--ui-segment-selected);
+  color: var(--ui-focus);
+}
+.library-market-facts dd,
+.library-market-dispute,
+.library-market-audit li {
+  overflow-wrap: anywhere;
+}
+.library-market-id button {
+  flex: none;
+  min-inline-size: 42px;
+  min-block-size: 42px;
+}
+.record-detail-page .record-reviews-panel {
+  border: 0;
+  padding-inline: 0;
+}
+.record-detail-page :is(.record-rating-summary, .record-review-card) {
+  border-color: var(--ui-control-line);
+}
+.record-detail-page .record-review-card__title {
+  display: block;
+}
+.record-detail-page .record-review-card__foot .ui-actions {
+  color: var(--ui-focus);
+}
+.record-editor-page .record-editor-sticky {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+.record-editor-sticky .record-actions {
+  margin-inline-start: auto;
+}
+.record-editor-page .record-field small {
+  font-variant-numeric: tabular-nums;
+}
+.record-editor-page .record-field,
+.record-detail-page .record-form-grid > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-access-notice {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-block: 32px;
+}
+.admin-access-notice :is(h1, p) {
+  margin: 0;
+}
+.admin-access-notice p,
+.staff-launch-content p {
+  color: var(--sl-ink-3);
+  line-height: 1.7;
+  font-size: var(--ui-label);
+}
+.staff-page-heading form {
+  margin: 0;
+}
+.staff-page-heading button {
+  margin: 0;
+}
+.metrics-page .metrics-grid article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  gap: 6px 12px;
+  align-content: start;
+  align-items: baseline;
+  border-color: var(--ui-control-line);
+  border-radius: var(--ui-radius);
+}
+.metrics-page .metrics-grid strong.ui-number {
+  display: block;
+  color: var(--sl-ink);
+  font-size: var(--ui-title);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.metrics-page .metrics-grid article > :is(dl, p) {
+  grid-column: 1 / -1;
+}
+.metrics-page .metrics-grid h2 {
+  margin: 0;
+  color: var(--sl-ink);
+  font-size: var(--ui-label);
+}
+.metrics-page .metrics-definition {
+  background: transparent;
+  padding-inline: 0;
+}
+.metrics-page .operations-health-settings > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+.metrics-page .operations-health-settings dd {
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.staff-launch-content .launch-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 12px;
+  margin-block: 18px;
+}
+.staff-launch-content .launch-content > div {
+  padding: 12px;
+  border: 1px solid var(--ui-control-line);
+  border-radius: 12px;
+}
+.staff-launch-content .launch-content dd {
+  text-align: end;
+  margin: 6px 0 0;
+}
+@media (hover: hover) {
+  .playbook-budget-table tbody tr:hover,
+  .playbook-mission > summary:hover,
+  .playbook-editor-group > summary:hover,
+  .archive-detail-heading ~ .marketplace-section:has(> button[aria-expanded="false"]):hover,
+  .marketplace-checklist label:hover,
+  .record-detail-page .record-linked-list a:hover {
+    background-color: var(--ui-hover);
+  }
+}
+@media (max-width: 720px) {
+  .archive-detail-heading ~ .marketplace-form .marketplace-form-grid,
+  .library-market-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .library-market-tabs {
+    --segment-padding: 8px;
+  }
+  .archive-detail-heading .archive-detail-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .archive-detail-heading .archive-detail-actions > * {
+    width: 100%;
+    white-space: normal;
+  }
+  .archive-detail-heading
+    .archive-detail-actions
+    > .participation-primary:first-child:nth-last-child(odd),
+  .archive-detail-heading .archive-detail-actions > :only-child {
+    grid-column: 1 / -1;
+  }
+  .library-market-header > div {
+    flex-basis: 100%;
+  }
+  .record-editor-page .record-editor-sticky {
+    position: static;
+    padding: 14px;
+  }
+  .record-editor-sticky .record-actions {
+    width: 100%;
+  }
+  .record-editor-sticky .record-actions > * {
+    flex: 1 1 auto;
+  }
+  .metrics-page .metrics-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

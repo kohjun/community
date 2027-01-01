@@ -3,6 +3,7 @@ import { loginHref } from "@/domain/login-return";
 import { TopicStarter } from "./topic-starter";
 import { useAdSenseContentGuard } from "./adsense-provider";
 import Link from "next/link";
+import { formatDate, formatDateTime, formatNumber } from "@/lib/ui-format";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BookOpen, CalendarDays, Heart, MapPin, MessageCircle } from "lucide-react";
 import { ParticipationShell } from "./participation-shell";
@@ -25,12 +26,6 @@ const sections = [
   { id: "library", key: "libraryPage", label: "진행 자료", icon: BookOpen },
 ] as const;
 type SectionId = (typeof sections)[number]["id"];
-const date = (value: string) =>
-  new Date(value).toLocaleDateString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    month: "numeric",
-    day: "numeric",
-  });
 function Pagination({
   data,
   section,
@@ -66,8 +61,13 @@ function Pagination({
 }
 function PostRow({ post }: { post: TopicPostSummary }) {
   return (
-    <article className="topics-post-row">
+    <article className="topics-post-row ui-row">
       <div className="topics-row-heading">
+        <h3>
+          <Link href={post.href} className="topics-post-title ui-row-link">
+            {post.title}
+          </Link>
+        </h3>
         <span className="topics-type">
           {post.kind === "모집"
             ? post.eventAvailable
@@ -78,41 +78,34 @@ function PostRow({ post }: { post: TopicPostSummary }) {
               : post.kind}
         </span>
         {post.spoiler && <span className="topics-spoiler">스포일러 주의</span>}
-        <h3>
-          <Link href={post.href} className="topics-post-title">
-            {post.title}
-          </Link>
-        </h3>
       </div>
       <p className="topics-excerpt">{post.excerpt}</p>
       <div className="topics-meta">
         <PostAuthorName post={post} />
-        <span>{date(post.createdAt)}</span>
+        <span>{formatDate(post.createdAt)}</span>
         {post.location && (
           <span>
-            <MapPin size={13} />
+            <MapPin size={13} aria-hidden="true" />
             {post.location}
           </span>
         )}
         {post.eventStartsAt && (
           <span>
-            <CalendarDays size={13} />
-            {date(post.eventStartsAt)}
+            <CalendarDays size={13} aria-hidden="true" />
+            {formatDateTime(post.eventStartsAt)}
           </span>
         )}
         {post.eventAmountKRW !== null && (
           <span>
-            {post.eventAmountKRW
-              ? post.eventAmountKRW.toLocaleString("ko-KR") + "원"
-              : "사전 결제 없음"}
+            {post.eventAmountKRW ? formatNumber(post.eventAmountKRW) + "원" : "사전 결제 없음"}
           </span>
         )}
         <span>
-          <Heart size={13} />
+          <Heart size={13} aria-hidden="true" />
           {post.likes}
         </span>
         <span>
-          <MessageCircle size={13} />
+          <MessageCircle size={13} aria-hidden="true" />
           {post.comments}
         </span>
       </div>
@@ -155,18 +148,19 @@ export function TopicDetailView({
   return (
     <ParticipationShell advertising={!advertisingBlocked}>
       <Link className="topics-back" href="/search#topics">
-        <ArrowLeft size={15} />
-        주제 탐색
+        <ArrowLeft size={15} aria-hidden="true" /> 주제 탐색
       </Link>
       <section className="marketplace-hero topics-hero">
         <div>
-          <span className="marketplace-kicker">취향으로 이어지는 즐거움</span>
           <h1>{data.topic.title}</h1>
           <p>{data.topic.description}</p>
         </div>
       </section>
-      <TopicStarter topic={data.topic} />
-      <nav className="topics-topic-nav" aria-label="탐색 주제">
+      <nav
+        className="topics-topic-nav ui-segments"
+        data-segment-layout="grid"
+        aria-label="탐색 주제"
+      >
         {TOPICS.map((topic) => (
           <Link
             key={topic.slug}
@@ -177,8 +171,9 @@ export function TopicDetailView({
           </Link>
         ))}
       </nav>
+      <TopicStarter topic={data.topic} />
       <div className="topics-focus">
-        <nav aria-label="관심 피드">
+        <nav className="ui-segments" data-segment-size="content" aria-label="관심 피드">
           <Link
             href={topicUrl(data.topic.slug, {}, active)}
             aria-current={data.query.focus === "all" ? "page" : undefined}
@@ -189,10 +184,10 @@ export function TopicDetailView({
             href={topicUrl(data.topic.slug, { focus: "interests" }, active)}
             aria-current={data.query.focus === "interests" ? "page" : undefined}
           >
-            <Heart size={14} />내 관심 글
+            <Heart size={14} aria-hidden="true" />내 관심 글
           </Link>
         </nav>
-        <Link href="/notifications">관심사 설정 →</Link>
+        <Link href="/notifications">관심사 설정</Link>
       </div>
       {invalidQuery && (
         <p className="topics-guide" role="status">
@@ -216,11 +211,11 @@ export function TopicDetailView({
       )}
       {data.interestFeed === "personalized" && (
         <p className="topics-feed-note">
-          이야기와 모임은 구독한 관심사·호스트 기준으로, 진행 자료는 이 주제의 전체 자료를
+          이야기와 모임은 구독한 관심사와 호스트 기준으로, 진행 자료는 이 주제의 전체 자료를
           보여드려요.
         </p>
       )}
-      <div className="topics-section-tabs" role="tablist" aria-label="주제별 콘텐츠">
+      <div className="topics-section-tabs ui-segments" role="tablist" aria-label="주제별 콘텐츠">
         {sections.map(({ id, label, icon: Icon }) => (
           <button
             type="button"
@@ -250,9 +245,9 @@ export function TopicDetailView({
             }}
             onClick={() => select(id)}
           >
-            <Icon size={16} />
+            <Icon size={16} aria-hidden="true" />
             {label}
-            <span>{data[id].total.toLocaleString("ko-KR")}</span>
+            <span>{formatNumber(data[id].total)}</span>
           </button>
         ))}
       </div>
@@ -269,14 +264,13 @@ export function TopicDetailView({
           <div className="topics-section-title">
             <h2>{section.label}</h2>
             <div className="topics-section-actions">
-              <span>최신순 · {data[section.id].total.toLocaleString("ko-KR")}개</span>
+              {data[section.id].total > 1 && <span>최신순</span>}
               <Link href={topicCreationUrl(data.topic.slug, section.id)}>
                 {section.id === "library"
                   ? "자료 올리기"
                   : section.id === "recruitment"
                     ? "모임 열기"
                     : "이야기 쓰기"}{" "}
-                →
               </Link>
             </div>
           </div>
@@ -284,18 +278,18 @@ export function TopicDetailView({
             <div className="topics-library-list">
               {data.library.items.map((entry) => (
                 <Link key={entry.id} href={entry.href} className="topics-library-card">
+                  <h3>{entry.title}</h3>
                   <div className="topics-row-heading">
                     <span className="topics-type">
                       {entry.kind === "template" ? "이벤트 템플릿" : "룰북"}
                     </span>
                     <span className="topics-price">
-                      {entry.priceKRW ? entry.priceKRW.toLocaleString("ko-KR") + "원" : "무료 자료"}
+                      {entry.priceKRW ? formatNumber(entry.priceKRW) + "원" : "무료 자료"}
                     </span>
                   </div>
-                  <h3>{entry.title}</h3>
                   <p>{entry.summary}</p>
                   <small>
-                    {entry.author} · {date(entry.createdAt)}
+                    {entry.author} {formatDate(entry.createdAt)}
                   </small>
                 </Link>
               ))}
@@ -314,15 +308,6 @@ export function TopicDetailView({
                     : "이야기가"}{" "}
                 없어요
               </strong>
-              <p>같은 취향을 가진 사람에게 첫 콘텐츠를 소개해보세요.</p>
-              <Link href={topicCreationUrl(data.topic.slug, section.id)}>
-                {section.id === "library"
-                  ? "자료 올리기"
-                  : section.id === "recruitment"
-                    ? "모임 열기"
-                    : "이야기 쓰기"}{" "}
-                →
-              </Link>
             </div>
           )}
           {data[section.id].limited && (

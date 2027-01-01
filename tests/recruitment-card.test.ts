@@ -61,7 +61,7 @@ test("recruitment card shows real image, location, price and the Korean calendar
   assert.match(html, /recruitment-card-cover[^>]*><img/);
   assert.ok(html.includes("서울 성수동"));
   assert.ok(html.includes("15,000"));
-  assert.ok(html.includes("10월 9일"));
+  assert.ok(html.includes("2026. 10. 09."));
   assert.ok(html.includes("00:30"));
   assert.ok(html.includes("금요일 함께하는 게임 모임"));
 });

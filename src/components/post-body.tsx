@@ -128,7 +128,7 @@ export function PostBody({
                 aria-label="첨부 영상"
               />
               <figcaption className="post-video-caption">
-                <span>첨부 영상 · {Math.ceil(video.durationSeconds)}초</span>
+                <span>첨부 영상 {Math.ceil(video.durationSeconds)}초</span>
                 <span>{(video.byteSize / 1024 / 1024).toFixed(1)}MB</span>
               </figcaption>
             </figure>

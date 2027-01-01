@@ -24,7 +24,7 @@
 }
 
 .standaloneScreen {
-  max-width: 1080px;
+  max-width: var(--sl-container, 1248px);
   margin: 0 auto;
   padding: 10px 0 64px;
   display: grid;
@@ -40,6 +40,9 @@
 }
 
 .backLink {
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
+  border-radius: 10px;
+  padding-inline: 12px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -65,15 +68,6 @@
   gap: 9px;
 }
 
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 750;
-  color: var(--clock-accent);
-}
-
 .heroCopy h1 {
   display: flex;
   align-items: center;
@@ -83,26 +77,6 @@
   letter-spacing: -0.045em;
   line-height: 1.2;
   margin: 0;
-}
-
-.heroIcon {
-  display: inline-grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  flex: none;
-  border: 1px solid #8bbef0;
-  border-radius: 16px;
-  background: var(--clock-tint);
-  color: var(--clock-accent);
-  box-shadow: 0 0 14px rgb(10 132 254 / 17%);
-}
-
-.heroCopy p {
-  font-size: 14px;
-  color: var(--clock-muted);
-  margin: 0;
-  line-height: 1.55;
 }
 
 .mainGrid {
@@ -457,22 +431,32 @@
   gap: 6px;
 }
 
+.standaloneScreen .panelCard {
+  --clock-control-line: var(--ui-control-line, rgb(0 0 0 / 22%));
+  --clock-paper: #fff;
+}
+
+.shuffleField {
+  align-self: end;
+  display: grid;
+}
+
 .presetChip {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
   gap: 4px;
   padding: 6px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--clock-control-line);
-  background: var(--clock-paper);
+  border-radius: 9px;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
+  background: #fff;
   color: var(--clock-ink);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .presetChip:hover {
-  border-color: var(--clock-accent);
   color: var(--clock-accent);
   background: var(--clock-tint);
 }
@@ -500,14 +484,14 @@
 .courseOptions summary {
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--clock-control-line);
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
   border-radius: 10px;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
-.courseOptions .courseGrid {
+.courseOptions fieldset {
   margin-top: 8px;
 }
 
@@ -575,48 +559,15 @@
   background: #fff;
 }
 
-.courseGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.courseBtn {
-  display: grid;
-  gap: 3px;
-  text-align: left;
-  padding: 9px 10px;
-  border-radius: 12px;
-  border: 1px solid var(--clock-control-line);
-  background: var(--clock-paper);
-  cursor: pointer;
-}
-
-.courseBtn[aria-pressed="true"] {
-  border-color: var(--clock-accent);
-  background: var(--clock-tint);
-  box-shadow: inset 0 0 0 1px var(--clock-accent);
-}
-
-.courseBtn strong {
-  font-size: 12.5px;
-  color: var(--clock-ink);
-}
-
-.courseBtn span {
-  font-size: 11px;
-  color: var(--clock-muted);
-}
-
 .primaryAction {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 48px;
-  padding: 12px 18px;
+  padding: 11px 17px;
   border-radius: 14px;
-  border: 0;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
   background: var(--clock-accent);
   color: #fff;
   font-size: 15px;
@@ -641,7 +592,7 @@
   min-height: 42px;
   padding: 9px 14px;
   border-radius: 12px;
-  border: 1px solid var(--clock-control-line);
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
   background: #fff;
   color: var(--clock-ink);
   font-size: 13px;
@@ -651,7 +602,6 @@
 }
 
 .secondaryAction:hover {
-  border-color: var(--clock-accent);
   color: var(--clock-accent);
 }
 
@@ -686,7 +636,6 @@
 }
 
 .standingRowMe {
-  box-shadow: inset 0 0 0 1.5px #0a84fe;
 }
 
 .standingLeft {
@@ -748,6 +697,11 @@
   border: 1px solid var(--clock-line);
 }
 
+.resultSpotlight h2 svg {
+  display: inline;
+  vertical-align: middle;
+}
+.resultSpotlight h2,
 .resultSpotlight h3 {
   margin: 0;
   font-size: clamp(1.2rem, 2.8vw, 1.55rem);
@@ -769,15 +723,12 @@
 
 .pickedHeroChip {
   display: inline-flex;
-  align-items: center;
   gap: 8px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: #fff;
-  border: 1px solid #8bbef0;
+  align-items: center;
   color: var(--clock-ink);
-  font-size: 15px;
-  font-weight: 850;
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .statusNote {
@@ -849,25 +800,17 @@
     height: 42px;
   }
 
-  .presetRow,
-  .entryChips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
+  .presetRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  .presetChip,
+  .presetChip {
+    justify-content: center;
+    padding-inline: 5px;
+  }
   .entryChip {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
-
-  .courseGrid {
-    gap: 5px;
-  }
-
-  .courseBtn {
-    padding: 7px 6px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 }
 

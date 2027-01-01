@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { beforeEach, describe, it } from "node:test";
 import { setImmediate as settleAudio } from "node:timers/promises";
 import {
@@ -372,6 +373,42 @@ describe("SoundManager & Juice Helper", () => {
     soundManager.setBgmRole("solo");
   });
 
+  it("keeps the five game sound sets separate from shared room cues", () => {
+    const sets: Record<string, SoundEventKey[]> = {
+      racing: ["countdown_beep", "start_chime", "metal_clank", "wind_lift", "fanfare_win"],
+      "ice-brawl": ["countdown_beep", "start_chime", "wind_lift", "fanfare_win"],
+      witness: ["countdown_beep", "shutter", "vote_lock", "correct_chime", "wrong_buzz"],
+      "secret-mission": ["start_chime", "reveal_sting", "fanfare_win"],
+      foley: ["morph_pop", "combo_sparkle", "vote_lock"],
+    };
+    const files = Object.entries(sets).flatMap(([game, cues]) =>
+      cues.flatMap((key) => [`sfx/${game}/${key}.mp3`, `sfx/${key}.mp3`]),
+    );
+    setGameAudioFilesForTesting(files);
+    try {
+      for (const [game, cues] of Object.entries(sets)) {
+        for (const key of cues) {
+          const file = `/audio/sfx/${game}/${key}.mp3`;
+          assert.ok(existsSync("public" + file), file);
+          assert.equal(resolveSfxFile(key, game), file);
+          assert.equal(resolveSfxFile(key, "lobby"), `/audio/sfx/${key}.mp3`);
+        }
+      }
+    } finally {
+      setGameAudioFilesForTesting(null);
+    }
+  });
+
+  it("retains the start animation without a second GO or a recorder cue", (t) => {
+    const play = t.mock.method(soundManager, "play", () => true);
+    const reset = t.mock.method(soundManager, "resetComboState");
+    juice.start({ silent: true });
+    assert.equal(reset.mock.callCount(), 1);
+    assert.equal(play.mock.callCount(), 0);
+    juice.start();
+    assert.equal(play.mock.calls[0]?.arguments[0], "start_chime");
+  });
+
   it("resolves dropped-in audio files from the build-time manifest", () => {
     setGameAudioFilesForTesting([
       "bgm/drawing.mp3",
@@ -486,6 +523,53 @@ describe("SoundManager & Juice Helper", () => {
     await settleAudio();
     assert.equal(fetch.mock.callCount(), 2);
     assert.equal(sources.mock.callCount(), fallbackSources + 1);
+  });
+
+  it("plays the new game tracks as independent file loops and clears Foley before recording", async (t) => {
+    installBrowserMocks();
+    soundManager.unlockAudio();
+    const games = ["racing", "ice-brawl", "witness", "secret-mission", "foley"];
+    const sources = t.mock.method(MockAudioContext.prototype, "createBufferSource");
+    const fetched: string[] = [];
+    t.mock.method(globalThis, "fetch", async (url: string) => {
+      fetched.push(String(url));
+      return new Response(new Uint8Array(8));
+    });
+    setGameAudioFilesForTesting(games.map((key) => "bgm/" + key + ".mp3"));
+    t.after(() => setGameAudioFilesForTesting(null));
+    for (const key of games) {
+      const claim = soundManager.requestBgm(key, { scope: "context" });
+      if (key === "foley") {
+        assert.equal(soundManager.getSelectedBgmKey(), null);
+        soundManager.updateBgm(claim, { variant: "lobby" });
+      }
+      await settleAudio();
+      assert.equal(soundManager.getBgmState().trackKey, key);
+      assert.equal(soundManager.getBgmState().kind, "file");
+      assert.equal(fetched.at(-1), "/audio/bgm/" + key + ".mp3");
+      const source = sources.mock.calls.at(-1)!.result!;
+      assert.equal(source.loop, true);
+      if (key === "foley") {
+        soundManager.updateBgm(claim, { variant: null });
+        assert.equal(soundManager.getSelectedBgmKey(), null);
+        assert.notEqual(source.stoppedAt, null);
+        assert.equal(soundManager.getBgmState().trackKey, null);
+      }
+      soundManager.releaseBgm(claim);
+      await settleAudio();
+      assert.notEqual(source.stoppedAt, null);
+    }
+  });
+
+  it("keeps the Foley room quiet when a lobby file is unavailable", () => {
+    installBrowserMocks();
+    soundManager.unlockAudio();
+    setGameAudioFilesForTesting([]);
+    const token = soundManager.requestBgm("foley", { variant: "lobby" });
+    assert.equal(soundManager.getBgmState().kind, null);
+    assert.equal(soundManager.getBgmState().trackKey, null);
+    soundManager.releaseBgm(token);
+    setGameAudioFilesForTesting(null);
   });
 
   it("loops decoded music, responds to track intensity and releases the file voice", async (t) => {

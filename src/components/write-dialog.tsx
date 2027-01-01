@@ -51,6 +51,16 @@ export function WriteDialog({
 }) {
   const connectedTopic = initialTopic ? topicForSlug(initialTopic) : null;
   const [category, setCategory] = useState<CategorySlug>(post?.category ?? initialCategory);
+  const [discarding, setDiscarding] = useState(false);
+  const continueButton = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (discarding) continueButton.current?.focus();
+  }, [discarding]);
+  function resumeWriting() {
+    setDiscarding(false);
+    requestAnimationFrame(() => formRef.current?.focus());
+  }
   // Fixed for the dialog's lifetime; the caller picks 이야기 or 모집 before opening it.
   const [kind] = useState<"이야기" | "모집" | "투표">(
     post?.kind === "후기" ? "이야기" : (post?.kind ?? initialKind ?? "이야기"),
@@ -259,7 +269,7 @@ export function WriteDialog({
     if (body.trim()) return;
     editorRef.current?.insertTemplate(
       kind === "모집"
-        ? "## 어떤 행사인가요?\n분위기와 진행 방식을 소개해주세요.\n\n## 이런 분을 기다려요\n- 참가 대상과 모집 인원\n\n## 이렇게 진행돼요\n- 시간대별 진행 순서\n\n## 미리 알아주세요\n- 준비물, 진행 규칙, 환불·취소 안내"
+        ? "## 어떤 행사인가요?\n분위기와 진행 방식을 소개해주세요.\n\n## 이런 분을 기다려요\n- 참가 대상과 모집 인원\n\n## 이렇게 진행돼요\n- 시간대별 진행 순서\n\n## 미리 알아주세요\n- 준비물, 진행 규칙, 취소 및 환불 안내"
         : category === "lab"
           ? "## 참고한 작품과 장면\n\n## 어떤 기법이 흥미로운가요?\n\n## 이벤트로 각색한다면?\n\n## 함께 토론할 질문"
           : category === "crew"
@@ -310,7 +320,7 @@ export function WriteDialog({
   const tagsField = (
     <>
       <label className="field-label">
-        태그 <span className="optional-label">선택 · 최대 5개</span>
+        태그 <span className="optional-label">선택 (최대 5개)</span>
         <input
           value={tags}
           onChange={(event) => setTags(event.target.value)}
@@ -324,7 +334,7 @@ export function WriteDialog({
         <small>
           {recruit
             ? "쉼표로 구분해주세요. 태그가 있으면 취향 검색에서 더 잘 보여요."
-            : "쉼표로 구분해주세요. 작품명·기법·준비물을 태그로 모을 수 있어요."}
+            : "쉼표로 구분해주세요. 작품명, 기법, 준비물을 태그로 모을 수 있어요."}
         </small>
       </label>
       {recruit || !spoiler ? (
@@ -337,19 +347,16 @@ export function WriteDialog({
   const editorBlock = (
     <>
       <div className="editor-toolbar rich-mode-switch">
-        <div>
-          <button
-            type="button"
-            className={cn(!preview && "active")}
-            onClick={() => setPreview(false)}
-          >
+        <div
+          className="ui-segments"
+          data-segment-size="content"
+          role="group"
+          aria-label="글 편집 모드"
+        >
+          <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
             작성
           </button>
-          <button
-            type="button"
-            className={cn(preview && "active")}
-            onClick={() => setPreview(true)}
-          >
+          <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
             미리보기
           </button>
         </div>
@@ -407,13 +414,13 @@ export function WriteDialog({
       open={open}
       onOpenChange={(value) => {
         if (pendingRef.current || uploadPendingRef.current) return;
+        if (!value && discarding) return resumeWriting();
         if (
           !value &&
-          !mayCloseWriteDialog(dirty, false, () =>
-            window.confirm(
-              "저장하지 않은 내용이 있어요. 닫으면 입력한 내용과 첨부 선택이 사라져요. 내용을 버리고 닫을까요?",
-            ),
-          )
+          !mayCloseWriteDialog(dirty, false, () => {
+            setDiscarding(true);
+            return false;
+          })
         )
           return;
         onOpenChange(value);
@@ -432,12 +439,34 @@ export function WriteDialog({
                 ? "이야기 수정하기"
                 : "이야기 쓰기"}
         </DialogTitle>
-        <DialogDescription className="utility-description">
-          {kind === "모집"
-            ? "4단계만 채우면 모집글이 완성돼요. 꼭 필요한 건 제목·신청 링크·행사 소개예요."
-            : "후기와 질문, 새로운 아이디어를 편하게 나눠요."}
+        <DialogDescription className={discarding ? "utility-description" : "sr-only"}>
+          {discarding
+            ? "닫으면 작성 중인 내용과 첨부 파일 선택이 사라집니다."
+            : "제목과 내용을 입력하세요."}
         </DialogDescription>
-        <form onSubmit={publish}>
+        {discarding && (
+          <div className="ui-actions">
+            <button
+              type="button"
+              className="participation-secondary"
+              onClick={() => {
+                setDiscarding(false);
+                onOpenChange(false);
+              }}
+            >
+              버리고 닫기
+            </button>
+            <button
+              type="button"
+              className="participation-primary"
+              ref={continueButton}
+              onClick={resumeWriting}
+            >
+              계속 작성하기
+            </button>
+          </div>
+        )}
+        <form onSubmit={publish} ref={formRef} tabIndex={-1} hidden={discarding}>
           <fieldset disabled={pending} className="write-fields">
             {recruit ? (
               <div className={rf.fields}>
@@ -450,12 +479,16 @@ export function WriteDialog({
                     <span className={rf.groupLabel} id="recruit-category-label">
                       행사 분위기 <small>이 분류의 목록에 올라가요</small>
                     </span>
-                    <div className={rf.chips} role="group" aria-labelledby="recruit-category-label">
+                    <div
+                      className={cn("ui-segments", rf.categories)}
+                      data-segment-layout="grid"
+                      role="group"
+                      aria-labelledby="recruit-category-label"
+                    >
                       {CATEGORIES.map((item) => (
                         <button
                           key={item.slug}
                           type="button"
-                          className={rf.chip}
                           aria-pressed={category === item.slug}
                           disabled={verified}
                           onClick={() => {
@@ -527,7 +560,7 @@ export function WriteDialog({
                       value={date}
                       onChange={(event) => setDate(event.target.value)}
                       maxLength={120}
-                      placeholder="예: 10월 10일 (토) 14:00~17:00 · 매주 토요일"
+                      placeholder="예: 10월 10일 (토) 14:00~17:00, 매주 토요일"
                     />
                   </label>
                   <EventLocationField
@@ -582,7 +615,7 @@ export function WriteDialog({
                           placeholder="https://…"
                         />
                         <small>
-                          구글폼·네이버폼·티켓 판매 페이지처럼 신청(과 결제)을 받는 주소를
+                          구글폼, 네이버폼, 티켓 판매 페이지처럼 신청(과 결제)을 받는 주소를
                           넣어주세요.
                         </small>
                       </label>
@@ -607,14 +640,17 @@ export function WriteDialog({
                     </span>
                     {lightning ? (
                       <p className={rf.info}>
-                        {directLightning ? "현장 정산 · 사전 결제 없음" : fee || "현장 정산"}
+                        {directLightning ? "현장 정산 (사전 결제 없음)" : fee || "현장 정산"}
                       </p>
                     ) : (
                       <>
-                        <div className={rf.chips} role="group" aria-labelledby="recruit-fee-label">
+                        <div
+                          className="ui-segments"
+                          role="group"
+                          aria-labelledby="recruit-fee-label"
+                        >
                           <button
                             type="button"
-                            className={rf.chip}
                             aria-pressed={fee.trim() === "무료"}
                             onClick={() => {
                               setFeePaid(false);
@@ -625,7 +661,6 @@ export function WriteDialog({
                           </button>
                           <button
                             type="button"
-                            className={rf.chip}
                             aria-pressed={paid}
                             onClick={() => {
                               setFeePaid(true);
@@ -643,7 +678,7 @@ export function WriteDialog({
                             value={fee}
                             onChange={(event) => setFee(event.target.value)}
                             maxLength={120}
-                            placeholder="예: 1인 30,000원 · 음료 포함"
+                            placeholder="예: 1인 30,000원, 음료 포함"
                           />
                         )}
                       </>
@@ -651,14 +686,18 @@ export function WriteDialog({
                   </div>
                   <div className={rf.group}>
                     <span className={rf.groupLabel} id="recruit-contact-label">
-                      문의 방법 <small>선택 · 모두에게 보여요</small>
+                      문의 방법 <small>선택 (전체 공개)</small>
                     </span>
-                    <div className={rf.chips} role="group" aria-labelledby="recruit-contact-label">
+                    <div
+                      className={cn("ui-segments", rf.contact)}
+                      data-segment-layout="grid"
+                      role="group"
+                      aria-labelledby="recruit-contact-label"
+                    >
                       {CONTACT_PRESETS.map((text) => (
                         <button
                           key={text}
                           type="button"
-                          className={rf.chip}
                           aria-pressed={contact.trim() === text}
                           onClick={() => setContact(contact.trim() === text ? "" : text)}
                         >
@@ -695,7 +734,7 @@ export function WriteDialog({
 
                 <details className={rf.more}>
                   <summary>
-                    더 많은 사람에게 보여주기 <small>선택 · 태그</small>
+                    태그 <small>선택</small>
                   </summary>
                   <div className={rf.moreBody}>{tagsField}</div>
                 </details>
@@ -762,7 +801,7 @@ export function WriteDialog({
                     스포일러가 있는 글이에요
                   </label>
                   <p>
-                    결말·정답·미션 해설은 본문에만 담아주세요. 목록과 알림에는 안전한 미리보기가
+                    결말, 정답, 미션 해설은 본문에만 담아주세요. 목록과 알림에는 안전한 미리보기가
                     표시돼요.
                   </p>
                   {spoiler && (
@@ -783,11 +822,11 @@ export function WriteDialog({
                           value={spoilerSummary}
                           onChange={(event) => setSpoilerSummary(event.target.value)}
                           maxLength={200}
-                          placeholder="어떤 회차·주제를 다루는지 알려주세요"
+                          placeholder="어떤 회차, 주제를 다루는지 알려주세요"
                         />
                       </label>
                       <small>
-                        위 미리보기에는 정답이나 반전을 적지 마세요. 본문 제목·사진·영상·댓글은
+                        위 미리보기에는 정답이나 반전을 적지 마세요. 본문 제목, 사진, 영상, 댓글은
                         독자가 펼친 뒤 보여요.
                       </small>
                     </>
@@ -885,7 +924,7 @@ export function WriteDialog({
             <div className="publish-check">
               <Check size={16} />
               <p>
-                욕설·차별·음란 콘텐츠와 개인정보 노출을 금지해요.{" "}
+                욕설, 차별, 음란 콘텐츠와 개인정보 노출을 금지해요.{" "}
                 <Link href="/policies/community" target="_blank" rel="noopener noreferrer">
                   이용규칙
                 </Link>
@@ -896,7 +935,13 @@ export function WriteDialog({
                 <ul className={rf.checklist} aria-label="모집글 준비 상태">
                   {checklist.map((item) => (
                     <li key={item.label} data-done={item.done} data-optional={!item.required}>
-                      {item.done ? "✓ " : item.required ? "○ " : ""}
+                      {item.done ? (
+                        <Check size={14} aria-label="완료" />
+                      ) : item.required ? (
+                        "필수 "
+                      ) : (
+                        ""
+                      )}
                       {item.label}
                     </li>
                   ))}

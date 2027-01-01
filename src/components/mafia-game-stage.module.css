@@ -626,16 +626,16 @@
   gap: 14px;
   padding: 18px;
   border-radius: 16px;
-  background: linear-gradient(135deg, #0a84fe 0%, #1d4ed8 100%);
+  background: #0868cc;
   color: #ffffff;
 }
 
 .victoryCard[data-winner="mafia"] {
-  background: linear-gradient(135deg, #9f1239 0%, #1e1b4b 100%);
+  background: #9f1239;
 }
 
 .victoryCard[data-winner="jester"] {
-  background: linear-gradient(135deg, #d97706 0%, #be123c 100%);
+  background: #9a3412;
 }
 
 .victoryCard h3 {
@@ -721,20 +721,19 @@
   padding: 10px 12px;
   border-radius: 10px;
   background: #ffffff;
-  border-left: 3px solid #cbd5e1;
   font-size: 12.5px;
 }
 
 .timeline li[data-tone="danger"] {
-  border-left-color: #e11d48;
+  background: #fff1f2;
 }
 
 .timeline li[data-tone="saved"] {
-  border-left-color: #10b981;
+  background: #ecfdf5;
 }
 
 .timeline li[data-tone="victory"] {
-  border-left-color: #0a84fe;
+  background: var(--sl-accent-soft);
 }
 
 .timeline li span {

@@ -33,11 +33,10 @@ export default async function Page({
         <MyPageNavigation section={section} />
         <section className="account-page">
           <div className="account-empty">
-            <img src="/images/sliper-logo.png" alt="Sliper" />
-            <h1>나의 다음 에피소드를 만나세요</h1>
-            <p>로그인하고 프로필·활동과 신청한 행사, 운영하는 행사를 확인해요.</p>
+            <h1>내 활동</h1>
+            <p>로그인하면 프로필과 참가 신청, 운영 중인 모임을 확인할 수 있습니다.</p>
             <Link className="account-primary" href={loginHref(returnTo)}>
-              로그인하고 확인하기
+              로그인하기
             </Link>
           </div>
         </section>

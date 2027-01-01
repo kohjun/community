@@ -1,5 +1,5 @@
 .post-detail-page {
-  width: min(100% - 40px, 840px);
+  width: min(100% - 2 * var(--sl-gutter), var(--sl-container));
   margin: 28px auto 80px;
 }
 .post-page-header {
@@ -15,7 +15,7 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 18px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #606e83;
 }
 .post-page-breadcrumb a {
@@ -26,21 +26,64 @@
 }
 .post-page-card {
   background: #fff;
-  border: 1px solid #e7ebf0;
-  border-radius: 18px;
-  padding: 32px;
+}
+.post-page-breadcrumb,
+.post-page-card {
+  max-width: 48rem;
+  margin-inline: auto;
 }
 .post-page-card .detail-title {
-  font-size: clamp(1.375rem, 1.2rem + 0.85vw, 1.75rem);
+  padding-right: 0;
+  word-break: keep-all;
   line-height: 1.4;
   overflow-wrap: anywhere;
-  text-wrap: balance;
 }
 .post-page-card .detail-title-row {
   padding-right: 0;
 }
+.post-page-card .owner-actions,
+.post-page-card .comment-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.post-page-card .owner-actions button,
+.post-page-card .comment-actions .reply-button,
+.post-page-card .detail-reactions button {
+  min-height: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--ui-control-line);
+  border-radius: var(--ui-control-radius);
+  font-size: var(--ui-label);
+}
+.post-page-card .detail-author > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.post-page-card .detail-author .detail-author-stats {
+  margin: 0;
+  font-size: var(--ui-caption);
+}
 .post-page-card .detail-author {
-  margin-top: 15px;
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.post-page-card .detail-author {
+  margin-top: 8px;
+  border-bottom: 1px solid var(--sl-line);
+  padding-bottom: 16px;
+}
+.detail-author .detail-author-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-variant-numeric: tabular-nums;
+}
+:is(.post-page-card, .post-dialog) .detail-overline {
+  flex-wrap: wrap;
+  padding-right: 0;
+  margin-bottom: 8px;
+  color: var(--sl-ink-3);
+  font-size: var(--ui-caption);
 }
 .event-detail-byline {
   display: flex;
@@ -90,7 +133,6 @@
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
   min-height: 36px;
 }
 :is(.post-page-card, .post-dialog, .event-post-detail) .detail-footer .detail-tags span {
@@ -114,13 +156,13 @@
 }
 .post-detail-status,
 .post-page-feedback {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #0a70d4;
   margin-top: 15px;
 }
 .post-page-feedback {
   padding: 12px 16px;
-  background: #edf6ff;
+  background: #fff;
   border: 1px solid #d6eaff;
   border-radius: 10px;
 }
@@ -131,12 +173,12 @@
   padding: 36px 24px;
 }
 .post-page-empty h1 {
-  font-size: 20px;
+  font-size: var(--ui-title);
   margin-bottom: 12px;
 }
 .post-page-empty p {
   color: #687484;
-  font-size: 14px;
+  font-size: var(--ui-label);
   margin-bottom: 22px;
 }
 .post-share-error {
@@ -149,7 +191,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #596578;
 }
 .post-share-copy-label input {
@@ -158,7 +200,7 @@
   border: 1px solid #dce3ec;
   border-radius: 9px;
   padding: 12px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #333e4c;
   background: var(--sl-paper);
   min-width: 0;
@@ -179,13 +221,7 @@ a.post-body-open:focus-visible {
 }
 @media (max-width: 767px) {
   .post-detail-page {
-    width: 100%;
     margin: 16px auto 60px;
-    padding: 0 12px;
-  }
-  .post-page-card {
-    padding: 20px 16px;
-    border-radius: 13px;
   }
 
   .post-page-card .detail-title-row {
@@ -235,7 +271,7 @@ a.post-body-open:focus-visible {
     height: auto;
     margin: 0;
     padding-block: 8px;
-    font-size: 15px;
+    font-size: var(--ui-body);
     white-space: normal;
   }
   :is(.post-page-card, .event-post-page) > .post-mobile-apply {

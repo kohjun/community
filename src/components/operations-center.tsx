@@ -1,10 +1,12 @@
 "use client";
+import { formatDateTime, formatNumber } from "@/lib/ui-format";
 import { loginHref } from "@/domain/login-return";
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import {
+  OPERATIONS_STAGES,
   OPERATION_KIND_LABELS,
   OPERATION_STAGE_LABELS,
   type OperationsAction,
@@ -21,17 +23,7 @@ const ACTION_LABELS: Record<OperationsAction, string> = {
   release: "담당 해제",
   set_due: "목표 기한 저장",
 };
-const date = (value: string | null) =>
-  value
-    ? new Date(value).toLocaleString("ko-KR", {
-        timeZone: "Asia/Seoul",
-        month: "numeric",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: false,
-      })
-    : "미입력";
+const date = (value: string | null) => (value ? formatDateTime(value) : "미입력");
 const localDeadline = (value: string | null) => {
   if (!value) return "";
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -67,7 +59,7 @@ export function OperationsQueueItem({
     onAction(item, "set_due", deadline ? new Date(deadline + ":00+09:00").toISOString() : null);
   }
   return (
-    <li className="operations-item">
+    <li className="operations-item ui-row">
       <div className="operations-item-heading">
         <div className="operations-tags">
           <span>{OPERATION_KIND_LABELS[item.kind]}</span>
@@ -79,7 +71,7 @@ export function OperationsQueueItem({
         <span className="operations-date">접수 {date(item.createdAt)}</span>
       </div>
       <h2>
-        <Link href={item.href}>
+        <Link className="ui-row-link" href={item.href}>
           {item.title}
           <ArrowUpRight size={14} aria-hidden="true" />
         </Link>
@@ -90,7 +82,7 @@ export function OperationsQueueItem({
           <dt>담당</dt>
           <dd>
             {item.assignee
-              ? `${item.assignee.nickname}${item.assignee.isMine ? " · 나" : ""}${item.assignee.active ? "" : " · 확인 필요"}`
+              ? `${item.assignee.nickname}${item.assignee.isMine ? " (나)" : ""}${item.assignee.active ? "" : " 확인 필요"}`
               : "미배정"}
           </dd>
         </div>
@@ -107,25 +99,23 @@ export function OperationsQueueItem({
       </dl>
       {item.lastResponse ? (
         <div className="operations-response">
-          <span>최종 응답{item.lastResponse.at ? " · " + date(item.lastResponse.at) : ""}</span>
+          <span className="ui-actions">
+            최종 응답{item.lastResponse.at ? " " + date(item.lastResponse.at) : ""}
+            <ArrowUpRight size={13} aria-hidden="true" />
+          </span>
           <p>{item.lastResponse.body}</p>
         </div>
-      ) : (
-        <p className="operations-response-empty">아직 등록된 응답이 없어요.</p>
-      )}
+      ) : null}
       {item.reviewRestriction && (
         <p className="operations-response-empty">{item.reviewRestriction}</p>
       )}
       <div className="operations-actions">
-        <Link className="operations-button is-primary" href={item.href}>
-          내용·응답 이력 확인
-          <ArrowUpRight size={13} aria-hidden="true" />
-        </Link>
         {(["claim", "start_review", "release"] as const)
           .filter((action) => allowed.includes(action))
           .map((action) => (
             <button
               type="button"
+              className="ui-row-action"
               key={action}
               disabled={busy}
               onClick={() => onAction(item, action)}
@@ -135,7 +125,7 @@ export function OperationsQueueItem({
           ))}
       </div>
       {allowed.includes("set_due") && (
-        <form className="operations-deadline" onSubmit={saveDeadline}>
+        <form className="operations-deadline ui-row-action" onSubmit={saveDeadline}>
           <label>
             목표 기한 <span>한국 시간</span>
             <input
@@ -278,7 +268,6 @@ export function OperationsCenter({
       const next = await fetchPage(appliedQuery.current, controller);
       if (!isCurrent(controller)) return;
       apply(next, appliedQuery.current);
-      setNotice("담당과 목표 기한을 최신 내용으로 확인했어요.");
     } catch (cause) {
       if (!isCurrent(controller)) return;
       setError(
@@ -313,15 +302,13 @@ export function OperationsCenter({
     <ParticipationShell advertising={false}>
       <section className="operations-page">
         <nav className="operations-links" aria-label="운영 도구">
-          <Link href="/admin">신고·문의 관리</Link>
+          <Link href="/admin">신고 및 문의 관리</Link>
           <Link href="/admin?tab=audit">처리 이력</Link>
           {data.role === "admin" && <Link href="/admin/health">운영 점검</Link>}
         </nav>
         <header className="operations-heading">
           <div>
-            <span>커뮤니티 운영</span>
             <h1>통합 처리함</h1>
-            <p>신고, 문의와 거래 분쟁을 확인하고 담당과 처리 목표를 정리해요.</p>
           </div>
           <button
             type="button"
@@ -342,12 +329,32 @@ export function OperationsCenter({
           </div>
         ) : (
           <>
-            <div className="operations-totals" aria-label="처리 상태 현황">
-              {(["pending", "reviewing", "completed"] as const).map((stage) => (
-                <span key={stage}>
-                  {OPERATION_STAGE_LABELS[stage]}
-                  <strong>{data.counts[stage]}</strong>
-                </span>
+            <div
+              className="ui-segments operations-stages"
+              role="group"
+              aria-label="처리 상태"
+              aria-busy={loading}
+            >
+              {(["all", ...OPERATIONS_STAGES] as const).map((stage) => (
+                <button
+                  key={stage}
+                  type="button"
+                  aria-pressed={query.stage === stage}
+                  disabled={mutating}
+                  onClick={() => {
+                    if (query.stage !== stage) void load({ ...query, stage, page: 1 });
+                  }}
+                >
+                  {stage === "all" ? "전체" : OPERATION_STAGE_LABELS[stage]}
+                  <span className="ui-number">
+                    {formatNumber(
+                      stage === "all"
+                        ? OPERATIONS_STAGES.reduce((sum, key) => sum + data.counts[key], 0)
+                        : data.counts[stage],
+                    )}
+                    건
+                  </span>
+                </button>
               ))}
             </div>
             <div className="operations-filters">
@@ -373,27 +380,6 @@ export function OperationsCenter({
                 </select>
               </label>
               <label>
-                상태
-                <select
-                  value={query.stage}
-                  disabled={mutating}
-                  onChange={(event) =>
-                    void load({
-                      ...query,
-                      stage: event.target.value as OperationsQuery["stage"],
-                      page: 1,
-                    })
-                  }
-                >
-                  <option value="all">전체 상태</option>
-                  {Object.entries(OPERATION_STAGE_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
                 담당
                 <select
                   value={query.assignment}
@@ -411,7 +397,7 @@ export function OperationsCenter({
                   <option value="mine">내가 맡은 항목</option>
                 </select>
               </label>
-              <span>{data.total}건 · 20개씩 보기</span>
+              <span>{formatNumber(data.total)}건</span>
             </div>
             {error && (
               <div className="operations-error" role="alert">
@@ -436,7 +422,7 @@ export function OperationsCenter({
               </p>
             )}
             {(loading || mutating) && (
-              <p className="operations-loading" role="status">
+              <p className="sr-only" role="status">
                 {mutating ? "처리 결과를 확인하고 있어요." : "목록을 확인하고 있어요."}
               </p>
             )}
@@ -454,10 +440,6 @@ export function OperationsCenter({
             ) : (
               <div className="operations-empty">
                 <h2>해당 조건의 항목이 없어요</h2>
-                <p>
-                  새 신고, 문의나 분쟁이 접수되면 여기에 모여요. 종류나 상태를 바꿔 다른 항목을
-                  확인할 수 있어요.
-                </p>
               </div>
             )}
             {data.pageCount > 1 && (
@@ -468,7 +450,7 @@ export function OperationsCenter({
                   disabled={busy || data.page <= 1}
                   onClick={() => void load({ ...query, page: data.page - 1 })}
                 >
-                  <ChevronLeft size={16} />
+                  <ChevronLeft size={16} aria-hidden="true" />
                 </button>
                 {pages.map((page) => (
                   <button
@@ -487,10 +469,10 @@ export function OperationsCenter({
                   disabled={busy || data.page >= data.pageCount}
                   onClick={() => void load({ ...query, page: data.page + 1 })}
                 >
-                  <ChevronRight size={16} />
+                  <ChevronRight size={16} aria-hidden="true" />
                 </button>
                 <span>
-                  {data.page} / {data.pageCount}
+                  {formatNumber(data.page)} / {formatNumber(data.pageCount)}
                 </span>
               </nav>
             )}

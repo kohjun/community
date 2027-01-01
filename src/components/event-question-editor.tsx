@@ -99,7 +99,7 @@ export function EventQuestionEditor({
           {question.type === "single_choice" && (
             <div className="event-question-options">
               <span>
-                선택지 <small>2~8개 · 같은 선택지는 사용할 수 없어요</small>
+                선택지 <small>2~8개, 같은 선택지는 사용할 수 없어요</small>
               </span>
               {question.options.map((option, optionIndex) => (
                 <div className="event-question-option" key={optionIndex}>

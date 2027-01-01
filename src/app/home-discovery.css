@@ -33,7 +33,7 @@
   position: relative;
   display: block;
   overflow: hidden;
-  background: #eef5ff;
+  background: #fff;
   min-width: 0;
 }
 .home-feature-cover > img {
@@ -51,11 +51,9 @@
   justify-content: center;
   flex-direction: column;
   gap: 20px;
-  background:
-    radial-gradient(ellipse at 15% 15%, #d9eaff, transparent 70%),
-    linear-gradient(140deg, #f3f8ff, #e5f0ff);
+  background: #fff;
   color: #275083;
-  font-size: 23px;
+  font-size: 24px;
   font-weight: 750;
   line-height: 1.5;
   text-align: center;
@@ -106,7 +104,7 @@
   color: #0a84fe;
 }
 .home-feature-copy h3 {
-  font-size: 23px;
+  font-size: 24px;
   line-height: 1.45;
   letter-spacing: -0.6px;
   display: -webkit-box;
@@ -120,7 +118,7 @@
   color: #929ba6;
 }
 .home-feature-description {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.6;
   color: #718096;
   display: -webkit-box;
@@ -165,12 +163,12 @@
   border-radius: 10px;
   background: #0a84fe;
   color: #fff;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 700;
   margin-top: auto;
 }
 .home-feature-apply.secondary {
-  background: #edf5ff;
+  background: #fff;
   color: #1269bf;
 }
 .home-feature-pagination {
@@ -179,7 +177,7 @@
   gap: 14px;
   margin-top: 13px;
   color: #738197;
-  font-size: 11px;
+  font-size: 12px;
 }
 .home-feature-pagination > div {
   display: flex;
@@ -211,7 +209,7 @@
 }
 .home-feature-pagination small {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
 }
 .home-hot-tabs {
   display: flex;
@@ -223,7 +221,7 @@
   position: relative;
   padding: 11px 3px 13px;
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--ui-label);
   color: #8792a1;
 }
 .home-hot-tabs button[aria-selected="true"] {
@@ -244,7 +242,7 @@
   min-height: 80px;
 }
 .home-archive > p {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.65;
   color: #7a8798;
   margin: -2px 0 18px;
@@ -262,7 +260,7 @@
   padding: 20px 18px;
   border: 1px solid #e2e9f2;
   border-radius: 14px;
-  background: linear-gradient(145deg, #f9fbff, #fff);
+  background: #fff;
   transition:
     border-color 0.2s,
     transform 0.2s;
@@ -277,12 +275,12 @@
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  background: #eaf3ff;
+  background: #fff;
   color: #0a84fe;
   margin-bottom: 6px;
 }
 .home-archive-card h3 {
-  font-size: 15px;
+  font-size: var(--ui-body);
   line-height: 1.6;
   margin: 0;
   letter-spacing: -0.3px;
@@ -299,7 +297,7 @@
   overflow: hidden;
 }
 .home-archive-card > small {
-  font-size: 11px;
+  font-size: 12px;
   color: #0a84fe;
 }
 .home-archive-card > strong {
@@ -315,7 +313,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: 11px;
+  font-size: 12px;
   color: #7a8798;
 }
 .home-archive-meta span {
@@ -382,7 +380,7 @@
     min-height: 210px;
     flex-direction: row;
     gap: 18px;
-    font-size: 20px;
+    font-size: var(--ui-title);
     text-align: left;
   }
   .home-feature-copy {
@@ -390,7 +388,7 @@
     gap: 10px;
   }
   .home-feature-copy h3 {
-    font-size: 20px;
+    font-size: var(--ui-title);
   }
   .home-feature-description {
     font-size: 12px;
@@ -434,7 +432,7 @@
     margin-left: auto;
   }
   .home-recruitment .section-heading h2 {
-    font-size: 17px;
+    font-size: 18px;
   }
   .home-feature-save {
     width: 40px;

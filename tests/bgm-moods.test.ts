@@ -64,7 +64,7 @@ describe("procedural BGM moods", () => {
     const keysByMood = new Map<string, Set<string>>();
     for (const entry of Object.values(GAME_AUDIO_CONFIG)) {
       for (const track of [entry.bgm, ...Object.values(entry.variants ?? {})]) {
-        if (!track) continue;
+        if (!track || track.mood === null) continue;
         const keys = keysByMood.get(track.mood) ?? new Set<string>();
         keys.add(track.key);
         keysByMood.set(track.mood, keys);

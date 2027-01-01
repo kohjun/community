@@ -38,7 +38,7 @@ export function ClocktowerCoursePicker({
       options={CLOCKTOWER_COURSE_STYLES.map((course) => ({
         value: course,
         label: CLOCKTOWER_COURSE_META[course].label,
-        detail: CLOCKTOWER_COURSE_META[course].badge,
+        detail: CLOCKTOWER_COURSE_META[course].badge.split(" · ").at(-1)!,
         icon: courseIcons[course],
       }))}
       value={value}
@@ -162,7 +162,7 @@ export function ClocktowerSettingsFields({
                   setDraft({ raw, parsed: customEntries.join(", ") });
                   onChange({ customEntries });
                 }}
-                placeholder="예시 · 김치찌개, 돈까스, 마라탕, 초밥"
+                placeholder="김치찌개, 돈까스, 마라탕, 초밥"
               />
               <span className={styles.hint}>
                 쉼표나 줄바꿈으로 구분하세요. 앞에서 최대 {CLOCKTOWER_MAX_ENTRIES}개까지 추첨해요.

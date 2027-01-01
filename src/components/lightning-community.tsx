@@ -1,4 +1,6 @@
 "use client";
+import { formatDate, formatDateTime, formatNumber } from "@/lib/ui-format";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { LoginLink } from "./login-link";
 import { loginHref } from "@/domain/login-return";
 import { LIGHTNING_COMPOSE_HREF } from "@/domain/meetup-types";
@@ -10,8 +12,9 @@ import { useAdSenseContentGuard } from "./adsense-provider";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  AlertCircle,
   ArrowUpRight,
+  Users,
+  AlertCircle,
   CalendarDays,
   Check,
   LoaderCircle,
@@ -20,7 +23,6 @@ import {
   Plus,
   Search,
   X,
-  Users,
   UserRound,
   Zap,
 } from "lucide-react";
@@ -33,13 +35,7 @@ import {
 } from "@/domain/lightning-categories";
 import { LightningCategoryPicker, LightningCategoryIcon } from "./lightning-category-picker";
 import { koreanDateTimeISO } from "@/domain/refund";
-import {
-  addMinutes,
-  koreanClock,
-  roundedStart,
-  scheduleText,
-  upcomingDays,
-} from "@/domain/recruit-schedule";
+import { addMinutes, roundedStart, upcomingDays } from "@/domain/recruit-schedule";
 import { meetupVenueLabel, type MeetupVenuePreset } from "@/domain/venue-meetup";
 import { postPath } from "@/domain/post-sharing";
 import { isJanuaryRecruitmentSample } from "@/demo/january-recruitments";
@@ -55,9 +51,9 @@ import rf from "./recruit-form.module.css";
 
 const topics = CATEGORIES.filter((category) => category.sortOrder < 9);
 const QUICK_TIMES = [
-  { time: "12:00", label: "점심 12시" },
-  { time: "19:00", label: "저녁 7시" },
-  { time: "20:00", label: "저녁 8시" },
+  { time: "12:00", label: "12:00" },
+  { time: "19:00", label: "19:00" },
+  { time: "20:00", label: "20:00" },
 ] as const;
 const DURATIONS = [
   { minutes: 30, label: "30분" },
@@ -67,7 +63,7 @@ const DURATIONS = [
   { minutes: 180, label: "3시간" },
 ] as const;
 const LIGHTNING_INTRO_TEMPLATE =
-  "🙌 이런 분 환영해요: 처음 오셔도 괜찮아요\n📍 만나는 방법: \n🎒 준비물: 없어요\n💸 비용: 각자 계산 (현장 정산)";
+  "참가 대상: \n만나는 방법: \n준비물: \n비용: 각자 계산 (현장 정산)";
 interface CreatedMeetup {
   postId: string;
   externalUrl: string | null;
@@ -174,6 +170,15 @@ export function LightningCommunity({
       setCategory(nextCategory);
       setTag(nextTag);
       setSearch(nextSearch.trim());
+      if (!more) {
+        const url = new URL(window.location.href);
+        for (const key of ["activityCategory", "tag", "search"]) {
+          const value = params.get(key);
+          if (value) url.searchParams.set(key, value);
+          else url.searchParams.delete(key);
+        }
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
     } catch (error) {
       if (version === loadVersion.current)
         setLoadError(error instanceof Error ? error.message : "번개를 불러오지 못했어요.");
@@ -284,7 +289,7 @@ export function LightningCommunity({
   function addCustomTag() {
     const value = customTag.trim().replace(/^#+/, "").trim();
     if (!value || value.length > 24) {
-      setTagError("태그는 1–24자로 입력해주세요.");
+      setTagError("태그는 1~24자로 입력해주세요.");
       return;
     }
     if (draftTags.includes(value)) {
@@ -309,7 +314,7 @@ export function LightningCommunity({
   const finish = startTime ? addMinutes(startTime, duration) : null;
   const whenText =
     startDay && startTime && finish
-      ? `${scheduleText(startDay, "")} ${koreanClock(startTime)} ~ ${finish.nextDay ? "다음 날 " : ""}${koreanClock(finish.time)}`
+      ? `${formatDate(startDay)} ${startTime} ~ ${finish.nextDay ? "다음 날 " : ""}${finish.time}`
       : "";
   // Checked while choosing, so a past time is flagged before submitting.
   const startPassed = !!startDay && !!startTime && Date.parse(`${startsAt}:00+09:00`) <= Date.now();
@@ -325,39 +330,32 @@ export function LightningCommunity({
   return (
     <ParticipationShell wide advertising={!advertisingBlocked}>
       <section className="lightning-hero">
-        <div>
-          <span className="lightning-kicker">
-            <Zap size={15} /> 가볍게 모이는 오늘의 번개
-          </span>
-          <h1>지금, 같이 놀 사람?</h1>
-          <p>복잡한 준비 없이 취향 맞는 사람들과 작은 모임을 열어보세요.</p>
-          <div className="maturity-actions">
-            <Link href="/discover/saved">조건 저장·모집 알림</Link>
-            <Link href="/ideas">원하는 모임 제안</Link>
-          </div>
-        </div>
+        <h1>
+          <Zap size={15} aria-hidden="true" /> 번개 모임
+        </h1>
         {canWrite ? (
           <button className="participation-primary" onClick={begin}>
-            <Plus size={18} /> 번개 열기
+            <Plus size={18} aria-hidden="true" /> 번개 열기
           </button>
         ) : (
           <LoginLink className="participation-primary">로그인하고 번개 열기</LoginLink>
         )}
       </section>
-      <div className="lightning-intro">
+      <p className="lightning-intro">
         <span>
-          <Users size={17} /> 2–12명 소규모 모임
+          <Users size={17} aria-hidden="true" /> 2~12명 모집
         </span>
         <span>
-          <CalendarDays size={17} /> 일정과 장소를 한 번에
+          <Zap size={17} aria-hidden="true" /> 개설자 승인 후 참가
         </span>
-        <span>
-          <Zap size={17} /> 담당자 승인 후 참가 확정
-        </span>
+      </p>
+      <nav className="lightning-links" aria-label="번개 모임 메뉴">
+        <Link href="/discover/saved">모집 알림 설정</Link>
+        <Link href="/ideas">모임 제안</Link>
         <Link href="/map">
-          이벤트 맵에서 장소 찾기 <ArrowUpRight size={15} />
+          지도에서 찾기 <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
-      </div>
+      </nav>
       {venueUnavailable && (
         <p className="participation-error" role="status">
           선택한 장소가 삭제되었거나 사용할 수 없어요.{" "}
@@ -366,48 +364,24 @@ export function LightningCommunity({
       )}
       {created && (
         <div className="lightning-success" role="status">
-          <Check size={20} />
+          <Check size={20} aria-hidden="true" />
           <div>
-            <strong>번개가 열렸어요!</strong>
+            <strong>번개를 등록했어요.</strong>
             <p>
               {created.externalUrl
-                ? "외부 플랫폼에서 신청한 참가자의 신청 번호·결제 내역을 확인하고 승인하면 공지방에 초대돼요."
+                ? "외부 플랫폼에서 신청한 참가자의 신청 번호와 결제 내역을 확인하고 승인하면 공지방에 초대돼요."
                 : "참가 요청을 확인하고 승인하면 공지방에 초대돼요. 비용은 모임 현장에서 함께 정산해요."}
             </p>
           </div>
           <Link className="participation-secondary" href={created.applicationUrl}>
             모임 보기
           </Link>
-          <Link className="participation-primary" href={created.managementUrl}>
+          <Link className="participation-secondary" href={created.managementUrl}>
             참가자 관리
           </Link>
         </div>
       )}
-      <div className="lightning-list-heading">
-        <h2>함께할 번개를 찾아요</h2>
-        <small>최신 등록순</small>
-      </div>
       <section className="lightning-discovery-panel" aria-label="번개 활동 검색">
-        <LightningCategoryPicker
-          value={category}
-          onChange={(value) => void load(value, "", search)}
-          disabled={loading}
-        />
-        <div className="lightning-browse-tags" aria-label="세부 활동 필터">
-          <span>{category ? "이런 활동은 어때요?" : "많이 찾는 활동"}</span>
-          {browseTags.map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={tag === item}
-              className={tag === item ? "is-selected" : ""}
-              disabled={loading}
-              onClick={() => void load(category, tag === item ? "" : item, search)}
-            >
-              #{item}
-            </button>
-          ))}
-        </div>
         <form
           className="lightning-search-form"
           onSubmit={(event) => {
@@ -417,8 +391,9 @@ export function LightningCommunity({
         >
           <Search size={18} aria-hidden="true" />
           <input
-            aria-label="번개 제목·소개·활동 태그 검색"
-            placeholder="활동 이름이나 번개 제목으로 검색해보세요"
+            type="search"
+            aria-label="번개 제목, 소개, 활동 태그 검색"
+            placeholder="활동 또는 번개 제목"
             maxLength={100}
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
@@ -428,12 +403,35 @@ export function LightningCommunity({
             검색
           </button>
         </form>
+        <LightningCategoryPicker
+          value={category}
+          onChange={(value) => void load(value, "", search)}
+          disabled={loading}
+        />
+        <div
+          className="lightning-browse-tags ui-segments"
+          data-segment-layout="grid"
+          role="group"
+          aria-label="세부 활동 필터"
+        >
+          {browseTags.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={tag === item}
+              disabled={loading}
+              onClick={() => void load(category, tag === item ? "" : item, search)}
+            >
+              #{item}
+            </button>
+          ))}
+        </div>
         {(category || tag || search) && (
           <div className="lightning-active-filters" aria-label="적용된 검색 조건">
             <span>
               {category ? lightningCategory(category).name : "모든 활동"}
-              {tag ? ` · #${tag}` : ""}
-              {search ? ` · “${search}”` : ""}
+              {tag ? ` #${tag}` : ""}
+              {search ? ` “${search}”` : ""}
             </span>
             <button
               type="button"
@@ -443,7 +441,7 @@ export function LightningCommunity({
                 void load("", "", "");
               }}
             >
-              <X size={13} /> 초기화
+              <X size={13} aria-hidden="true" /> 초기화
             </button>
           </div>
         )}
@@ -453,24 +451,34 @@ export function LightningCommunity({
           {loadError}
         </p>
       )}
-      {!loading && !category && !tag && !search && <ExampleGallery kind="lightning" mobileSwipe />}
+      {!category && !tag && !search && <ExampleGallery kind="lightning" mobileSwipe />}
+      {loading && !feed.posts.length && <LoadingSkeleton label="번개 모임 불러오는 중" />}
+      {feed.posts.length > 0 && (
+        <div className="lightning-list-heading">
+          <h2>
+            <CalendarDays size={17} aria-hidden="true" /> 번개 목록
+          </h2>
+          <small>최신 등록순</small>
+        </div>
+      )}
       <div className="lightning-grid" aria-busy={loading}>
         {feed.posts.map((post) => {
           const sample = isJanuaryRecruitmentSample(post);
+          const date = formatDateTime(post.eventStartsAt) || post.eventDate;
           return (
-            <article className="lightning-card" key={post.id}>
-              <Link className="lightning-card-main" href={postPath(post.id)}>
+            <article className="lightning-card ui-row" key={post.id}>
+              <Link className="lightning-card-main ui-row-link" href={postPath(post.id)}>
+                <h3 className={readPosts.includes(post.id) ? "title-is-read" : undefined}>
+                  {post.title}
+                  {readPosts.includes(post.id) && <span className="sr-only"> (읽은 글)</span>}
+                </h3>
                 <div className="lightning-card-top">
                   <span>
                     <LightningCategoryIcon slug={post.activityCategory} size={15} />
                     {lightningCategory(post.activityCategory).name}
                   </span>
-                  <ArrowUpRight size={17} />
+                  <ArrowUpRight size={17} aria-hidden="true" />
                 </div>
-                <h3 className={readPosts.includes(post.id) ? "title-is-read" : undefined}>
-                  {post.title}
-                  {readPosts.includes(post.id) && <span className="sr-only"> (읽은 글)</span>}
-                </h3>
                 {!!post.tags.length && (
                   <div className="lightning-card-tags">
                     {post.tags.map((item) => (
@@ -481,12 +489,12 @@ export function LightningCommunity({
                 <div className="lightning-card-meta">
                   {post.location && (
                     <span>
-                      <MapPin size={15} /> {post.location}
+                      <MapPin size={15} aria-hidden="true" /> {post.location}
                     </span>
                   )}
-                  {post.eventDate && (
+                  {date && (
                     <span>
-                      <CalendarDays size={15} /> {post.eventDate}
+                      <CalendarDays size={15} aria-hidden="true" /> {date}
                     </span>
                   )}
                 </div>
@@ -497,39 +505,40 @@ export function LightningCommunity({
                   {sample
                     ? "1월 모집 샘플"
                     : post.eventCancelledAt
-                      ? "행사 취소 · 취소 안내 보기"
+                      ? "행사 취소"
                       : post.eventAvailable === false
                         ? "모집 마감"
                         : post.applicationUrl
-                          ? "외부 신청 · 승인 후 참가"
+                          ? "외부 신청 후 승인 필요"
                           : "담당자 승인 후 참가"}{" "}
-                  · {post.time}
+                  <time dateTime={post.createdAt}>{formatDate(post.createdAt) || post.time}</time>
                 </small>
               </div>
               {!sample && post.applicationUrl && (
                 <>
                   <a
-                    className="lightning-map-link"
+                    className="lightning-map-link ui-row-action"
                     href={post.applicationUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    외부 플랫폼에서 신청 <ArrowUpRight size={13} />
+                    외부 플랫폼에서 신청 <ArrowUpRight size={13} aria-hidden="true" />
                   </a>
-                  <Link className="lightning-map-link" href={"/events/" + post.id}>
-                    결제 후 참가 확인 · 공지방 →
+                  <Link className="lightning-map-link ui-row-action" href={"/events/" + post.id}>
+                    결제 후 참가 확인과 공지방 보기
                   </Link>
                 </>
               )}
               {!sample && post.venueLatitude != null && post.venueLongitude != null && (
                 <a
-                  className="lightning-map-link"
+                  className="lightning-map-link ui-row-action"
                   href={`/map?event=${post.id}&lat=${post.venueLatitude}&lng=${post.venueLongitude}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`${post.title} 행사장 지도 보기 (새 창)`}
                 >
-                  <MapPin size={13} /> 행사장 지도 보기 <ArrowUpRight size={13} />
+                  <MapPin size={13} aria-hidden="true" /> 행사장 지도 보기{" "}
+                  <ArrowUpRight size={13} aria-hidden="true" />
                 </a>
               )}
             </article>
@@ -538,15 +547,12 @@ export function LightningCommunity({
       </div>
       {!feed.posts.length && !loading && (
         <section className="participation-card participation-empty lightning-empty">
-          <Zap size={34} />
+          <Zap size={34} aria-hidden="true" />
           <h2>
-            {category || tag || search ? "조건에 맞는 번개가 아직 없어요" : "첫 번개를 열어볼까요?"}
-          </h2>
-          <p>
             {category || tag || search
-              ? "다른 활동을 고르거나 검색 조건을 초기화해보세요."
-              : "가벼운 게임, 산책, 작은 예능 모임부터 시작해보세요."}
-          </p>
+              ? "조건에 맞는 번개가 아직 없어요"
+              : "아직 등록된 번개가 없어요"}
+          </h2>
           {(category || tag || search) && (
             <button
               className="participation-secondary"
@@ -556,11 +562,6 @@ export function LightningCommunity({
               }}
             >
               조건 초기화
-            </button>
-          )}
-          {canWrite && (
-            <button className="participation-primary" onClick={begin}>
-              번개 열기
             </button>
           )}
         </section>
@@ -590,36 +591,32 @@ export function LightningCommunity({
           <header className="lightning-dialog-heading">
             <div className="lightning-dialog-intro">
               <span className="lightning-dialog-icon" aria-hidden="true">
-                <Zap size={25} strokeWidth={2} />
+                <Zap size={25} aria-hidden="true" strokeWidth={2} />
               </span>
               <div>
-                <span className="lightning-dialog-eyebrow">가볍게 만나고, 즐겁게 놀아요</span>
                 <DialogTitle ref={dialogHeading} tabIndex={-1}>
-                  어떤 번개를 열까요?
+                  번개 열기
                 </DialogTitle>
               </div>
             </div>
-            <DialogDescription>
-              취향이 맞는 사람들과 함께할 작은 모임을 만들어보세요.
+            <DialogDescription className="lightning-conditions">
+              <span>
+                <CalendarDays size={13} aria-hidden="true" /> 7일 이내 모임
+              </span>
+              <span>
+                <Users size={13} aria-hidden="true" /> 2~12명 모집
+              </span>
+              <span>
+                <Zap size={13} aria-hidden="true" /> 개설자 승인 후 참가
+              </span>
             </DialogDescription>
-            <div className="lightning-dialog-badges" aria-label="번개 안내">
-              <span>
-                <Zap size={13} /> 담당자 승인 후 참가
-              </span>
-              <span>
-                <Users size={13} /> 참가자 2–12명
-              </span>
-              <span>
-                <CalendarDays size={13} /> 7일 이내 모임
-              </span>
-            </div>
           </header>
           <form className="lightning-form" onSubmit={submit} aria-busy={submitting}>
             <div className="lightning-form-body">
               <fieldset className={`lightning-form-fields ${rf.fields}`} disabled={submitting}>
                 <section className={rf.step} aria-labelledby="lightning-activity-heading">
                   <h3 id="lightning-activity-heading" className={rf.stepHead}>
-                    <b>1</b>무엇을 하며 놀까요?
+                    <b>1</b>활동 선택
                   </h3>
                   <LightningCategoryPicker
                     value={draftActivity}
@@ -630,7 +627,7 @@ export function LightningCommunity({
                   {selectedActivity && (
                     <div className={rf.group}>
                       <span className={rf.groupLabel}>
-                        세부 활동 <small>선택 · {draftTags.length}/5</small>
+                        세부 활동 <small>선택 {draftTags.length}/5</small>
                       </span>
                       <div className={rf.chips} aria-label="추천 세부 활동">
                         {selectedActivity.examples.map((item) => (
@@ -699,7 +696,7 @@ export function LightningCommunity({
 
                 <section className={rf.step} aria-labelledby="lightning-about-heading">
                   <h3 id="lightning-about-heading" className={rf.stepHead}>
-                    <b>2</b>어떤 모임인지 알려주세요
+                    <b>2</b>모임 소개
                   </h3>
                   <label className="lightning-field">
                     <span className="lightning-field-heading">
@@ -734,7 +731,7 @@ export function LightningCommunity({
                         </span>
                       </span>
                       <small className="lightning-character-count">
-                        {description.length}/3,000
+                        {formatNumber(description.length)}/3,000
                       </small>
                     </span>
                     <textarea
@@ -745,12 +742,10 @@ export function LightningCommunity({
                       rows={4}
                       value={description}
                       onChange={(event) => setDescription(event.target.value)}
-                      placeholder="무엇을 하는지, 어떤 분과 함께하고 싶은지 편하게 적어주세요."
+                      placeholder="활동 내용과 참가 대상"
                       aria-describedby="lightning-description-hint"
                     />
-                    <small id="lightning-description-hint">
-                      10자 이상이면 충분해요. 처음 오는 사람도 알 수 있게 소개해주세요.
-                    </small>
+                    <small id="lightning-description-hint">10자 이상 입력하세요.</small>
                   </label>
                   <button
                     type="button"
@@ -758,13 +753,13 @@ export function LightningCommunity({
                     disabled={submitting || !!description.trim()}
                     onClick={() => setDescription(LIGHTNING_INTRO_TEMPLATE)}
                   >
-                    ✍️ 소개 양식 채우기
+                    소개 양식 넣기
                   </button>
                 </section>
 
                 <section className={rf.step} aria-labelledby="lightning-schedule-heading">
                   <h3 id="lightning-schedule-heading" className={rf.stepHead}>
-                    <b>3</b>언제, 몇 명이 만날까요?
+                    <b>3</b>일정과 모집 인원
                   </h3>
                   <div className={rf.group}>
                     <span className={rf.groupLabel} id="lightning-day-label">
@@ -776,7 +771,11 @@ export function LightningCommunity({
                       </span>
                       <small>7일 이내</small>
                     </span>
-                    <div className={rf.days} role="group" aria-labelledby="lightning-day-label">
+                    <div
+                      className={"ui-segments " + rf.days}
+                      role="group"
+                      aria-labelledby="lightning-day-label"
+                    >
                       {days.map((day) => (
                         <button
                           key={day.date}
@@ -784,7 +783,7 @@ export function LightningCommunity({
                           className={rf.day}
                           data-weekend={day.weekend}
                           aria-pressed={startDay === day.date}
-                          aria-label={`${scheduleText(day.date, "")}${day.label === "오늘" || day.label === "내일" ? ` · ${day.label}` : ""}`}
+                          aria-label={`${formatDate(day.date)}${day.label === "오늘" || day.label === "내일" ? ` ${day.label}` : ""}`}
                           onClick={() => setStartsAt(`${day.date}T${startTime || "19:00"}`)}
                         >
                           <small>{day.weekday}</small>
@@ -815,17 +814,22 @@ export function LightningCommunity({
                           setStartsAt(`${startDay || days[0]!.date}T${event.target.value}`)
                         }
                       />
-                      {QUICK_TIMES.map(({ time, label }) => (
-                        <button
-                          key={time}
-                          type="button"
-                          className={rf.chip}
-                          aria-pressed={startTime === time}
-                          onClick={() => setStartsAt(`${startDay || days[0]!.date}T${time}`)}
-                        >
-                          {label}
-                        </button>
-                      ))}
+                      <div
+                        className={"ui-segments " + rf.quickTimes}
+                        role="group"
+                        aria-label="시작 시간 선택"
+                      >
+                        {QUICK_TIMES.map(({ time, label }) => (
+                          <button
+                            key={time}
+                            type="button"
+                            aria-pressed={startTime === time}
+                            onClick={() => setStartsAt(`${startDay || days[0]!.date}T${time}`)}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
                       <button
                         type="button"
                         className={rf.chip}
@@ -837,10 +841,10 @@ export function LightningCommunity({
                   </div>
                   <div className={rf.group}>
                     <span className={rf.groupLabel} id="lightning-duration-label">
-                      얼마나 놀까요?
+                      진행 시간
                     </span>
                     <div
-                      className={rf.segment}
+                      className={"ui-segments " + rf.duration}
                       role="group"
                       aria-labelledby="lightning-duration-label"
                     >
@@ -866,7 +870,7 @@ export function LightningCommunity({
                     <CalendarDays size={16} aria-hidden="true" />
                     {startPassed
                       ? "이미 지난 시간이에요. 다른 날짜나 시간을 골라주세요."
-                      : whenText || "날짜와 시간을 골라주세요 · 지금부터 7일 이내"}
+                      : whenText || "7일 이내의 날짜와 시간을 선택하세요."}
                   </p>
                   <div className="lightning-capacity-row">
                     <div>
@@ -876,7 +880,7 @@ export function LightningCommunity({
                           *
                         </span>
                       </label>
-                      <p id="lightning-capacity-hint">나를 빼고 함께할 사람 수예요 (2–12명).</p>
+                      <p id="lightning-capacity-hint">개설자 제외 2~12명</p>
                     </div>
                     <div className="lightning-capacity-control">
                       <button
@@ -887,7 +891,7 @@ export function LightningCommunity({
                           setCapacity(String(Math.max(2, Math.min(12, Number(capacity) - 1))))
                         }
                       >
-                        <Minus size={16} />
+                        <Minus size={16} aria-hidden="true" />
                       </button>
                       <div>
                         <input
@@ -911,7 +915,7 @@ export function LightningCommunity({
                           setCapacity(String(Math.max(2, Math.min(12, Number(capacity) + 1))))
                         }
                       >
-                        <Plus size={16} />
+                        <Plus size={16} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -919,17 +923,17 @@ export function LightningCommunity({
 
                 <section className={rf.step} aria-labelledby="lightning-place-heading">
                   <h3 id="lightning-place-heading" className={rf.stepHead}>
-                    <b>4</b>어디서 만날까요?
-                    <small>{venue ? "✓ 설정 완료" : "필수"}</small>
+                    <b>4</b>모임 장소
+                    <small>{venue ? "설정 완료" : "필수"}</small>
                   </h3>
                   {initialVenue &&
                     venue?.communityVenueId === initialVenue.id &&
                     venue.communityVenueVersion === initialVenue.version && (
                       <p className="lightning-map-preset">
-                        <MapPin size={15} />
+                        <MapPin size={15} aria-hidden="true" />
                         <span>
                           <strong>이벤트 맵에서 가져왔어요</strong>
-                          {initialVenue.name} · {initialVenue.address}
+                          {initialVenue.name} {initialVenue.address}
                         </span>
                         <Link href="/map">다른 장소 찾기</Link>
                       </p>
@@ -948,11 +952,11 @@ export function LightningCommunity({
 
                 <details className={rf.more}>
                   <summary>
-                    더 자세히 설정하기 <small>선택</small>
+                    주제와 참가 안내 <small>선택</small>
                   </summary>
                   <div className={rf.moreBody}>
                     <label className="lightning-field">
-                      <span>커뮤니티 주제 · 홈에서 어떤 주제로 보여줄까요?</span>
+                      <span>커뮤니티 주제</span>
                       <select
                         name="categorySlug"
                         value={draftTheme}
@@ -964,9 +968,6 @@ export function LightningCommunity({
                           </option>
                         ))}
                       </select>
-                      <small>
-                        활동에 맞춰 자동으로 골라뒀어요. 모임 성격에 맞게 바꿀 수 있어요.
-                      </small>
                     </label>
                     <ParticipantGuideEditor
                       value={participantGuide}
@@ -985,7 +986,8 @@ export function LightningCommunity({
               <ul className={rf.checklist} aria-label="번개 준비 상태">
                 {checklist.map((item) => (
                   <li key={item.label} data-done={item.done}>
-                    {item.done ? "✓" : "○"} {item.label}
+                    {item.done && <Check size={14} aria-hidden="true" />} {item.label}
+                    <span className="sr-only">{item.done ? " 입력 완료" : " 미입력"}</span>
                   </li>
                 ))}
               </ul>

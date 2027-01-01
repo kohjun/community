@@ -645,6 +645,41 @@
       "when": 1796051838148,
       "tag": "0091_game_lobby_host_timeout",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797182510826,
+      "tag": "0092_racing_game",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1798281204427,
+      "tag": "0093_ice_brawl_game",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798282836749,
+      "tag": "0094_witness_game",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798283796070,
+      "tag": "0095_secret_mission_game",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798285792124,
+      "tag": "0096_foley_game",
+      "breakpoints": true
     }
   ]
 }

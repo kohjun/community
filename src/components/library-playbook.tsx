@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber, formatDate } from "@/lib/ui-format";
 import { useId, useState, type KeyboardEvent } from "react";
 import {
   BookOpen,
@@ -16,12 +17,12 @@ import { Markdown } from "./markdown";
 import { LibraryChecklist, LibraryTimer } from "./library-timer";
 
 const tabs = [
-  { id: "overview", label: "개요·기획", icon: BookOpen },
-  { id: "missions", label: "미션·규칙", icon: Flag },
-  { id: "operations", label: "타임라인·진행", icon: CalendarClock },
-  { id: "budget", label: "준비물·예산", icon: Wallet },
+  { id: "overview", label: "개요", icon: BookOpen },
+  { id: "missions", label: "미션과 규칙", icon: Flag },
+  { id: "operations", label: "진행 일정", icon: CalendarClock },
+  { id: "budget", label: "준비물과 예산", icon: Wallet },
 ] as const;
-const money = (amount: number) => `${amount.toLocaleString("ko-KR")}원`;
+const money = (amount: number) => `${formatNumber(amount)}원`;
 function TextBlock({ title, children }: { title: string; children?: string | undefined }) {
   if (!children) return null;
   return (
@@ -34,9 +35,11 @@ function TextBlock({ title, children }: { title: string; children?: string | und
 export function LibraryPlaybook({
   payload,
   summary,
+  showHeading = true,
 }: {
   payload: LibraryPayload;
   summary?: string;
+  showHeading?: boolean;
 }) {
   const [active, setActive] = useState<(typeof tabs)[number]["id"]>("overview");
   const [query, setQuery] = useState("");
@@ -46,6 +49,7 @@ export function LibraryPlaybook({
     reference = plan?.reference;
   const hasReference =
     reference && Object.values(reference).some((value) => value !== "" && value !== null);
+  const hasCounts = plan && (plan.missions.length > 0 || plan.timeline.length > 0);
   const total = budgetTotal(plan?.budget ?? []);
   const missions =
     plan?.missions.filter(
@@ -68,18 +72,17 @@ export function LibraryPlaybook({
   }
   return (
     <div className="library-playbook">
-      <div className="playbook-heading">
-        <div>
-          <span className="playbook-eyebrow">운영 가이드</span>
-          <h2>필요한 정보부터 살펴보세요</h2>
+      {(showHeading || hasCounts) && (
+        <div className="playbook-heading">
+          {showHeading && <h2>진행 가이드</h2>}
+          {hasCounts && (
+            <span className="playbook-completeness">
+              미션 {plan.missions.length}개 진행 순서 {plan.timeline.length}개
+            </span>
+          )}
         </div>
-        {plan && (plan.missions.length > 0 || plan.timeline.length > 0) && (
-          <span className="playbook-completeness">
-            미션 {plan.missions.length}개 · 진행 순서 {plan.timeline.length}개
-          </span>
-        )}
-      </div>
-      <div className="playbook-tabs" role="tablist" aria-label="운영 가이드 목차">
+      )}
+      <div className="playbook-tabs ui-segments" role="tablist" aria-label="운영 가이드 목차">
         {tabs.map((tab, index) => (
           <button
             key={tab.id}
@@ -115,7 +118,7 @@ export function LibraryPlaybook({
             <dl className="playbook-facts">
               {reference.organizer && (
                 <div>
-                  <dt>기획·진행</dt>
+                  <dt>기획과 진행</dt>
                   <dd>{reference.organizer}</dd>
                 </div>
               )}
@@ -123,7 +126,9 @@ export function LibraryPlaybook({
                 <div>
                   <dt>날짜</dt>
                   <dd>
-                    <time dateTime={reference.date}>{reference.date.replaceAll("-", ". ")}</time>
+                    <time dateTime={reference.date}>
+                      {formatDate(reference.date) || reference.date}
+                    </time>
                   </dd>
                 </div>
               )}
@@ -138,7 +143,7 @@ export function LibraryPlaybook({
               {reference.location && (
                 <div>
                   <dt>
-                    <MapPin size={13} /> 장소
+                    <MapPin aria-hidden="true" size={13} /> 장소
                   </dt>
                   <dd>{reference.location}</dd>
                 </div>
@@ -146,7 +151,7 @@ export function LibraryPlaybook({
               {reference.participants !== null && (
                 <div>
                   <dt>
-                    <Users size={13} /> 참가 인원
+                    <Users aria-hidden="true" size={13} /> 참가 인원
                   </dt>
                   <dd>
                     {reference.participants}명 <small>작성자 입력</small>
@@ -166,8 +171,8 @@ export function LibraryPlaybook({
               )}
             </dl>
             <p className="playbook-note">
-              작성자가 입력한 운영 예시예요. Sliper에서 출석 확인한 행사 기록과는 별도이며, 다음
-              모임의 일정·장소·참가비는 새로 설정해요.
+              작성자가 입력한 운영 예시예요. 슬리퍼에서 출석을 확인한 행사 기록과는 별도이며, 다음
+              모임의 일정, 장소, 참가비는 새로 설정해요.
             </p>
           </section>
         )}
@@ -177,7 +182,7 @@ export function LibraryPlaybook({
             <h3>컨셉과 세계관</h3>
             {plan.concept && (
               <p className="playbook-concept">
-                <Layers3 size={18} />
+                <Layers3 aria-hidden="true" size={18} />
                 {plan.concept}
               </p>
             )}
@@ -189,12 +194,12 @@ export function LibraryPlaybook({
             <h3>콘텐츠 구조</h3>
             <div className="playbook-inline-facts">
               {plan.format && <span>{plan.format}</span>}
-              {plan.teamSize && <span>팀당 {plan.teamSize}명</span>}
+              {plan.teamSize && <span>팀당 {formatNumber(plan.teamSize)}명</span>}
             </div>
             {plan.victoryCondition && (
               <div className="playbook-callout">
                 <strong>
-                  <Flag size={15} />
+                  <Flag aria-hidden="true" size={15} />
                   승리 조건
                 </strong>
                 <Markdown>{plan.victoryCondition}</Markdown>
@@ -202,13 +207,13 @@ export function LibraryPlaybook({
             )}
             {plan.movementRules && (
               <>
-                <h4>이동·참여 방식</h4>
+                <h4>이동 및 참여 방식</h4>
                 <Markdown>{plan.movementRules}</Markdown>
               </>
             )}
           </section>
         )}
-        <TextBlock title="행사 소개·전체 시나리오">{payload.scenario}</TextBlock>
+        <TextBlock title="행사 소개와 시나리오">{payload.scenario}</TextBlock>
       </section>
       <section
         className="playbook-panel"
@@ -218,7 +223,7 @@ export function LibraryPlaybook({
         hidden={active !== "missions"}
         tabIndex={0}
       >
-        <TextBlock title="공통 규칙·점수·승리 조건">{payload.rules}</TextBlock>
+        <TextBlock title="공통 규칙, 점수, 승리 조건">{payload.rules}</TextBlock>
         {!!plan?.missions.length && (
           <section className="playbook-section">
             <div className="playbook-section-heading">
@@ -227,7 +232,7 @@ export function LibraryPlaybook({
             </div>
             <div className="playbook-mission-filter">
               <label>
-                <span className="sr-only">미션 이름·구역 검색</span>
+                <span className="sr-only">미션 이름 또는 구역 검색</span>
                 <input
                   type="search"
                   placeholder="미션 이름이나 구역 찾기"
@@ -265,7 +270,7 @@ export function LibraryPlaybook({
                         <h4>{m.name}</h4>
                         {m.summary && <p>{m.summary}</p>}
                       </div>
-                      <ChevronDown size={18} className="playbook-chevron" />
+                      <ChevronDown aria-hidden="true" size={18} className="playbook-chevron" />
                     </summary>
                     <div className="playbook-mission-body">
                       <h5>게임 규칙</h5>
@@ -278,7 +283,7 @@ export function LibraryPlaybook({
                       )}
                       {m.scoring && (
                         <div className="playbook-callout">
-                          <strong>점수·성공 조건</strong>
+                          <strong>점수와 성공 조건</strong>
                           <Markdown>{m.scoring}</Markdown>
                         </div>
                       )}
@@ -335,7 +340,7 @@ export function LibraryPlaybook({
             </ol>
           </section>
         )}
-        <TextBlock title="진행자 멘트·운영 가이드">{payload.hostGuide}</TextBlock>
+        <TextBlock title="진행자 멘트와 운영 가이드">{payload.hostGuide}</TextBlock>
         <LibraryTimer rounds={payload.rounds} />
       </section>
       <section
@@ -359,14 +364,18 @@ export function LibraryPlaybook({
             <div className="playbook-budget-heading">
               <div>
                 <h3>운영 예산</h3>
-                <p>행사 운영에 들어가는 비용이에요.</p>
               </div>
               <div>
                 <span>총 예산</span>
-                <strong>{money(total)}</strong>
+                <strong className="ui-number">{money(total)}</strong>
               </div>
             </div>
-            <div className="playbook-budget-table">
+            <div
+              className="playbook-budget-table"
+              role="region"
+              aria-label="운영 예산"
+              tabIndex={0}
+            >
               <table>
                 <caption className="sr-only">운영 예산 항목별 금액과 전체 예산 비중</caption>
                 <thead>
@@ -382,8 +391,8 @@ export function LibraryPlaybook({
                     <tr key={i}>
                       <th scope="row">{row.category}</th>
                       <td>{row.description || "—"}</td>
-                      <td>{money(row.amountKRW)}</td>
-                      <td>{budgetShare(row.amountKRW, total)}</td>
+                      <td className="ui-number">{money(row.amountKRW)}</td>
+                      <td className="ui-number">{budgetShare(row.amountKRW, total)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -392,8 +401,8 @@ export function LibraryPlaybook({
                     <th colSpan={2} scope="row">
                       총 예산
                     </th>
-                    <td>{money(total)}</td>
-                    <td>{total > 0 ? "100%" : "—"}</td>
+                    <td className="ui-number">{money(total)}</td>
+                    <td className="ui-number">{total > 0 ? "100%" : "—"}</td>
                   </tr>
                 </tfoot>
               </table>

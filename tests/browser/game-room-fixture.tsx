@@ -22,5 +22,14 @@ createRoot(document.getElementById("root")!).render(
 (window as typeof window & { __decodeGameQr: (source: string) => Promise<string> }).__decodeGameQr =
   async (source) => {
     const { BrowserQRCodeReader } = await import("@zxing/browser");
-    return (await new BrowserQRCodeReader().decodeFromImageUrl(source)).getText();
+    try {
+      return (await new BrowserQRCodeReader().decodeFromImageUrl(source)).getText();
+    } catch {
+      // Screenshots and downloaded PNGs here are tightly cropped, axis-aligned
+      // codes. Use ZXing's pure-image sampler if automatic finder detection fails.
+      // It still decodes and validates the same pixels, including error correction.
+      const { DecodeHintType } = await import("@zxing/library");
+      const reader = new BrowserQRCodeReader(new Map([[DecodeHintType.PURE_BARCODE, true]]));
+      return (await reader.decodeFromImageUrl(source)).getText();
+    }
   };

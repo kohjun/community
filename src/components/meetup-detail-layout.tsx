@@ -27,8 +27,8 @@ export function MeetupDetailLayout({
     <article className={cn(styles.detail, className)} data-meetup-detail>
       <header className="participation-heading">
         {back}
-        <span className={styles.tag}>{label}</span>
         {title}
+        <span className={styles.tag}>{label}</span>
         {summary && <p>{summary}</p>}
         {meta}
       </header>

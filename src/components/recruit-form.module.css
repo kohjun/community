@@ -23,7 +23,7 @@
   gap: 10px;
   margin: 0;
   color: #0f172a;
-  font-size: 16.5px;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1.35;
 }
@@ -37,7 +37,7 @@
   border-radius: 999px;
   background: #0a84fe;
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 800;
 }
 
@@ -51,7 +51,7 @@
 .stepHint {
   margin: -6px 0 0;
   color: #64748b;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.55;
   word-break: keep-all;
 }
@@ -68,7 +68,7 @@
   justify-content: space-between;
   gap: 8px;
   color: #334155;
-  font-size: 13.5px;
+  font-size: var(--ui-caption);
   font-weight: 750;
 }
 
@@ -100,7 +100,7 @@
   background: #ffffff;
   color: #334155;
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--ui-caption);
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
@@ -135,61 +135,44 @@
   }
 }
 
-.chip:focus-visible,
-.day:focus-visible,
-.segment button:focus-visible {
+.chip:focus-visible {
   outline: 3px solid #0a67d2;
   outline-offset: 2px;
 }
 
 /* ---------- date & time ---------- */
+.categories,
+.contact {
+  display: grid;
+  --segment-padding: 5px;
+}
+.categories {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+}
+.contact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .days {
-  display: grid;
-  grid-auto-columns: minmax(64px, 1fr);
-  grid-auto-flow: column;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: none;
+  --segment-padding: 5px;
 }
-
-.days::-webkit-scrollbar {
-  display: none;
+.days > .day {
+  flex-direction: column;
+  gap: 2px;
+  min-block-size: 56px;
 }
-
-.day {
-  display: grid;
-  justify-items: center;
-  gap: 1px;
-  min-height: 58px;
-  padding: 8px 4px;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 14px;
-  background: #ffffff;
-  color: #0f172a;
-  font: inherit;
-  cursor: pointer;
-}
-
 .day small {
   color: #64748b;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .day strong {
-  font-size: 15px;
+  font-size: var(--ui-body);
   font-weight: 850;
 }
 
-.day[aria-pressed="true"] {
-  border-color: #0a84fe;
-  background: #0a84fe;
-  color: #ffffff;
-}
-
 .day[aria-pressed="true"] small {
-  color: #dbeafe;
+  color: inherit;
 }
 
 .day[data-weekend="true"]:not([aria-pressed="true"]) small {
@@ -248,7 +231,7 @@
   background: #ffffff;
   color: #0f172a;
   font: inherit;
-  font-size: 16px;
+  font-size: var(--ui-body);
   font-weight: 700;
 }
 
@@ -258,33 +241,13 @@
   box-shadow: 0 0 0 3px rgb(10 132 254 / 15%);
 }
 
-.segment {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  background: #f1f5f9;
+.quickTimes {
+  --segment-padding: 6px;
+  flex: 1 0 11rem;
 }
 
-.segment button {
-  min-height: 40px;
-  padding: 6px 4px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: #475569;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 750;
-  cursor: pointer;
-}
-
-.segment button[aria-pressed="true"] {
-  background: #ffffff;
-  color: #0a67d2;
-  box-shadow: 0 1px 4px rgb(15 23 42 / 12%);
+.duration {
+  --segment-padding: 4px;
 }
 
 .when {
@@ -294,14 +257,14 @@
   margin: 0;
   padding: 11px 13px;
   border-radius: 12px;
-  background: #eff6ff;
+  background: #fff;
   color: #1e3a8a;
-  font-size: 14px;
+  font-size: var(--ui-label);
   font-weight: 750;
 }
 
 .when[data-empty="true"] {
-  background: #f8fafc;
+  background: #fff;
   color: #64748b;
 }
 
@@ -319,10 +282,10 @@
   padding: 5px 10px;
   border: 1px dashed #93c5fd;
   border-radius: 999px;
-  background: #f5f9ff;
+  background: #fff;
   color: #0a67d2;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--ui-caption);
   font-weight: 750;
   cursor: pointer;
 }
@@ -338,16 +301,16 @@
   margin: 0;
   padding: 12px 14px;
   border-radius: 14px;
-  background: #f8fafc;
+  background: #fff;
   color: #475569;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.55;
   word-break: keep-all;
 }
 
 .info strong {
   color: #0f172a;
-  font-size: 13.5px;
+  font-size: var(--ui-caption);
 }
 
 .flow {
@@ -388,7 +351,7 @@
   min-height: 50px;
   padding: 12px 16px;
   color: #334155;
-  font-size: 14px;
+  font-size: var(--ui-label);
   font-weight: 750;
   cursor: pointer;
   list-style: none;
@@ -435,7 +398,7 @@
 .checklist li {
   padding: 3px 9px;
   border-radius: 999px;
-  background: #f1f5f9;
+  background: #fff;
   color: #64748b;
   font-size: 12px;
   font-weight: 700;
@@ -457,7 +420,7 @@
   }
 
   .stepHead {
-    font-size: 15.5px;
+    font-size: var(--ui-body);
   }
 }
 

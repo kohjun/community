@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft,
   Download,
+  ArrowLeft,
   FastForward,
   Flag,
   Maximize,
@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import {
   CLOCKTOWER_COURSE_META,
-  CLOCKTOWER_COURSE_STYLES,
   CLOCKTOWER_MAX_ENTRIES,
   CLOCKTOWER_MIN_ENTRIES,
   CLOCKTOWER_PRESETS,
@@ -49,6 +48,7 @@ import { juice } from "@/lib/juiceHelper";
 import { soundManager, useSoundSettings } from "@/lib/soundManager";
 import { useGameAudio } from "@/lib/useGameAudio";
 import { trackEvent } from "@/lib/analytics-client";
+import { ClocktowerCoursePicker } from "./clocktower-settings-fields";
 import { Clocktower2dBoard, type ClocktowerHudSnapshot } from "./clocktower-2d-board";
 import { GameMark } from "./party-game-marks";
 import styles from "./clocktower-stage.module.css";
@@ -314,22 +314,18 @@ export function ClocktowerStandalone() {
     <div className={styles.standaloneScreen}>
       <div className={styles.topBar}>
         <Link href="/games" className={styles.backLink}>
-          <ArrowLeft size={16} aria-hidden="true" /> 전체 웹게임
+          <ArrowLeft size={16} aria-hidden="true" /> 웹게임 목록
         </Link>
         <Link href="/games?game=clocktower" className={styles.secondaryAction}>
-          <UsersRound size={15} aria-hidden="true" /> QR 게임방
+          <UsersRound size={15} aria-hidden="true" /> QR 게임방 만들기
         </Link>
       </div>
 
       <header className={styles.heroCard}>
         <div className={styles.heroCopy}>
           <h1>
-            <span className={styles.heroIcon}>
-              <GameMark name="tower" size={30} />
-            </span>
-            {CLOCKTOWER_TITLE}
+            <GameMark name="tower" size={30} /> {CLOCKTOWER_TITLE}
           </h1>
-          <p>이름이나 메뉴를 넣고 구슬 경주를 시작해 보세요.</p>
         </div>
       </header>
 
@@ -350,7 +346,7 @@ export function ClocktowerStandalone() {
             </small>
           </div>
 
-          <div className={styles.presetRow} role="group" aria-label="빠른 프리셋">
+          <div className={styles.presetRow} role="group" aria-label="예시 항목 불러오기">
             {CLOCKTOWER_PRESETS.map((preset) => (
               <button
                 key={preset.id}
@@ -362,7 +358,7 @@ export function ClocktowerStandalone() {
                   setPickCount(1);
                 }}
               >
-                {preset.label}
+                {preset.label.replaceAll("·", ", ")}
               </button>
             ))}
           </div>
@@ -378,7 +374,7 @@ export function ClocktowerStandalone() {
               placeholder="예: 민수, 지연, 현우, 서연"
             />
             <small id="clocktower-entries-hint" className={styles.fieldHint}>
-              쉼표나 줄바꿈으로 구분 · 앞에서 최대 {CLOCKTOWER_MAX_ENTRIES}개
+              쉼표나 줄바꿈으로 구분해요. 최대 {CLOCKTOWER_MAX_ENTRIES}개까지 입력할 수 있어요.
             </small>
           </div>
 
@@ -420,8 +416,7 @@ export function ClocktowerStandalone() {
                 </select>
               </div>
             ) : (
-              <div className={styles.field}>
-                <label>순서 섞기</label>
+              <div className={styles.shuffleField}>
                 <button
                   type="button"
                   className={styles.secondaryAction}
@@ -434,29 +429,13 @@ export function ClocktowerStandalone() {
           </div>
 
           <details className={styles.courseOptions}>
-            <summary>코스 · {CLOCKTOWER_COURSE_META[courseStyle].label}</summary>
-            <div className={styles.courseGrid}>
-              {CLOCKTOWER_COURSE_STYLES.map((styleId) => {
-                const meta = CLOCKTOWER_COURSE_META[styleId];
-                return (
-                  <button
-                    key={styleId}
-                    type="button"
-                    className={styles.courseBtn}
-                    aria-pressed={courseStyle === styleId}
-                    onClick={() => setCourseStyle(styleId)}
-                  >
-                    <strong>{meta.label}</strong>
-                    <span>{meta.badge}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <summary>코스 선택 ({CLOCKTOWER_COURSE_META[courseStyle].label})</summary>
+            <ClocktowerCoursePicker value={courseStyle} onChange={setCourseStyle} />
           </details>
 
           <button
             type="button"
-            className={styles.primaryAction}
+            className={runState === "result" ? styles.secondaryAction : styles.primaryAction}
             disabled={!canStart}
             onClick={() => startDrop(draft)}
           >
@@ -465,7 +444,7 @@ export function ClocktowerStandalone() {
               ? "이 설정으로 다시 추첨하기"
               : runState === "result"
                 ? "새 설정으로 추첨하기"
-                : "시계탑 드롭 시작!"}
+                : "추첨 시작하기"}
           </button>
 
           {/* Standings section */}
@@ -624,7 +603,7 @@ export function ClocktowerStandalone() {
               <div className={styles.raceTicker} aria-live="polite">
                 {hud?.slowMoActive ? (
                   <>
-                    <GameMark name="clock" size={14} /> 결승 구간 · 슬로 모션
+                    <GameMark name="clock" size={14} /> 결승 구간 느리게 보기
                   </>
                 ) : (
                   (hud?.latestEvent?.text ?? "구슬이 출발하고 있어요")
@@ -678,18 +657,16 @@ function ClocktowerResult({
         if (typeof nav.share === "function" && (!nav.canShare || nav.canShare({ files: [file] }))) {
           await nav.share({
             files: [file],
-            title: `${CLOCKTOWER_TITLE} 결과 — Sliper`,
-            text: `${outcome.headline} · 설치 없이 바로 돌리는 구슬 추첨기!`,
+            title: `${CLOCKTOWER_TITLE} 결과`,
+            text: outcome.headline,
             url: summary.shareUrl,
           });
-          setShareStatus("9:16 결과 카드를 공유했어요!");
         } else {
           triggerDownload(rendered.blob, rendered.filename);
-          setShareStatus("9:16 결과 카드를 저장했어요. 스토리나 단톡방에 올려보세요!");
+          setShareStatus("이 기기에서 직접 공유할 수 없어 결과 이미지를 내려받았어요.");
         }
       } else {
         triggerDownload(rendered.blob, rendered.filename);
-        setShareStatus("9:16 결과 카드를 저장했어요!");
       }
       trackEvent("web_game_result_shared", {
         gameType: "clocktower",
@@ -708,18 +685,19 @@ function ClocktowerResult({
 
   return (
     <section className={styles.resultSpotlight} aria-label="추첨 결과" aria-live="polite">
-      <span className={styles.eyebrow}>
-        <Trophy size={13} aria-hidden="true" /> {CLOCKTOWER_COURSE_META[courseStyle].label} ·{" "}
-        {ruleMeta.label} 확정
-      </span>
-      <h3>{outcome.headline}</h3>
+      <h2>
+        <Trophy size={13} aria-hidden="true" /> {outcome.headline}
+      </h2>
+      <p>
+        {CLOCKTOWER_COURSE_META[courseStyle].label} 코스에서 {ruleMeta.label} 추첨
+      </p>
       <p>{outcome.subline}</p>
       {pickedEntries.length > 0 && winRule !== "ranking" && (
         <div className={styles.pickedChips}>
           {pickedEntries.map((row) => (
             <span key={row.entryId} className={styles.pickedHeroChip}>
               <span className={styles.dot} style={{ background: row.color }} />
-              {row.rank}위 · {row.label}
+              {row.rank}위 {row.label}
             </span>
           ))}
         </div>
@@ -734,7 +712,7 @@ function ClocktowerResult({
           disabled={shareBusy}
           onClick={() => void handleShareCard("share")}
         >
-          <Share2 size={15} aria-hidden="true" /> 9:16 결과 공유
+          <Share2 size={15} aria-hidden="true" /> 결과 공유하기
         </button>
         <button
           type="button"

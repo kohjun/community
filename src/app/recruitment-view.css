@@ -258,7 +258,6 @@
   align-items: center;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
   gap: 4px;
   min-inline-size: 0;
   padding-block: 2px;

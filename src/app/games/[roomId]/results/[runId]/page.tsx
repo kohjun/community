@@ -2,7 +2,7 @@ import { GameRunResult } from "@/components/game-run-result";
 import { gameRoomId } from "@/domain/game-room";
 import { notFound } from "next/navigation";
 export const metadata = {
-  title: "우리의 게임 기록 | Sliper",
+  title: "게임 결과",
   robots: { index: false, follow: false },
 };
 export default async function Page({

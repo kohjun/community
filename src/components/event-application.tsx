@@ -1,4 +1,6 @@
 "use client";
+import { formatNumber } from "@/lib/ui-format";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { naverPlaceLink } from "@/lib/naver-maps";
 import { loginHref } from "@/domain/login-return";
 import { WaitlistPanel } from "./waitlist-panel";
@@ -15,8 +17,6 @@ import {
   Ticket,
   Wallet,
   Megaphone,
-  ArrowRight,
-  ArrowLeft,
   Settings2,
   Users,
   UserRound,
@@ -43,7 +43,7 @@ import {
 } from "./application-question-fields";
 import { ParticipationShell } from "./participation-shell";
 import { EventAuthorName } from "./post-author-name";
-const money = (amount: number) => (amount === 0 ? "무료" : `${amount.toLocaleString("ko-KR")}원`);
+const money = (amount: number) => (amount === 0 ? "무료" : `${formatNumber(amount)}원`);
 export function EventApplication({
   initial,
   paymentMode,
@@ -215,9 +215,8 @@ export function EventApplication({
       <div className="participation-workspace participation-flow">
         <header className="participation-heading">
           <Link className="participation-flow-back" href={`/posts/${event.postId}`}>
-            <ArrowLeft size={15} /> 모집글 보기
+            <ArrowLeft size={15} aria-hidden="true" /> 모집글 보기
           </Link>
-          <span>{lightning ? "번개 참가 신청" : "모임 참가 신청"}</span>
           <h1>{event.title}</h1>
           {event.author && (
             <div className="participation-event-author">
@@ -227,13 +226,6 @@ export function EventApplication({
               />
             </div>
           )}
-          <p>
-            {lightning
-              ? "참가를 요청하면 담당자가 확인해요. 승인 후 공지방에서 만나요."
-              : paid
-                ? "참가 정보를 제출하고 결제를 완료하면 공지방이 열려요."
-                : "참가 정보를 확인하고 신청하면 전용 공지방이 열려요."}
-          </p>
         </header>
         <section
           className="participation-card participation-flow-summary"
@@ -242,13 +234,13 @@ export function EventApplication({
           <dl>
             <div>
               <dt>
-                <CalendarDays size={16} /> 일정
+                <CalendarDays size={16} aria-hidden="true" /> 일정
               </dt>
               <dd>{event.eventDate || "모집글에서 확인해주세요"}</dd>
             </div>
             <div>
               <dt>
-                <MapPin size={16} /> 장소
+                <MapPin size={16} aria-hidden="true" /> 장소
               </dt>
               <dd>
                 {event.location || "모집글에서 확인해주세요"}
@@ -266,7 +258,7 @@ export function EventApplication({
             </div>
             <div>
               <dt>
-                <Wallet size={16} /> 비용
+                <Wallet size={16} aria-hidden="true" /> 비용
               </dt>
               <dd>
                 {lightning
@@ -278,19 +270,19 @@ export function EventApplication({
             </div>
             <div>
               <dt>
-                <Users size={16} /> 모집
+                <Users size={16} aria-hidden="true" /> 모집
               </dt>
               <dd>
                 {config
-                  ? `${config.occupied} / ${config.capacity}명 · ${config.open ? "접수 중" : "접수 마감"}`
+                  ? `${formatNumber(config.occupied)} / ${formatNumber(config.capacity)}명 ${config.open ? "접수 중" : "접수 마감"}`
                   : "신청 준비 중"}
               </dd>
             </div>
           </dl>
           <p className="participation-flow-method">
-            <ShieldCheck size={16} />
+            <ShieldCheck size={16} aria-hidden="true" />
             {lightning
-              ? "담당자 승인 후 참가 확정 · 사전 결제 없음"
+              ? "번개는 담당자 승인 후 참가가 확정됩니다. 사전 결제는 없습니다."
               : paid
                 ? "결제 확인 후 참가 확정"
                 : "신청 완료 후 바로 참가 확정"}
@@ -302,7 +294,7 @@ export function EventApplication({
         )}
         <ol className="participation-steps participation-flow-steps" aria-label="참가 진행 순서">
           <li className={application ? "done" : "current"}>
-            <Ticket size={17} />
+            <Ticket size={17} aria-hidden="true" />
             <span>01 참가 신청</span>
           </li>
           <li
@@ -316,16 +308,16 @@ export function EventApplication({
             }
           >
             {lightning ? (
-              <ShieldCheck size={17} />
+              <ShieldCheck size={17} aria-hidden="true" />
             ) : paid ? (
-              <Wallet size={17} />
+              <Wallet size={17} aria-hidden="true" />
             ) : (
-              <Ticket size={17} />
+              <Ticket size={17} aria-hidden="true" />
             )}
             <span>02 {lightning ? "담당자 승인" : paid ? "결제 확인" : "참가 확정"}</span>
           </li>
           <li className={application?.status === "confirmed" ? "current" : ""}>
-            <Megaphone size={17} />
+            <Megaphone size={17} aria-hidden="true" />
             <span>03 공지방 입장</span>
           </li>
         </ol>
@@ -337,7 +329,6 @@ export function EventApplication({
         <section className="participation-card application-form participation-flow-form">
           <div className="participation-flow-form-heading">
             <h2>{active ? "나의 참가 현황" : "참가 정보 확인"}</h2>
-            {!active && <p>기본정보는 자동으로 불러와요. 질문 답변과 요청사항만 작성해주세요.</p>}
           </div>
           {error && (
             <p role="alert" className="participation-error">
@@ -370,7 +361,7 @@ export function EventApplication({
                     className="participation-primary participation-flow-primary"
                     href={`/rooms/${event.postId}`}
                   >
-                    <Megaphone size={18} /> 공지방 입장하기
+                    <Megaphone size={18} aria-hidden="true" /> 공지방 입장하기
                   </Link>
                   <EventPrivateContact postId={event.postId} />
                   {!cancelled && !lightning && (
@@ -383,13 +374,13 @@ export function EventApplication({
                     <p className="lifecycle-cancelled-note">
                       {lightning
                         ? "모임이 취소되었어요. 자세한 내용은 담당자의 공지를 확인해주세요."
-                        : "QR 입장이 중단되었어요. 결제한 내역은 아래 취소·환불 안내를 확인해주세요."}
+                        : "QR 입장이 중단되었어요. 결제한 내역은 아래 취소 및 환불 안내를 확인해주세요."}
                     </p>
                   )}
                 </>
               ) : application.status === "pending_approval" ? (
                 <div className="participation-flow-status-note">
-                  <Clock3 size={20} />
+                  <Clock3 size={20} aria-hidden="true" />
                   <div>
                     <strong>담당자의 승인을 기다리고 있어요</strong>
                     <p>
@@ -415,8 +406,8 @@ export function EventApplication({
                       ? "확인 중…"
                       : paymentMode === "local-test"
                         ? "테스트 결제 확인 (실제 결제 없음)"
-                        : "외부 플랫폼에서 결제하기"}
-                    <ArrowRight size={17} />
+                        : "외부 플랫폼에서 결제하기"}{" "}
+                    <ArrowRight size={17} aria-hidden="true" />
                   </button>
                 </>
               ) : (
@@ -449,25 +440,25 @@ export function EventApplication({
               ) : (
                 application.status === "confirmed" && (
                   <p className="participation-muted">
-                    취소·환불은 결제한 외부 플랫폼에서 요청해주세요.
+                    취소 및 환불은 결제한 외부 플랫폼에서 요청해주세요.
                   </p>
                 )
               )}
               {application.status === "pending_approval" && (
                 <Link className="participation-text-link" href="/mypage?tab=events">
-                  내 신청 내역 보기 <ArrowRight size={14} />
+                  내 신청 내역 보기 <ArrowRight size={14} aria-hidden="true" />
                 </Link>
               )}
             </div>
           ) : cancelled ? (
             <p className="participation-muted">
-              취소된 모임이에요. 자세한 안내는 아래 변경·취소 안내에서 확인해주세요.
+              취소된 모임이에요. 자세한 안내는 아래 변경, 취소 안내에서 확인해주세요.
             </p>
           ) : !event.canApply ? (
             <div className="participation-flow-login">
               <p>로그인 후 참가 신청할 수 있어요.</p>
               <Link className="participation-primary" href={loginHref(`/events/${event.postId}`)}>
-                로그인하고 신청하기 <ArrowRight size={16} />
+                로그인하고 신청하기 <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
           ) : !event.applicantProfile?.ready ? (
@@ -489,7 +480,7 @@ export function EventApplication({
                   {lightning && application.status === "rejected"
                     ? "참가 신청 반려"
                     : STATUS_LABELS[application.status]}
-                  {application.decisionNote && ` · ${application.decisionNote}`}
+                  {application.decisionNote && ` ${application.decisionNote}`}
                 </p>
               )}
               <ApplicantProfileSummary profile={event.applicantProfile} postId={event.postId} />
@@ -519,7 +510,7 @@ export function EventApplication({
                   onChange={(e) => setDraft({ ...draft, consent: e.target.checked })}
                 />
                 <span>
-                  모임 진행 및 연락을 위해 등록된 닉네임·연락처와 질문 답변·요청사항을 이 모임
+                  모임 진행 및 연락을 위해 등록된 닉네임과 연락처와 질문 답변과 요청사항을 이 모임
                   담당자에게 제공하는 데 동의합니다.
                 </span>
               </label>
@@ -545,23 +536,23 @@ export function EventApplication({
                     ? "참가 요청 보내기"
                     : paid
                       ? "신청하고 결제하기"
-                      : "참가 신청 완료하기"}
-                <ArrowRight size={17} />
+                      : "참가 신청 완료하기"}{" "}
+                <ArrowRight size={17} aria-hidden="true" />
               </button>
-              <small className="participation-muted">
-                {lightning
-                  ? "담당자 승인 후 공지방에 초대돼요. 비용은 모임 현장에서 함께 정산해요."
-                  : !paid
-                    ? "신청을 완료하면 바로 공지방에 참여할 수 있어요."
+              {(lightning || paid) && (
+                <small className="participation-muted">
+                  {lightning
+                    ? "비용은 모임 현장에서 함께 정산해요."
                     : paymentMode === "unavailable"
                       ? "결제 플랫폼 연결 준비 중입니다."
                       : "신청 후 연결된 플랫폼에서 결제를 진행해요."}
-              </small>
+                </small>
+              )}
             </form>
           )}
         </section>
         <section className="participation-note participation-flow-note">
-          <Megaphone size={20} />
+          <Megaphone size={20} aria-hidden="true" />
           <div>
             <strong>모임 안내는 전용 공지방에서</strong>
             <p>
@@ -574,7 +565,7 @@ export function EventApplication({
         </section>
         {paid && paymentMode === "local-test" && (
           <p className="participation-test-note">
-            로컬 테스트 모드 · 실제 결제나 정산이 발생하지 않습니다.
+            로컬 테스트 모드, 실제 결제나 정산이 발생하지 않습니다.
           </p>
         )}
         {event.isOwner && (
@@ -583,7 +574,7 @@ export function EventApplication({
             open={!config}
           >
             <summary>
-              <Settings2 size={18} />
+              <Settings2 size={18} aria-hidden="true" />
               <span>담당자 신청 설정</span>
             </summary>
             <p>
@@ -637,7 +628,7 @@ export function EventApplication({
               <p className="lifecycle-cancelled-note">취소된 모임은 접수를 다시 열 수 없어요.</p>
             )}
             <Link className="participation-text-link" href={`/management/events/${event.postId}`}>
-              참가 요청 승인 · 질문 · 일정 관리 <ArrowRight size={14} />
+              참가 신청과 일정 관리 <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </details>
         )}
@@ -646,7 +637,7 @@ export function EventApplication({
             className="participation-card workspace-disclosure participation-flow-details"
             open={cancelled || lifecycleRevision > 0}
           >
-            <summary>일정 변경 · 취소 안내{event.isOwner ? " 및 관리" : ""}</summary>
+            <summary>일정 변경과 취소 안내{event.isOwner ? " 및 관리" : ""}</summary>
             <EventLifecyclePanel
               postId={event.postId}
               onChanged={async (view) => {
@@ -660,7 +651,7 @@ export function EventApplication({
         )}
         {!lightning && (
           <details className="participation-card workspace-disclosure participation-flow-details">
-            <summary>취소 · 환불 안내</summary>
+            <summary>취소 및 환불 안내</summary>
             <RefundPanel
               postId={event.postId}
               startsAt={config?.startsAt}

@@ -303,7 +303,7 @@
   text-align: center;
   padding: 24px;
   border-radius: 18px;
-  background: linear-gradient(145deg, #f2f8ff, #eaf3ff);
+  background: #fff;
   color: #087bea;
 }
 .result h3 {
@@ -358,9 +358,6 @@
   .public blockquote {
     font-size: 16px;
     padding: 12px;
-  }
-  .order::-webkit-scrollbar {
-    display: none;
   }
   .order li {
     flex: none;

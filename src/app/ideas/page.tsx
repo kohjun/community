@@ -8,16 +8,18 @@ export const dynamic = "force-dynamic";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ sourceEventId?: string }>;
+  searchParams: Promise<{ sourceEventId?: string; page?: string }>;
 }) {
   const actor = await currentActor();
   if (!actor) return <ParticipationLogin />;
   const q = await searchParams,
     source = z.uuid().safeParse(q.sourceEventId);
+  const page = z.coerce.number().int().min(1).max(1000).catch(1).parse(q.page);
   return (
     <ParticipationShell>
       <MeetingIdeas
-        initial={await communityGrowthService(getDatabase()).ideas(actor)}
+        initialPage={page}
+        initial={await communityGrowthService(getDatabase()).ideas(actor, page)}
         sourceEventId={source.success ? source.data : null}
       />
     </ParticipationShell>

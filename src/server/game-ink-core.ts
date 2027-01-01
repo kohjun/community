@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { inkCommand, type InkEvent } from "../domain/game-ink";
+import type { IceStore } from "./ice-live";
 export type InkAuthority = {
   roomId: string;
   revision: number;
@@ -46,6 +47,7 @@ export const inkFrame = z.strictObject({
   command: inkCommand,
 });
 export interface InkStore {
+  ice?: IceStore;
   authority(roomId: string): Promise<InkAuthority | null>;
   events(roomId: string, canvas: string): Promise<InkEvent[]>;
   append(

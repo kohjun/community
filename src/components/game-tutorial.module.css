@@ -1,79 +1,23 @@
-.preview,
-.compact {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border: 1px solid #e0ebf8;
-  background: #f5f9ff;
-  border-radius: 13px;
-  padding: 16px;
-  min-width: 0;
-  color: #294b71;
-}
-.book {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  background: #e5f1ff;
-  color: #1479dc;
-}
-.preview > div,
-.compact > div {
-  min-width: 0;
-  flex: 1;
-}
-.preview strong,
-.compact strong {
-  font-size: 13px;
-  font-weight: 700;
-}
-.preview p {
-  margin: 5px 0 0;
-  color: #7589a1;
-  font-size: 11px;
-  line-height: 1.7;
-  overflow-wrap: anywhere;
-}
 .launch {
   display: inline-flex;
-  align-items: center;
   justify-content: center;
-  gap: 7px;
-  flex-shrink: 0;
-  border: 1px solid #cfe0f6;
-  border-radius: 8px;
-  padding: 9px 11px;
-  color: #216fb9;
-  background: #fff;
-  font-size: 11px;
-  font-weight: 700;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
+  border-radius: 10px;
+  color: #223045;
+  background: white;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  font-family: inherit;
-  min-height: 40px;
 }
 .launch:hover {
-  background: #edf6ff;
+  background: var(--ui-hover);
 }
 .compact {
-  margin-bottom: 20px;
-  padding: 11px 15px;
-  background: #fbfdff;
-}
-.compact .book {
-  width: 29px;
-  height: 29px;
-  border-radius: 8px;
-}
-.compact strong {
-  font-size: 12px;
-}
-.compact .launch {
-  border: 0;
-  background: transparent;
-  min-height: 36px;
+  margin-bottom: 16px;
 }
 .barTrigger {
   display: inline-flex;
@@ -83,18 +27,17 @@
   flex-shrink: 0;
   min-height: 34px;
   padding: 0 10px;
-  border: 1px solid #dbe4f0;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
   border-radius: 999px;
-  background: #f8fafc;
+  background: #fff;
   color: #1e3a5f;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 .barTrigger:hover {
-  background: #edf6ff;
-  border-color: #93c5fd;
+  background: var(--ui-hover);
   color: #0868cc;
 }
 .barTrigger:focus-visible {
@@ -126,23 +69,19 @@
   flex-shrink: 0;
   padding: 25px 28px 20px;
   border-bottom: 1px solid #e7edf5;
-  background: linear-gradient(125deg, #fff, #f4f9ff);
+  background: white;
 }
-.heading > span {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.14em;
-  color: #3c89cc;
+
+.title > svg {
+  display: inline;
+  vertical-align: -2px;
 }
 .title {
   font-size: 24px;
   line-height: 1.45;
   font-weight: 750;
   margin: 10px 35px 7px 0;
-  letter-spacing: -0.055em;
+
   overflow-wrap: anywhere;
 }
 .description {
@@ -159,12 +98,9 @@
   margin-top: 12px;
 }
 .facts span {
-  font-size: 10px;
-  line-height: 1.5;
-  background: #eaf3fe;
-  color: #527ba4;
-  border-radius: 5px;
-  padding: 5px 7px;
+  font-size: 14px;
+  color: #516075;
+  line-height: 1.6;
 }
 .overview {
   margin-bottom: 20px;
@@ -187,8 +123,8 @@
   padding: 10px 12px;
   margin: 0 0 15px;
   border-radius: 8px;
-  background: #f0f6ff;
-  font-size: 11px;
+  background: #fff;
+  font-size: 13px;
   line-height: 1.7;
   color: #4d7ba9;
 }
@@ -196,14 +132,13 @@
   flex-shrink: 0;
 }
 .goal {
-  border: 1px solid #e4edf8;
-  border-radius: 12px;
-  background: #f8fbff;
-  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
 }
 .goal > span {
-  font-size: 10px;
-  color: #3e82c7;
+  font-size: 13px;
+  color: #34445b;
   font-weight: 750;
 }
 .goal p {
@@ -215,30 +150,7 @@
   overflow-wrap: anywhere;
 }
 .audience {
-  display: flex;
-  gap: 6px;
   margin: 20px 0 17px;
-  padding: 4px;
-  background: #f1f5fa;
-  border-radius: 10px;
-  width: fit-content;
-}
-.audience button {
-  border: 0;
-  border-radius: 7px;
-  padding: 9px 20px;
-  background: transparent;
-  color: #7a8b9f;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  font-family: inherit;
-  min-height: 38px;
-}
-.audience button[aria-pressed="true"] {
-  background: #fff;
-  color: #1b70bf;
-  box-shadow: 0 1px 4px #1337580a;
 }
 .walkthrough {
   display: grid;
@@ -248,7 +160,7 @@
   overflow: hidden;
 }
 .stepNav {
-  background: #f8fafc;
+  background: #fff;
   padding: 10px;
   border-right: 1px solid #e7edf5;
 }
@@ -264,8 +176,8 @@
   align-items: flex-start;
   gap: 9px;
   width: 100%;
-  padding: 10px 9px;
-  border: 0;
+  padding: 9px 8px;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
   border-radius: 8px;
   background: transparent;
   text-align: left;
@@ -280,18 +192,18 @@
   height: 22px;
   flex-shrink: 0;
   border-radius: 7px;
-  background: #eaf0f7;
+  background: #fff;
   color: #8d9db1;
-  font-size: 10px;
+  font-size: 13px;
 }
 .stepNav small {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.8;
   padding-top: 1px;
   overflow-wrap: anywhere;
 }
 .stepNav button[aria-current="step"] {
-  background: #eaf4ff;
+  background: #fff;
   color: #216db3;
 }
 .stepNav button[aria-current="step"] > span {
@@ -306,17 +218,12 @@
   min-height: 268px;
   padding: 24px;
 }
-.stepBody > small {
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 0.09em;
-  color: #6ba0d3;
-}
+
 .stepBody h3 {
   font-size: 20px;
   line-height: 1.5;
-  letter-spacing: -0.05em;
-  margin: 12px 0;
+
+  margin: 0 0 12px;
   color: #203a55;
   overflow-wrap: anywhere;
 }
@@ -334,7 +241,7 @@
   margin-top: 20px;
   padding: 12px;
   border-radius: 9px;
-  background: #f3f8ff;
+  background: #fff;
   color: #2873b9;
 }
 .action > svg {
@@ -347,11 +254,11 @@
   min-width: 0;
 }
 .action span {
-  font-size: 10px;
+  font-size: 13px;
   color: #83a0bf;
 }
 .action strong {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.8;
   font-weight: 650;
   overflow-wrap: anywhere;
@@ -364,7 +271,7 @@
   margin: 14px 0 22px;
 }
 .controls > span {
-  font-size: 11px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: #98a5b5;
 }
@@ -377,14 +284,14 @@
   border-radius: 9px;
   min-height: 42px;
   padding: 10px 15px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
   cursor: pointer;
   font-family: inherit;
 }
 .previous {
   background: #fff;
-  border: 1px solid #e2e9f3;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
   color: #6e819a;
 }
 .previous:disabled {
@@ -392,7 +299,7 @@
   cursor: default;
 }
 .next {
-  border: 1px solid #0a84fe;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
   background: #0a84fe;
   color: #fff;
 }
@@ -402,7 +309,7 @@
 .practice {
   border: 1px solid #dce9f8;
   border-radius: 12px;
-  background: #fcfdff;
+  background: #fff;
   overflow: hidden;
 }
 .practice summary {
@@ -411,13 +318,13 @@
   gap: 7px;
   padding: 14px 15px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: #346fa9;
 }
 .practice summary small {
   margin-left: auto;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 400;
   color: #94a4b7;
 }
@@ -425,8 +332,21 @@
   border-top: 1px solid #e6eef8;
   padding: 15px;
 }
+@media (max-width: 420px) {
+  .practice {
+    --segment-padding: 4px;
+  }
+  .practice :global(.ui-segments) > button {
+    font-size: var(--ui-caption, 13px);
+  }
+}
+@media (max-width: 360px) {
+  .practice > div {
+    padding-inline: 8px;
+  }
+}
 .practice p {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.85;
   color: #788a9f;
   margin: 0 0 11px;
@@ -436,28 +356,16 @@
   color: #527699;
   font-weight: 650;
 }
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.choices button,
 .exampleButton {
   min-height: 38px;
-  border: 1px solid #dbe6f5;
+  border: 1px solid var(--ui-control-line, rgb(0 0 0 / 22%));
   border-radius: 8px;
   padding: 8px 11px;
   background: #fff;
   color: #6b829d;
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
   font-family: inherit;
-}
-.choices button[aria-pressed="true"] {
-  border-color: #6daff5;
-  background: #eaf4ff;
-  color: #1573ca;
-  font-weight: 700;
 }
 .sampleGuesses {
   display: flex;
@@ -466,9 +374,9 @@
   margin-bottom: 12px;
 }
 .sampleGuesses span {
-  font-size: 11px;
+  font-size: 13px;
   color: #6f85a1;
-  background: #eff5fc;
+  background: #fff;
   border-radius: 6px;
   padding: 7px 9px;
 }
@@ -478,7 +386,7 @@
 .feedback {
   margin-top: 13px;
   border-radius: 9px;
-  background: #edf6ff;
+  background: #fff;
   padding: 13px 15px;
 }
 .feedback strong {
@@ -491,7 +399,7 @@
 }
 .feedback p {
   margin: 7px 0 0;
-  font-size: 11px;
+  font-size: 13px;
   color: #7590ad;
 }
 .voteDots {
@@ -502,7 +410,7 @@
 .voteDots > span {
   width: 25px;
   height: 25px;
-  background: #edf1f7;
+  background: #fff;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -514,9 +422,9 @@
 .practiceNote {
   border-radius: 10px;
   padding: 13px 15px;
-  background: #f7f9fc;
+  background: #fff;
   color: #8291a5;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.8;
 }
 .finish {
@@ -532,12 +440,12 @@
   margin-top: 3px;
 }
 .finish strong {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 .finish p {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.8;
   color: #788da4;
   overflow-wrap: anywhere;
@@ -552,7 +460,7 @@
   gap: 7px;
   align-items: center;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: #5e7d9b;
 }
@@ -561,7 +469,7 @@
   margin: 12px 0 0;
 }
 .tips li {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.9;
   color: #7b8ca1;
   padding-left: 2px;
@@ -580,13 +488,13 @@
   padding: 11px 0;
 }
 .faq summary {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.8;
   color: #72859c;
   cursor: pointer;
 }
 .faq p {
-  font-size: 11px;
+  font-size: 13px;
   color: #8797a9;
   line-height: 1.9;
   margin: 8px 0 0;
@@ -594,17 +502,15 @@
 }
 .footnote {
   margin: 18px 0 0;
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.9;
   color: #9aa8b9;
   overflow-wrap: anywhere;
 }
 .launch:focus-visible,
-.audience button:focus-visible,
 .stepNav button:focus-visible,
 .previous:focus-visible,
 .next:focus-visible,
-.choices button:focus-visible,
 .exampleButton:focus-visible,
 .practice summary:focus-visible,
 .tips summary:focus-visible,
@@ -613,47 +519,6 @@
   outline-offset: 3px;
 }
 @media (max-width: 720px) {
-  .preview {
-    padding: 13px;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .preview > .book {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-  }
-  .preview > div {
-    flex-basis: calc(100% - 44px);
-  }
-  .preview .launch {
-    margin-left: 42px;
-    min-height: 40px;
-  }
-  .preview strong {
-    font-size: 12px;
-  }
-  .preview p {
-    font-size: 11px;
-  }
-  .compact {
-    gap: 8px;
-    padding: 10px 11px;
-    margin-bottom: 16px;
-  }
-  .compact strong {
-    font-size: 10px;
-  }
-  .compact .launch {
-    font-size: 11px;
-    gap: 4px;
-    padding: 8px;
-    min-height: 38px;
-  }
-  .compact .book {
-    width: 26px;
-    height: 26px;
-  }
   .dialog:global(.dialog-content)[data-state] {
     inset: 0;
     transform: none;
@@ -675,9 +540,7 @@
     padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 14px
       max(18px, env(safe-area-inset-left));
   }
-  .heading > span {
-    display: none;
-  }
+
   .title {
     font-size: 18px;
     line-height: 1.5;
@@ -691,8 +554,9 @@
     margin-top: 10px;
   }
   .facts span {
-    font-size: 12px;
-    padding: 4px 6px;
+    font-size: 14px;
+    color: #516075;
+    line-height: 1.6;
   }
   .scroll {
     padding: 18px max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom))
@@ -707,14 +571,7 @@
     line-height: 1.85;
   }
   .audience {
-    width: 100%;
     margin: 16px 0 13px;
-  }
-  .audience button {
-    flex: 1;
-    padding: 8px 10px;
-    min-height: 40px;
-    font-size: 12px;
   }
   .walkthrough {
     display: flex;
@@ -736,14 +593,14 @@
   .stepNav button {
     justify-content: center;
     align-items: center;
-    padding: 5px;
+    padding: 4px;
     border-radius: 7px;
   }
   .stepNav button > span {
     width: 26px;
     height: 26px;
     border-radius: 7px;
-    font-size: 11px;
+    font-size: 13px;
   }
   .stepNav small {
     display: none;
@@ -768,7 +625,7 @@
     font-size: 13px;
   }
   .action span {
-    font-size: 12px;
+    font-size: 13px;
   }
   .controls {
     margin: 12px 0 18px;
@@ -777,11 +634,11 @@
   .next {
     min-height: 42px;
     padding: 9px 12px;
-    font-size: 11px;
+    font-size: 13px;
   }
   .practice summary {
     padding: 13px 12px;
-    font-size: 11px;
+    font-size: 13px;
     flex-wrap: wrap;
   }
   .practice summary small {
@@ -802,23 +659,15 @@
   .feedback p {
     font-size: 13px;
   }
-  .choices {
-    gap: 6px;
-  }
-  .choices button {
-    padding: 8px 9px;
-    font-size: 10px;
-    min-height: 40px;
-  }
   .sampleGuesses {
     gap: 4px;
   }
   .sampleGuesses span {
-    font-size: 10px;
+    font-size: 13px;
     padding: 6px;
   }
   .running {
-    font-size: 10px;
+    font-size: 13px;
     align-items: flex-start;
   }
   .faq summary,
@@ -828,7 +677,7 @@
     font-size: 14px;
   }
   .footnote {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -870,14 +719,14 @@
   border-radius: 999px;
   background: #0a84fe;
   color: #ffffff;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   transform: translateY(-50%);
 }
 
 .flowChain small {
   color: #64748b;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
 }
 

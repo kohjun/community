@@ -1,8 +1,8 @@
+import { Megaphone } from "lucide-react";
 import { LoginLink } from "./login-link";
 import { AdSlot } from "./ad-slot";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
-import { Megaphone } from "lucide-react";
 import type { SiteNavigationOverride } from "@/domain/navigation";
 export function ParticipationShell({
   children,
@@ -24,6 +24,7 @@ export function ParticipationShell({
       <main
         className={wide ? "participation-page participation-page--wide" : "participation-page"}
         id="participation-content"
+        tabIndex={-1}
       >
         {children}
         {/* Below the content so each page opens with its own title, not a banner. */}
@@ -37,11 +38,10 @@ export function ParticipationLogin() {
   return (
     <ParticipationShell>
       <section className="participation-card participation-empty">
-        <Megaphone size={34} />
-        <h1>함께하는 즐거움을 시작해요</h1>
-        <p>로그인하면 참가 신청과 나의 공지방을 확인할 수 있어요.</p>
-        <LoginLink className="participation-primary">로그인 안내</LoginLink>
-        <small>처음이라면 이용 안내에서 신청 방법을 확인해보세요.</small>
+        <Megaphone size={34} aria-hidden="true" />
+        <h1>로그인이 필요합니다</h1>
+        <p>로그인하면 참가 신청과 공지방을 확인할 수 있습니다.</p>
+        <LoginLink className="participation-primary">로그인하기</LoginLink>
       </section>
     </ParticipationShell>
   );

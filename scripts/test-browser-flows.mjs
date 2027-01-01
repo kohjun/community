@@ -4,6 +4,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 const inert = {
+  "@sentry/nextjs":
+    "export function getClient(){return undefined} export function init(){} export function withScope(){} export function captureException(){}",
   "participation-shell":
     "export function ParticipationShell({children}){return <main>{children}</main>}",
   "event-private-contact": "export function EventPrivateContact(){return null}",
@@ -23,17 +25,18 @@ const inert = {
 };
 const bundle = await build({
   entryPoints: ["tests/browser/priority-fixture.tsx"],
+  outfile: "fixture.js",
   bundle: true,
   write: false,
   format: "iife",
   platform: "browser",
   jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"test"' },
+  define: { "process.env": "{}", "process.env.NODE_ENV": '"test"' },
   plugins: [
     {
       name: "irrelevant-fixture-boundaries",
       setup(builder) {
-        builder.onResolve({ filter: /^next\/(link|navigation)$/ }, (args) => ({
+        builder.onResolve({ filter: /^(next\/(link|navigation)|@sentry\/nextjs)$/ }, (args) => ({
           path: args.path,
           namespace: "fixture",
         }));
@@ -55,16 +58,23 @@ const bundle = await build({
     },
   ],
 });
+const js = bundle.outputFiles.find((file) => file.path.endsWith(".js")).text;
+const css = bundle.outputFiles.find((file) => file.path.endsWith(".css")).text;
 const server = http.createServer((request, response) => {
   response.setHeader("Cache-Control", "no-store");
   if (request.url.startsWith("/fixture.js")) {
     response.setHeader("Content-Type", "text/javascript");
-    response.end(bundle.outputFiles[0].text);
+    response.end(js);
+    return;
+  }
+  if (request.url.startsWith("/fixture.css")) {
+    response.setHeader("Content-Type", "text/css");
+    response.end(css);
     return;
   }
   response.setHeader("Content-Type", "text/html;charset=utf-8");
   response.end(
-    '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body><div id="root"></div><script src="/fixture.js"></script></body></html>',
+    '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/fixture.css"><body><div id="root"></div><script src="/fixture.js"></script></body></html>',
   );
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -161,12 +171,10 @@ try {
       "/players?scenario=login&tab=crews#intro",
     );
     results.push({ width, scenario: "login-destination", passed: true });
-    let discard = false,
-      confirmations = 0;
+    let confirmations = 0;
     page.on("dialog", async (dialog) => {
       confirmations++;
-      if (discard) await dialog.accept();
-      else await dialog.dismiss();
+      await dialog.dismiss();
     });
     await page.goto(origin + "/?scenario=draft");
     await page.getByRole("button", { name: "글쓰기 열기" }).click();
@@ -175,18 +183,83 @@ try {
     const title = dialog.getByRole("textbox", { name: /제목/ });
     await title.fill("사라지면 안 되는 초안");
     await page.keyboard.press("Escape");
-    assert.equal(await dialog.isVisible(), true);
+    const resume = dialog.getByRole("button", { name: "계속 작성하기", exact: true });
+    await resume.waitFor();
+    assert.equal(await dialog.count(), 1);
+    assert.equal(await title.isVisible(), false);
+    assert.equal(await resume.evaluate((button) => document.activeElement === button), true);
+    await resume.click();
+    await title.waitFor();
     assert.equal(await title.inputValue(), "사라지면 안 되는 초안");
-    discard = true;
     await dialog.getByRole("button", { name: "닫기", exact: true }).click();
+    await dialog.getByRole("button", { name: "버리고 닫기", exact: true }).click();
     await dialog.waitFor({ state: "hidden" });
-    assert.equal(confirmations, 2);
+    assert.equal(confirmations, 0);
     await page.getByRole("button", { name: "글쓰기 열기" }).click();
     assert.equal(
       await page.getByRole("dialog").getByRole("textbox", { name: /제목/ }).inputValue(),
       "",
     );
     results.push({ width, scenario: "dirty-close-cancel-and-discard", passed: true });
+
+    const selectOption = async (group, name) => {
+      const option = group.getByRole("button", { name, exact: true });
+      await option.click();
+      assert.equal(await option.getAttribute("aria-pressed"), "true");
+      assert.equal(await group.locator('[aria-pressed="true"]').count(), 1);
+    };
+    const editorMode = dialog.getByRole("group", { name: "글 편집 모드" });
+    const body = dialog.getByRole("textbox", { name: "검증 본문" });
+    await body.fill("미리보기 후에도 보존할 내용");
+    await selectOption(editorMode, "미리보기");
+    await dialog.locator(".rich-editor-preview").waitFor({ state: "visible" });
+    await selectOption(editorMode, "작성");
+    assert.equal(await body.inputValue(), "미리보기 후에도 보존할 내용");
+    const discard = async () => {
+      await dialog.getByRole("button", { name: "닫기", exact: true }).click();
+      await dialog.getByRole("button", { name: "버리고 닫기", exact: true }).click();
+      await dialog.waitFor({ state: "hidden" });
+    };
+    await discard();
+    results.push({ width, scenario: "write-preview-and-continue", passed: true });
+
+    await page.goto(origin + "/?scenario=recruit");
+    await page.getByRole("button", { name: "글쓰기 열기" }).click();
+    await selectOption(dialog.getByRole("group", { name: /행사 분위기/ }), "여행");
+    const fee = dialog.getByRole("group", { name: /참가비/ });
+    await selectOption(fee, "유료");
+    const feeField = dialog.getByRole("textbox", { name: "참가비 안내" });
+    await feeField.waitFor({ state: "visible" });
+    await selectOption(fee, "무료");
+    await feeField.waitFor({ state: "hidden" });
+    const contact = dialog.getByRole("group", { name: /문의 방법/ });
+    await selectOption(contact, "댓글로 문의해주세요");
+    await selectOption(contact, "신청 페이지에서 문의해주세요");
+    const contactField = dialog.getByRole("textbox", { name: "문의 방법 직접 입력" });
+    assert.equal(await contactField.inputValue(), "신청 페이지에서 문의해주세요");
+    await contactField.fill("직접 작성한 문의 방법");
+    assert.equal(await contact.locator('[aria-pressed="true"]').count(), 0);
+    await discard();
+    results.push({ width, scenario: "recruitment-single-choice-controls", passed: true });
+    await page.goto(origin + "/?scenario=row");
+    const row = page.getByRole("article");
+    const excerpt = row.getByText("목록 미리보기");
+    await excerpt.waitFor();
+    const area = await excerpt.boundingBox();
+    await page.mouse.click(area.x + area.width / 2, area.y + area.height / 2);
+    await page.locator("output").getByText("open").waitFor();
+    for (const [name, action] of [
+      ["목록 클릭 검증 좋아요", "like"],
+      ["목록 클릭 검증 북마크", "save"],
+      ["#모임", "모임"],
+    ]) {
+      await row.getByRole("button", { name, exact: true }).click();
+      assert.equal(await page.locator("output").textContent(), action);
+    }
+    await row.getByRole("link", { name: "목록 클릭 검증" }).press("Enter");
+    assert.equal(await page.locator("output").textContent(), "open");
+    await row.getByRole("link", { name: /프로필 보기/ }).click({ trial: true });
+    results.push({ width, scenario: "full-row-and-independent-actions", passed: true });
     assert.deepEqual(errors, []);
     await context.close();
   }

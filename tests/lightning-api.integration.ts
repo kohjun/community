@@ -161,10 +161,10 @@ test("lightning HTTP creation validates its scope, persists coordinates and enro
     );
     assert.equal(page.status, 200);
     const html = await page.text();
-    assert.match(html, /지금.*같이 놀 사람/);
-    assert.match(html, /어떤 활동을 찾나요/);
+    assert.match(html, /<h1[^>]*><svg\b[^>]*aria-hidden="true"[^>]*>.*?<\/svg>\s*번개 모임<\/h1>/);
+    assert.match(html, /전체 활동/);
     assert.ok(html.includes(input.title));
-    assert.match(html, /게임·방탈출/);
+    assert.match(html, /게임과 방탈출/);
   } finally {
     if (postId) {
       await connection.db.execute(

@@ -7,18 +7,18 @@
   padding: 26px 0 22px;
 }
 .participation-workspace .participation-heading h1 {
-  font-size: 25px;
+  font-size: 24px;
   line-height: 1.4;
   letter-spacing: -0.7px;
   margin: 6px 0 7px;
 }
 .participation-workspace .participation-heading p {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.65;
 }
 .participation-workspace .participation-heading > span,
 .participation-workspace .dashboard-heading span {
-  font-size: 10px;
+  font-size: 12px;
   color: #6681a1;
 }
 .participation-workspace .participation-card {
@@ -30,12 +30,12 @@
 }
 .participation-workspace .participation-card h2 {
   color: #253348;
-  font-size: 16px;
+  font-size: var(--ui-body);
   line-height: 1.5;
   margin-bottom: 12px;
 }
 .participation-workspace .participation-card h3 {
-  font-size: 14px;
+  font-size: var(--ui-label);
   margin: 10px 0 6px;
 }
 .participation-workspace .participation-card > p,
@@ -62,12 +62,13 @@
   gap: 6px;
   margin-bottom: 14px;
 }
-.participation-workspace input:not([type="checkbox"]):not([type="radio"]),
+.participation-workspace
+  input:not([type="checkbox"]):not([type="radio"]):not(:where(.sr-only, .sl-sr-only)),
 .participation-workspace textarea,
 .participation-workspace select {
   min-height: 38px;
   padding: 9px 11px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   background: #fff;
   border-color: #dde5ed;
   border-radius: 8px;
@@ -75,7 +76,7 @@
 .participation-workspace .participation-status {
   flex: none;
   padding: 3px 8px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   color: #527293;
   background: var(--sl-paper-2);
@@ -84,13 +85,13 @@
 }
 .participation-workspace .participation-status.confirmed {
   color: #096bc8;
-  background: #e6f2ff;
+  background: #fff;
 }
 .participation-workspace .participation-status.pending_payment,
 .participation-workspace .participation-status.pending_approval,
 .participation-workspace .participation-status.review {
   color: #3673b0;
-  background: #edf5ff;
+  background: #fff;
 }
 .participation-workspace .participation-status.rejected {
   color: #67788b;
@@ -98,7 +99,7 @@
 }
 .participation-workspace .participation-test-note {
   color: #456a93;
-  background: #f0f7ff;
+  background: #fff;
 }
 .participation-workspace .participation-error {
   padding: 11px 13px;
@@ -111,14 +112,14 @@
   gap: 10px;
 }
 .participation-workspace .participation-empty h2 {
-  font-size: 17px;
+  font-size: 18px;
   margin: 0;
 }
 .participation-workspace .participation-empty > p {
   font-size: 12px;
 }
 .participation-workspace .participation-section-title {
-  font-size: 16px;
+  font-size: var(--ui-body);
   gap: 7px;
   margin: 22px 0 12px;
 }
@@ -148,7 +149,7 @@
   height: 36px;
   border-radius: 10px;
   color: #1678d5;
-  background: #edf5ff;
+  background: #fff;
 }
 .participation-workspace .room-preview-icon svg {
   width: 19px;
@@ -156,11 +157,11 @@
 }
 .participation-workspace .room-preview h3 {
   margin: 3px 0 4px;
-  font-size: 14px;
+  font-size: var(--ui-label);
   line-height: 1.5;
 }
 .participation-workspace .room-preview p {
-  font-size: 11px;
+  font-size: 12px;
 }
 .participation-workspace .room-preview > svg,
 .participation-workspace .application-list-row > svg {
@@ -189,7 +190,7 @@
 }
 .participation-workspace .application-list-copy h3 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--ui-label);
   overflow-wrap: anywhere;
 }
 .participation-workspace .managed-event-grid {
@@ -212,7 +213,7 @@
 }
 .participation-workspace .managed-event-card > h2 {
   grid-column: 1;
-  font-size: 15px;
+  font-size: var(--ui-body);
   margin: 3px 0 0;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -225,11 +226,11 @@
   gap: 18px;
 }
 .participation-workspace .managed-event-stats span {
-  font-size: 11px;
+  font-size: 12px;
 }
 .participation-workspace .managed-event-stats strong {
   margin-top: 4px;
-  font-size: 21px;
+  font-size: var(--ui-title);
   line-height: 1.25;
   color: #263a52;
 }
@@ -272,18 +273,18 @@
 }
 .participation-workspace .dashboard-metric > strong {
   margin-top: 4px;
-  font-size: 23px;
+  font-size: 24px;
   line-height: 1.25;
   color: #253c57;
 }
 .participation-workspace .dashboard-metric.blue {
-  background: #f0f7ff;
+  background: #fff;
 }
 .participation-workspace .dashboard-metric.blue > strong {
   color: #0973d5;
 }
 .participation-workspace .dashboard-metric.blue-soft {
-  background: #f8fbff;
+  background: #fff;
 }
 .participation-workspace .dashboard-toolbar-links {
   margin-bottom: 16px;
@@ -319,7 +320,7 @@
   margin-bottom: 10px;
 }
 .participation-workspace .dashboard-table th {
-  font-size: 11px;
+  font-size: 12px;
   padding: 10px;
   background: var(--sl-paper);
 }
@@ -337,9 +338,9 @@
 .participation-workspace .dashboard-refund {
   min-height: 30px;
   padding: 5px 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: #2d73b4;
-  background: #eff6ff;
+  background: #fff;
   border-color: #dbeafb;
 }
 .participation-workspace .dashboard-row-actions button:nth-child(2),
@@ -361,7 +362,7 @@
   align-items: center;
   gap: 8px;
   color: #2c405a;
-  font-size: 14px;
+  font-size: var(--ui-label);
   font-weight: 650;
   line-height: 1.5;
   cursor: pointer;
@@ -397,7 +398,7 @@
 }
 .participation-workspace .host-settings .location-field-actions button {
   min-height: 34px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 7px 9px;
 }
 .participation-workspace .workspace-resource-card {
@@ -408,7 +409,7 @@
 }
 .participation-workspace .workspace-resource-card h2 {
   margin-bottom: 4px;
-  font-size: 14px;
+  font-size: var(--ui-label);
 }
 .participation-workspace .workspace-resource-card p {
   font-size: 12px;
@@ -427,7 +428,7 @@
   gap: 12px;
 }
 .participation-workspace .workspace-detail-section .player-section-heading h2 {
-  font-size: 14px;
+  font-size: var(--ui-label);
   margin-bottom: 6px;
 }
 .participation-workspace .workspace-detail-section .player-record-list > div {
@@ -441,7 +442,7 @@
 }
 .participation-workspace .workspace-detail-section .refund-steps strong {
   margin-top: 4px;
-  font-size: 17px;
+  font-size: 18px;
 }
 .participation-workspace .announcement-channel {
   padding: 0;
@@ -450,7 +451,7 @@
   padding: 14px 18px;
 }
 .participation-workspace .announcement-channel > header > div {
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .participation-workspace .room-connection i {
   background: #0a84fe;
@@ -470,7 +471,7 @@
   margin-bottom: 0;
 }
 .participation-workspace .announcement-bubble .markdown {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.8;
 }
 .participation-workspace .announcement-bubble .markdown > :first-child {
@@ -480,11 +481,11 @@
   margin-bottom: 0;
 }
 .participation-workspace .announcement-bubble .markdown h2 {
-  font-size: 16px;
+  font-size: var(--ui-body);
   margin: 18px 0 8px;
 }
 .participation-workspace .announcement-bubble .markdown h3 {
-  font-size: 14px;
+  font-size: var(--ui-label);
   margin: 15px 0 7px;
 }
 .participation-workspace .announcement-author {
@@ -552,7 +553,7 @@
   .participation-workspace .managed-event-card footer {
     grid-column: 1;
     grid-row: 3;
-    font-size: 11px;
+    font-size: 12px;
   }
   .participation-workspace .managed-event-card footer svg:last-child {
     margin-left: 0;
@@ -563,7 +564,7 @@
     padding: 20px 0 18px;
   }
   .participation-workspace .participation-heading h1 {
-    font-size: 23px;
+    font-size: 24px;
   }
   .participation-workspace .participation-card {
     padding: 16px;
@@ -603,10 +604,10 @@
     padding: 12px;
   }
   .participation-workspace .dashboard-metric > strong {
-    font-size: 21px;
+    font-size: var(--ui-title);
   }
   .participation-workspace .dashboard-metric > small {
-    font-size: 11px;
+    font-size: 12px;
   }
   .participation-workspace .dashboard-toolbar-links > .participation-muted {
     margin-top: 0;
@@ -640,7 +641,7 @@
     gap: 12px;
   }
   .participation-workspace .managed-event-stats strong {
-    font-size: 19px;
+    font-size: var(--ui-title);
   }
   .participation-workspace .managed-event-card footer {
     grid-column: 2;
@@ -761,7 +762,7 @@
 }
 .participation-flow .participation-flow-steps li.current {
   color: #0874dc;
-  background: #eaf4ff;
+  background: #fff;
 }
 .participation-flow .participation-flow-steps li.done {
   background: var(--sl-paper-2);
@@ -791,7 +792,7 @@
 }
 .participation-flow .participation-primary {
   min-height: 44px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .participation-flow .participation-flow-status-note {
   display: flex;
@@ -799,7 +800,7 @@
   padding: 16px;
   margin: 16px 0;
   border-radius: 10px;
-  background: #f1f7ff;
+  background: #fff;
   color: #2671b8;
 }
 .participation-flow-status-note > svg {
@@ -807,7 +808,7 @@
   margin-top: 1px;
 }
 .participation-flow-status-note strong {
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .participation-flow .participation-flow-status-note p {
   margin: 6px 0 0;
@@ -845,7 +846,7 @@
 .participation-flow-login > p {
   color: #63748b;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .participation-flow .participation-flow-external-start {
   padding: 22px 24px;
@@ -865,7 +866,7 @@
 }
 .lightning-approval-guide strong {
   display: block;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #2671b8;
 }
 .lightning-approval-guide p {
@@ -904,7 +905,7 @@
   }
   .participation-flow .participation-flow-method {
     align-items: flex-start;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.7;
   }
   .participation-flow-form-heading {
@@ -980,7 +981,7 @@
     flex-wrap: wrap;
     gap: 5px 10px;
     color: #63748b;
-    font-size: 11px;
+    font-size: 12px;
   }
   .lightning-dashboard .dashboard-table td:nth-child(2) small {
     margin: 0;
@@ -998,55 +999,18 @@
 }
 
 .event-workspace-nav {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0 0 16px;
-  padding: 5px;
-  border: 1px solid #e1e9f1;
-  border-radius: 12px;
-  background: var(--sl-paper);
+  margin-bottom: 16px;
 }
-.event-workspace-nav > :is(a, span) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 6px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  color: #465d77;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.35;
-}
-.event-workspace-nav svg {
-  flex: none;
-}
-.event-workspace-nav > a:hover {
-  background: #fff;
-}
-.event-workspace-nav > a[aria-current="page"] {
-  border-color: #a9d1f9;
-  background: #fff;
-  color: #086ac9;
-}
-.event-workspace-nav > a:focus-visible,
 .event-workspace-action:focus-visible,
 .event-schedule-close:focus-visible {
   outline: 2px solid #086ac9;
   outline-offset: 2px;
 }
-.event-workspace-nav > span {
-  color: #6b7e93;
-}
 .participation-workspace .room-chat-control {
   margin-bottom: 14px;
   border: 1px solid #c8def7;
   border-radius: 12px;
-  background: #f3f8ff;
+  background: #fff;
 }
 .participation-workspace .event-workspace-action {
   display: grid;

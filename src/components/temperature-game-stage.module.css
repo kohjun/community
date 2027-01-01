@@ -6,7 +6,7 @@
   padding: 16px;
   border: 1px solid #fde2d8;
   border-radius: 18px;
-  background: linear-gradient(180deg, #fff7f3 0%, #ffffff 100%);
+  background: #fff;
 }
 
 .topic > small {

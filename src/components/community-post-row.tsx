@@ -15,6 +15,7 @@ import { CATEGORIES } from "@/domain/categories";
 import { RecruitmentApplyButton } from "./recruitment-cta";
 import { usePostRead } from "@/lib/use-read-posts";
 import { cn } from "@/lib/utils";
+import { formatDate, formatNumber } from "@/lib/ui-format";
 import { postPath } from "@/domain/post-sharing";
 import { shouldOpenPostModal } from "@/lib/post-sharing";
 import { PostAuthorName } from "./post-author-name";
@@ -44,15 +45,18 @@ export function CommunityPostRow({
     onOpen();
   };
   return (
-    <article className="post-row expanded-post-row">
+    <article className="post-row expanded-post-row ui-row">
+      <div className="list-title-row">
+        <a className="post-title-open ui-row-link" href={href} onClick={open}>
+          <h3 className={cn(isRead && "title-is-read")}>
+            {post.title}
+            {isRead && <span className="sr-only"> (읽은 글)</span>}
+          </h3>
+        </a>
+      </div>
       <div className="post-overline">
         <span>{CATEGORIES.find((category) => category.slug === post.category)?.name}</span>
-        <span
-          className={cn(
-            "kind-badge",
-            post.kind === "모집" && !post.eventCancelledAt && "recruiting",
-          )}
-        >
+        <span>
           {post.kind === "모집" && post.eventCancelledAt
             ? "모집 취소"
             : post.kind === "후기"
@@ -61,66 +65,52 @@ export function CommunityPostRow({
         </span>
         {post.verifiedParticipation && (
           <span className="verified-review-badge">
-            <BadgeCheck size={12} />
+            <BadgeCheck size={12} aria-hidden="true" />
             참가 인증 후기
           </span>
         )}
         {post.meetupType === "lightning" && (
-          <span className="nearby-badge">
-            <Zap size={12} />
+          <span>
+            <Zap size={12} aria-hidden="true" />
             번개
           </span>
         )}
         {post.distanceKm !== null && post.distanceKm !== undefined && (
-          <span className="nearby-badge">
-            <MapPin size={12} />
+          <span>
+            <MapPin size={12} aria-hidden="true" />
             {post.distanceKm < 1
               ? `${Math.round(post.distanceKm * 1000)}m`
               : `${post.distanceKm.toFixed(1)}km`}
           </span>
         )}
         {post.kind === "이야기" && (
-          <span className="discussion-badge">
+          <span>
             {DISCUSSION_LABELS[post.discussionType ?? "free"]}
             {post.discussionType === "question"
               ? post.acceptedAnswerId
-                ? " · 해결됨"
-                : " · 미해결"
+                ? " 해결됨"
+                : " 미해결"
               : ""}
           </span>
         )}
         {post.spoiler && <span className="spoiler-badge">스포일러</span>}
         {post.topic && <span>{post.topic}</span>}
-        <span className="post-time">{post.time}</span>
-      </div>
-      <div className="list-title-row">
-        <a className="post-title-open" href={href} onClick={open}>
-          <h3 className={cn(isRead && "title-is-read")}>
-            {post.title}
-            {isRead && <span className="sr-only"> (읽은 글)</span>}
-          </h3>
-        </a>
+        <time className="post-time" dateTime={post.createdAt}>
+          {formatDate(post.createdAt) || post.time}
+        </time>
       </div>
       <div className="post-body-open">
         <div>
-          <a className="post-excerpt post-excerpt-link" href={href} onClick={open}>
-            {post.excerpt}
-          </a>
+          <span className="post-excerpt">{post.excerpt}</span>
           <div className="post-author">
             <PostAuthorName post={post} icon={<UserRound size={13} aria-hidden="true" />} />
-            <span>·</span>
-            <Eye size={14} />
-            {post.views}
-            <span>·</span>
-            <MessageCircle size={14} />
-            {post.comments}
+            <Eye size={14} aria-label="조회" />
+            {formatNumber(post.views)}
+            <MessageCircle size={14} aria-label="댓글" />
+            {formatNumber(post.comments)}
           </div>
         </div>
-        {post.image && (
-          <a href={href} onClick={open} aria-label={`${post.title} 열기`}>
-            <img className="post-thumbnail" src={post.image} alt="" loading="lazy" />
-          </a>
-        )}
+        {post.image && <img className="post-thumbnail" src={post.image} alt="" loading="lazy" />}
       </div>
       <div className="row-actions post-row-actions">
         {post.kind === "모집" && (
@@ -148,8 +138,8 @@ export function CommunityPostRow({
             aria-pressed={post.isLiked}
             aria-label={`${post.title} 좋아요`}
           >
-            <Heart size={15} fill={post.isLiked ? "currentColor" : "none"} />
-            {post.likes}
+            <Heart size={15} aria-hidden="true" fill={post.isLiked ? "currentColor" : "none"} />
+            {formatNumber(post.likes)}
           </button>
           <button
             type="button"
@@ -159,7 +149,11 @@ export function CommunityPostRow({
             aria-pressed={post.isBookmarked}
             aria-label={`${post.title} 북마크`}
           >
-            <Bookmark size={15} fill={post.isBookmarked ? "currentColor" : "none"} />
+            <Bookmark
+              size={15}
+              aria-hidden="true"
+              fill={post.isBookmarked ? "currentColor" : "none"}
+            />
           </button>
         </div>
       </div>

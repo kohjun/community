@@ -4,6 +4,9 @@ import { SnapPangSettingsFields } from "./snap-pang-settings-fields";
 import { DEFAULT_SNAP_PANG_SETTINGS, type SnapPangSettings } from "@/domain/snap-pang";
 import { ClocktowerSettingsFields } from "./clocktower-settings-fields";
 import { DEFAULT_CLOCKTOWER_SETTINGS, type ClocktowerSettings } from "@/domain/clocktower-game";
+import { SECRET_MAX, SECRET_MIN } from "@/domain/secret-mission";
+import { DEFAULT_FOLEY_FILM, FOLEY_MAX, FOLEY_MIN, type FoleyFilmId } from "@/domain/foley";
+import { FoleyFilmPicker } from "./foley-film-picker";
 import { MafiaSettingsFields } from "./mafia-settings-fields";
 import {
   DEFAULT_MAFIA_SETTINGS,
@@ -41,8 +44,8 @@ import {
   Gamepad2,
   Link2,
   Search,
-  UsersRound,
   ShieldCheck,
+  UsersRound,
 } from "lucide-react";
 import { useSession } from "./session-provider";
 import { appRequest } from "@/lib/api-client";
@@ -60,27 +63,103 @@ import {
   GAME_CATALOG,
   GAME_GENRES,
   type CatalogGameId,
-  type GameGenre,
+  type GameFilters,
+  type GameCatalogLocation,
+  readGameCatalog,
+  writeGameFilters,
 } from "@/domain/game-catalog";
 import catalog from "./game-catalog.module.css";
 import { useSavedGames } from "@/lib/saved-games";
 import { useGameAudio } from "@/lib/useGameAudio";
-export function GameRoomCreate() {
+const ROOM_NOTES: Partial<Record<CatalogGameId, string>> = {
+  "snap-pang": "카메라 영상은 기기 안에서만 분석하고 서버로 보내거나 저장하지 않아요.",
+  drawing: "그림은 참가자끼리만 공유해요. 결과와 개인 자료는 종료 후 24시간 동안 볼 수 있어요.",
+  clue: "현재 위치를 수집하지 않아요. 개인 사진은 참가자만 볼 수 있어요.",
+  temperature: "상황과 제출 결과는 참가자와 진행자가 확인할 수 있어요.",
+  toast: "물이나 음료로도 건배할 수 있어요.",
+  "mbti-intro": "입력한 MBTI는 게임이 끝나면 참가자에게 공개돼요.",
+  auction:
+    "게임 머니는 현금으로 교환할 수 없어요. 판매자 잔액은 음수가 될 수 있고 유찰 시 매입금을 돌려받아요.",
+  "secret-mission": "미션에 적힌 말이나 행동을 그대로 부탁하면 안 돼요.",
+  foley:
+    "마이크 사용을 허용한 뒤 직접 만든 소리만 녹음하세요. 제출한 소리는 이 방에서만 들을 수 있고 게임 시작 후 최대 30분간 보관해요.",
+};
+
+function minimumFor(game: CatalogGameId, drawingMode: CreativeOptions["drawingMode"]) {
+  switch (game) {
+    case "mafia":
+      return MAFIA_MIN_PLAYERS;
+    case "drawing":
+      return DRAWING_MODES[drawingMode].minimum;
+    case "secret-mission":
+      return SECRET_MIN;
+    case "foley":
+      return FOLEY_MIN;
+    case "clue":
+    case "lobby":
+    case "snap-pang":
+    case "racing":
+    case "ice-brawl":
+    case "witness":
+    case "clocktower":
+      return 2;
+    default:
+      return 3;
+  }
+}
+
+export function GameRoomCreate({
+  initial = readGameCatalog(new URLSearchParams()),
+}: {
+  initial?: GameCatalogLocation;
+}) {
+  const initialGame = initial.game ?? "mbti-intro";
+  const initialMinimum = minimumFor(initialGame, DEFAULT_CREATIVE_OPTIONS.drawingMode);
   const { session, ready } = useSession(),
     router = useRouter();
-  const [title, setTitle] = useState("MBTI 자기소개 게임"),
+  const [title, setTitle] = useState(
+      () => GAME_CATALOG.find((game) => game.id === initialGame)!.roomTitle,
+    ),
     [capacity, setCapacity] = useState(8),
-    [minPlayers, setMinPlayers] = useState(3);
-  const [gameType, setGameType] = useState<CatalogGameId>("mbti-intro"),
-    [showSetup, setShowSetup] = useState(false),
-    [query, setQuery] = useState(""),
-    [genre, setGenre] = useState<GameGenre>("전체"),
-    [savedOnly, setSavedOnly] = useState(false),
+    [minPlayers, setMinPlayers] = useState<number>(initialMinimum);
+  const [gameType, setGameType] = useState<CatalogGameId>(initialGame),
+    [foleyFilm, setFoleyFilm] = useState<FoleyFilmId>(DEFAULT_FOLEY_FILM),
+    [showSetup, setShowSetup] = useState(Boolean(initial.game)),
+    [filters, setFilters] = useState<GameFilters>({
+      query: initial.query,
+      genre: initial.genre,
+      savedOnly: initial.savedOnly,
+    }),
     [maxRounds, setMaxRounds] = useState(5);
+  const { query, genre, savedOnly } = filters;
+  function updateFilters(changes: Partial<GameFilters>) {
+    const next = { ...filters, ...changes };
+    const url = new URL(window.location.href);
+    writeGameFilters(url.searchParams, next);
+    window.history.replaceState(null, "", url);
+    setFilters(next);
+  }
+  function gameUrl(id: CatalogGameId) {
+    const params = new URLSearchParams({ game: id });
+    if (fromTown) params.set("from", "town");
+    writeGameFilters(params, filters);
+    return "/games?" + params;
+  }
   const setupHeading = useRef<HTMLHeadingElement>(null),
     catalogHeading = useRef<HTMLHeadingElement>(null),
     settingsHeading = useRef<HTMLHeadingElement>(null);
   const gameCardLink = useRef<HTMLAnchorElement | null>(null);
+  const activeGenre = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const button = activeGenre.current;
+    const group = button?.parentElement;
+    if (showSetup || !button || !group || group.scrollWidth <= group.clientWidth) return;
+    const item = button.getBoundingClientRect();
+    const bounds = group.getBoundingClientRect();
+    if (item.left < bounds.left || item.right > bounds.right) {
+      group.scrollLeft += item.left - bounds.left - (group.clientWidth - item.width) / 2;
+    }
+  }, [genre, showSetup]);
   const selected = GAME_CATALOG.find((game) => game.id === gameType)!;
   useGameAudio(showSetup ? gameType : null, { role: "solo", scope: "context" });
   const [savedGames, toggleSavedGame] = useSavedGames();
@@ -108,10 +187,22 @@ export function GameRoomCreate() {
     if (id === "mafia") {
       setCapacity((v) => Math.min(MAFIA_MAX_PLAYERS, Math.max(MAFIA_MIN_PLAYERS, v)));
       setMinPlayers(MAFIA_MIN_PLAYERS);
-    } else if (id === "clocktower") {
+    } else if (id === "secret-mission") {
+      setCapacity(8);
+      setMinPlayers(SECRET_MIN);
+    } else if (id === "foley") {
+      setCapacity(8);
+      setMinPlayers(FOLEY_MIN);
+    } else if (id === "clocktower" || id === "witness") {
       setCapacity((v) => Math.min(30, Math.max(2, v)));
       setMinPlayers(2);
-    } else if (id === "drawing" || id === "clue" || id === "snap-pang") {
+    } else if (
+      id === "drawing" ||
+      id === "clue" ||
+      id === "snap-pang" ||
+      id === "racing" ||
+      id === "ice-brawl"
+    ) {
       const min = id === "drawing" ? DRAWING_MODES[creative.drawingMode].minimum : 2;
       setCapacity((v) => Math.min(12, Math.max(min, v)));
       setMinPlayers(min);
@@ -162,23 +253,21 @@ export function GameRoomCreate() {
   const [creative, setCreative] = useState<
     Pick<GameRoomSettings, keyof typeof DEFAULT_CREATIVE_OPTIONS>
   >({ ...DEFAULT_CREATIVE_OPTIONS });
-  const minimum =
-    gameType === "mafia"
-      ? MAFIA_MIN_PLAYERS
-      : gameType === "drawing"
-        ? DRAWING_MODES[creative.drawingMode].minimum
-        : gameType === "clue" ||
-            gameType === "lobby" ||
-            gameType === "snap-pang" ||
-            gameType === "clocktower"
-          ? 2
-          : 3;
+  const minimum = minimumFor(gameType, creative.drawingMode);
   const maximum =
     gameType === "mafia"
       ? MAFIA_MAX_PLAYERS
-      : gameType === "drawing" || gameType === "clue" || gameType === "snap-pang"
+      : gameType === "drawing" ||
+          gameType === "clue" ||
+          gameType === "snap-pang" ||
+          gameType === "racing" ||
+          gameType === "ice-brawl"
         ? 12
-        : 30;
+        : gameType === "secret-mission"
+          ? SECRET_MAX
+          : gameType === "foley"
+            ? FOLEY_MAX
+            : 30;
   const changeCreative = (next: Partial<CreativeOptions>) => {
     const { capacity: cap, minPlayers: min, ...fields } = next;
     if (cap !== undefined) setCapacity(cap);
@@ -193,19 +282,21 @@ export function GameRoomCreate() {
     [auctionBidSeconds, setAuctionBidSeconds] = useState(60);
   const [wordCategory, setWordCategory] = useState<WordCategory>("food"),
     [wordMode, setWordMode] = useState<WordMode>("classic");
-  const [fromTown, setFromTown] = useState(false);
+  const [fromTown, setFromTown] = useState(initial.fromTown);
   const readCatalogLocation = useEffectEvent((initial: boolean) => {
     if (window.location.pathname !== "/games") return;
-    const query = new URLSearchParams(window.location.search);
-    setFromTown(query.get("from") === "town");
-    const game = GAME_CATALOG.find(({ id }) => id === query.get("game"));
+    const { query, genre, savedOnly, fromTown, game } = readGameCatalog(
+      new URLSearchParams(window.location.search),
+    );
+    setFromTown(fromTown);
+    setFilters({ query, genre, savedOnly });
     if (!game) {
       if (showSetup) showCatalog();
       return;
     }
-    if (initial) trackEvent("web_game_selected", { gameType: game.id });
-    if (initial || game.id !== gameType) {
-      chooseGame(game.id);
+    if (initial) trackEvent("web_game_selected", { gameType: game });
+    if (game !== gameType) {
+      chooseGame(game);
     } else if (!showSetup) {
       setShowSetup(true);
       reveal(setupHeading);
@@ -239,6 +330,7 @@ export function GameRoomCreate() {
     try {
       const room = await appRequest<{ id: string }>("/api/games", "POST", {
         gameType,
+        ...(gameType === "foley" ? { foleyFilm } : {}),
         ...creative,
         ...(gameType === "clocktower"
           ? {
@@ -293,43 +385,26 @@ export function GameRoomCreate() {
     }
   }
   return (
-    <div className={showSetup ? styles.screen : styles.screen + " " + styles.catalogScreen}>
-      <header className={catalog.hero} hidden={showSetup}>
-        <div>
-          <span className={styles.eyebrow}>
-            <Gamepad2 size={17} /> SLIPER PLAY
-          </span>
-          <h1>오늘은 어떤 게임을 할까요?</h1>
-          <p>마음에 드는 게임을 골라요. 각자의 휴대폰이 우리만의 게임판이 돼요.</p>
-          <div className={catalog.heroFacts}>
-            <span>
-              <Link2 size={14} /> 링크·QR로 초대
-            </span>
-            <span>
-              <UsersRound size={14} /> 참가자 가입 없이
-            </span>
-            <span>
-              <Check size={14} /> 설치 없이 플레이
-            </span>
-          </div>
-        </div>
-        {recent.length > 0 && (
-          <a href="#my-game-rooms" className={catalog.myRooms}>
-            내 게임방 <ArrowRight size={15} />
-          </a>
-        )}
-      </header>
+    <div className={styles.screen}>
       <section
         aria-labelledby="game-catalog-heading"
         className={catalog.library}
         hidden={showSetup}
       >
-        <div className={catalog.catalogHeader}>
-          <h2 id="game-catalog-heading" ref={catalogHeading} tabIndex={-1}>
-            함께할 게임 찾기 <small>{GAME_CATALOG.length}</small>
-          </h2>
+        <header className={catalog.catalogHeader}>
+          <h1 id="game-catalog-heading" ref={catalogHeading} tabIndex={-1}>
+            <Gamepad2 size={17} aria-hidden="true" /> 웹게임{" "}
+            <small className="ui-number" aria-live="polite">
+              {games.length}개
+            </small>
+          </h1>
+          {recent.length > 0 && (
+            <a href="#my-game-rooms" className={catalog.myRooms}>
+              내 게임방 <ArrowRight size={15} aria-hidden="true" />
+            </a>
+          )}
           <search className={catalog.search}>
-            <Search size={17} />
+            <Search size={17} aria-hidden="true" />
             <input
               type="search"
               aria-label="게임 검색"
@@ -338,42 +413,56 @@ export function GameRoomCreate() {
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
-              placeholder="게임 이름, 취향으로 검색"
+              placeholder="게임 이름이나 장르 검색"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => updateFilters({ query: event.target.value })}
             />
           </search>
-        </div>
-        <div className={catalog.filters} role="group" aria-label="게임 장르">
-          {GAME_GENRES.map((item) => (
-            <button
-              type="button"
-              key={item}
-              aria-pressed={genre === item}
-              onClick={() => setGenre(item)}
-            >
-              {item}
-            </button>
-          ))}
+        </header>
+        <div className={catalog.filters}>
+          <div className={catalog.facts}>
+            {[
+              { icon: Link2, label: "QR 초대" },
+              { icon: UsersRound, label: "가입 없이 참가" },
+              { icon: Check, label: "설치 없이 실행" },
+            ].map(({ icon: Icon, label }) => (
+              <span key={label}>
+                <Icon size={14} aria-hidden="true" />
+                {label}
+              </span>
+            ))}
+          </div>
           <button
             type="button"
             className={catalog.savedFilter}
             aria-pressed={savedOnly}
-            onClick={() => setSavedOnly((value) => !value)}
+            onClick={() => updateFilters({ savedOnly: !savedOnly })}
           >
             <Bookmark size={14} fill={savedOnly ? "currentColor" : "none"} aria-hidden="true" />
-            찜한 게임 {savedGames.length > 0 && <small>{savedGames.length}</small>}
+            찜한 게임
           </button>
+          <div className="ui-segments" role="group" aria-label="게임 장르">
+            {GAME_GENRES.map((item) => (
+              <button
+                type="button"
+                key={item}
+                ref={genre === item ? activeGenre : undefined}
+                aria-pressed={genre === item}
+                onClick={() => updateFilters({ genre: item })}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
         </div>
         <div className={catalog.gameGrid}>
           {games.map((game, index) => (
-            <article key={game.id} className={`${catalog.gameItem} ${catalog.gameCard}`}>
+            <article key={game.id} className={catalog.gameCard}>
               <GameCover game={game.id} eager={!showSetup && index === 0} />
               <div className={catalog.cardBody}>
-                <span className={catalog.genre}>{game.genre}</span>
-                <h3>
+                <h2>
                   <a
-                    href={`/games?game=${game.id}${fromTown ? "&from=town" : ""}`}
+                    href={gameUrl(game.id)}
                     className={catalog.cardAction}
                     aria-disabled={busy || undefined}
                     aria-label={`${game.title} 선택`}
@@ -382,20 +471,11 @@ export function GameRoomCreate() {
                   >
                     {game.title}
                   </a>
-                </h3>
+                </h2>
                 <p>{game.summary}</p>
-                <div className={catalog.tags}>
-                  {game.tags.map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
                 <footer className={catalog.cardBottom}>
-                  <span>
-                    <UsersRound size={14} aria-hidden="true" /> {game.players}
-                  </span>
-                  <span aria-hidden="true">
-                    자세히 보기 <ArrowRight size={14} />
-                  </span>
+                  <UsersRound size={14} aria-hidden="true" /> {game.players.split(", ")[0]}{" "}
+                  <ArrowRight size={14} aria-hidden="true" />
                 </footer>
               </div>
               <button
@@ -416,94 +496,72 @@ export function GameRoomCreate() {
         </div>
         {games.length === 0 && (
           <div className={catalog.empty} role="status">
-            <Search size={25} />
-            <h3>
-              {savedOnly && !savedGames.length
-                ? "아직 찜한 게임이 없어요"
-                : "맞는 게임을 찾지 못했어요"}
-            </h3>
-            <p>
-              {savedOnly && !savedGames.length
-                ? "게임 카드의 북마크를 눌러 찜해두세요."
-                : "다른 검색어나 장르로 찾아보세요."}
-            </p>
+            <Search size={25} aria-hidden="true" />
+            <h2>{savedOnly && !savedGames.length ? "찜한 게임이 없어요" : "검색 결과가 없어요"}</h2>
             <button
               type="button"
-              onClick={() => {
-                setQuery("");
-                setGenre("전체");
-                setSavedOnly(false);
-              }}
+              onClick={() => updateFilters({ query: "", genre: "전체", savedOnly: false })}
             >
               전체 게임 보기
             </button>
           </div>
         )}
-        <p className={catalog.catalogNote}>게임 카드를 누르면 소개와 방 만들기 설정이 열려요.</p>
       </section>
       {showSetup && (
         <section id="game-setup" className={catalog.setup} aria-labelledby="game-setup-heading">
           <button type="button" className={catalog.back} onClick={returnToCatalog}>
-            <ArrowLeft size={16} /> 다른 게임 고르기
+            <ArrowLeft size={16} aria-hidden="true" /> 다른 게임 고르기
           </button>
           <div className={catalog.detailGrid}>
             <div className={catalog.detail}>
               <GameCover game={gameType} large />
               <div className={catalog.detailBody}>
-                <span className={catalog.detailEyebrow}>{selected.eyebrow}</span>
                 <h1 id="game-setup-heading" ref={setupHeading} tabIndex={-1}>
                   {selected.title}
                 </h1>
-                <p className={catalog.hook}>{selected.hook}</p>
+                {gameType !== "lobby" && <p className={catalog.hook}>{selected.summary}</p>}
                 <div className={catalog.detailFacts}>
                   <span>
-                    <UsersRound size={15} /> {selected.players}
+                    <UsersRound size={15} aria-hidden="true" /> {selected.players}
                   </span>
-                  <span>{selected.format}</span>
-                  <span>호스트 참가 가능</span>
+                  {gameType !== "lobby" && <span>{selected.format}</span>}
                 </div>
                 {gameType === "clocktower" && (
-                  <Link
-                    href="/games/clocktower"
-                    className={styles.primary}
-                    style={{ marginBottom: 14, display: "inline-flex", width: "100%" }}
-                  >
-                    로그인 없이 1폰으로 바로 돌리기
-                    <ArrowRight size={16} aria-hidden="true" />
+                  <Link href="/games/clocktower" className={styles.secondary}>
+                    로그인 없이 휴대폰 한 대로 추첨하기 <ArrowRight size={16} aria-hidden="true" />
                   </Link>
                 )}
-                <button
-                  type="button"
-                  className={catalog.openSettings}
-                  onClick={() => reveal(settingsHeading)}
-                >
-                  이 게임으로 방 만들기 <ArrowRight size={16} />
-                </button>
-                <h3>이렇게 플레이해요</h3>
-                <ol className={catalog.highlights}>
-                  {selected.highlights.map((text, index) => (
-                    <li key={text}>
-                      <span>{index + 1}</span>
-                      <p>{text}</p>
-                    </li>
+                <ul className={catalog.highlights}>
+                  {selected.highlights.map((text) => (
+                    <li key={text}>{text}</li>
                   ))}
-                </ol>
-                <GameTutorial
-                  game={gameType}
-                  wordMode={wordMode}
-                  variant={
-                    gameType === "drawing"
-                      ? creative.drawingMode
-                      : gameType === "clue"
-                        ? creative.clueMode
-                        : gameType === "temperature"
-                          ? temperature.mode
-                          : gameType === "toast"
-                            ? toastMode
-                            : undefined
-                  }
-                  audience="host"
-                />
+                </ul>
+                <div className={catalog.detailActions}>
+                  <button
+                    type="button"
+                    className={catalog.openSettings}
+                    aria-controls="game-settings-heading"
+                    onClick={() => reveal(settingsHeading)}
+                  >
+                    방 설정으로 이동 <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                  <GameTutorial
+                    game={gameType}
+                    wordMode={wordMode}
+                    variant={
+                      gameType === "drawing"
+                        ? creative.drawingMode
+                        : gameType === "clue"
+                          ? creative.clueMode
+                          : gameType === "temperature"
+                            ? temperature.mode
+                            : gameType === "toast"
+                              ? toastMode
+                              : undefined
+                    }
+                    audience="host"
+                  />
+                </div>
               </div>
             </div>
             <section
@@ -520,17 +578,16 @@ export function GameRoomCreate() {
                 >
                   게임방 열기
                 </h2>
-                <span className={styles.pill}>진행자 전용</span>
               </div>
-              <p className={catalog.settingsIntro}>
-                게임을 골랐나요? 인원과 규칙을 정하고 친구들을 초대해요.
-              </p>
               <form
                 onSubmit={submit}
                 method="post"
                 aria-labelledby="game-settings-heading"
                 className={styles.form}
               >
+                {gameType === "foley" && (
+                  <FoleyFilmPicker value={foleyFilm} onChange={setFoleyFilm} disabled={busy} />
+                )}
                 {gameType === "clocktower" && (
                   <ClocktowerSettingsFields
                     value={clocktower}
@@ -681,7 +738,7 @@ export function GameRoomCreate() {
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    placeholder="어떤 게임을 함께할까요?"
+                    placeholder="방 이름 입력"
                   />
                 </label>
                 <div className={styles.fields}>
@@ -724,7 +781,9 @@ export function GameRoomCreate() {
                   </label>
                 </div>
                 <p className={styles.muted}>
-                  호스트도 대기실에서 참가할 수 있어요. 참가하면 정원에 1명으로 포함돼요.
+                  <UsersRound size={14} aria-hidden="true" /> 방장도 참가하면 정원에 포함돼요.
+                  <br /> <Check size={14} aria-hidden="true" /> 입장한 참가자 모두 준비하면 시작할
+                  수 있어요.
                 </p>
                 {error && (
                   <p role="alert" className={styles.error}>
@@ -737,74 +796,28 @@ export function GameRoomCreate() {
                   </button>
                 ) : session?.authenticated && !session.restricted ? (
                   <button className={styles.primary} disabled={busy}>
-                    {busy ? "방을 여는 중…" : "게임방 만들기"}
-                    <ArrowRight size={18} />
+                    {busy ? "방을 여는 중…" : "게임방 만들기"}{" "}
+                    <ArrowRight size={18} aria-hidden="true" />
                   </button>
                 ) : (
-                  <Link className={styles.primary} href="/login?returnTo=%2Fgames">
-                    로그인하고 방 만들기
-                    <ArrowRight size={18} />
+                  <Link
+                    className={styles.primary}
+                    href={`/login?returnTo=${encodeURIComponent(gameUrl(gameType))}`}
+                  >
+                    로그인하고 방 만들기 <ArrowRight size={18} aria-hidden="true" />
                   </Link>
                 )}
                 <small className={styles.muted}>
-                  참가자는 회원가입 없이 링크로 들어올 수 있어요. 방은 24시간 동안 이용할 수 있어요.
+                  <Link2 size={14} aria-hidden="true" /> 참가자는 가입 없이 링크나 QR 코드로
+                  입장해요. 방은 24시간 동안 유지돼요.
                 </small>
               </form>
             </section>
           </div>
-          <div className={catalog.startGuide}>
-            {[
-              {
-                icon: Link2,
-                heading: "링크·QR로 모이기",
-                text: "접속한 순서대로 입장하고, 정원이 차면 기다려요.",
-              },
-              {
-                icon: UsersRound,
-                heading: "닉네임 정하고 준비",
-                text: "각자 휴대폰에서 준비 완료를 눌러요.",
-              },
-              {
-                icon: Check,
-                heading: "진행자가 시작",
-                text: "최소 인원이 모이고 모두 준비하면 시작해요.",
-              },
-            ].map(({ icon: Icon, heading, text }) => (
-              <div key={heading}>
-                <Icon size={18} />
-                <div>
-                  <h3>{heading}</h3>
-                  <p>{text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          <p className={catalog.safety}>
-            <ShieldCheck size={15} /> 같은 와이파이에서도 각 브라우저를 구분해요. 같은 브라우저의
-            여러 탭은 한 참가자로 연결돼요.
-          </p>
           <p className={styles.templateNote}>
-            {gameType === "clocktower"
-              ? "모든 구슬은 서버 시드 기반 물리엔진으로 공정하게 낙하해요. 로그인 없이 1폰으로 바로 돌리거나 QR로 친구들과 동시에 관전할 수 있어요."
-              : gameType === "snap-pang"
-                ? "모든 라운드는 카메라로 진행해요. 카메라 영상은 내 기기 안에서만 분석하며 서버로 전송하거나 저장하지 않아요."
-                : gameType === "drawing"
-                  ? "그림은 게임 참가자끼리만 공유해요. 완료된 결과와 개인 자료는 종료 후 24시간 동안 볼 수 있어요."
-                  : gameType === "clue"
-                    ? "현재 위치를 수집하지 않아요. 문제의 정답을 지도에서 선택해요. 개인 사진은 해당 게임 참가자만 볼 수 있어요."
-                    : gameType === "temperature"
-                      ? "상황과 제출 결과는 이 게임의 참가자와 진행자가 결과 화면에서 확인해요."
-                      : gameType === "toast"
-                        ? "건배 버튼은 질문에 대한 선택이에요. 음주는 자유이며 물이나 음료로도 함께할 수 있어요."
-                        : gameType === "mbti-intro"
-                          ? "참가자가 입력한 MBTI는 게임 종료 후 해당 게임 참가자들에게 공개돼요."
-                          : gameType === "auction"
-                            ? "게임 머니는 현금으로 교환할 수 없어요. 판매자는 음수 잔액으로 진행할 수 있고, 유찰이면 매입금을 환급해요."
-                            : gameType === "word-liar"
-                              ? "제시어를 직접 말하지 말고 특징이나 경험으로 설명해보세요. 실제 개인 MBTI는 입력하지 않아요."
-                              : gameType === "mafia"
-                                ? "게임이 비밀 역할을 나눠 주고 밤 행동과 낮 투표를 집계해요. 지목된 사람이 변론을 마치면 나머지 생존자가 처형 여부를 투표하고, 승리 조건을 충족하면 게임이 끝나요."
-                                : "호스트가 규칙을 직접 안내하는 대기실이에요. 자동 문제·점수·승패 집계는 제공하지 않아요."}
+            <ShieldCheck size={15} aria-hidden="true" /> 같은 브라우저의 여러 탭은 한 참가자로
+            연결돼요.
+            {ROOM_NOTES[gameType] && " " + ROOM_NOTES[gameType]}
           </p>
         </section>
       )}
@@ -827,7 +840,7 @@ export function GameRoomCreate() {
                         ? "라운드 종료"
                         : "종료"}
                 </small>
-                <ArrowRight size={16} />
+                <ArrowRight size={16} aria-hidden="true" />
               </Link>
             ))}
           </div>

@@ -1,17 +1,17 @@
 "use client";
+import { formatNumber } from "@/lib/ui-format";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { loginHref } from "@/domain/login-return";
 import { ParticipantGuideCard } from "./participant-guide";
 import { notifyPushOnboardingMoment } from "@/lib/push-onboarding-events";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  ArrowUpRight,
   CheckCircle2,
   Megaphone,
   ShieldCheck,
   Ticket,
   Settings2,
-  ArrowLeft,
   CalendarDays,
   MapPin,
   Wallet,
@@ -125,7 +125,7 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
     if (!parsed.success) {
       setError(
         parsed.error.issues[0]?.message ||
-          "질문 답변·외부 신청 번호와 정보 제공 동의를 확인해주세요.",
+          "질문 답변, 외부 신청 번호와 정보 제공 동의를 확인해주세요.",
       );
       return;
     }
@@ -156,7 +156,7 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
         <ApplicantProfileSummary profile={event.applicantProfile} postId={event.postId} />
         {!needsAnswers && (
           <label>
-            외부 신청 번호 · 주문 번호
+            외부 신청 번호, 주문 번호
             <input
               required
               minLength={3}
@@ -195,8 +195,8 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
             onChange={(e) => setDraft({ ...draft, consent: e.target.checked })}
           />
           <span>
-            참가 확인과 행사 연락을 위해 등록된 닉네임·연락처와 신청 번호·질문 답변·요청사항을 해당
-            행사 담당자에게 제공하는 데 동의합니다.
+            참가 확인과 행사 연락을 위해 등록된 닉네임과 연락처와 신청 번호, 질문 답변과 요청사항을
+            해당 행사 담당자에게 제공하는 데 동의합니다.
           </span>
         </label>
         {event.config?.startsAt && event.config.amountKRW > 0 && (
@@ -231,9 +231,8 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
       <div className="participation-workspace participation-flow">
         <header className="participation-heading">
           <Link className="participation-flow-back" href={`/posts/${event.postId}`}>
-            <ArrowLeft size={15} /> 모집글 보기
+            <ArrowLeft size={15} aria-hidden="true" /> 모집글 보기
           </Link>
-          <span>외부 플랫폼 신청 모임</span>
           <h1>{event.title}</h1>
           {event.author && (
             <div className="participation-event-author">
@@ -243,11 +242,6 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
               />
             </div>
           )}
-          <p>
-            {paid
-              ? "외부 플랫폼에서 신청·결제를 마친 뒤, 슬리퍼에서 참가 확인을 요청해주세요."
-              : "외부 플랫폼에서 신청을 마친 뒤, 슬리퍼에서 참가 확인을 요청해주세요."}
-          </p>
         </header>
         <section
           className="participation-card participation-flow-summary"
@@ -256,60 +250,62 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
           <dl>
             <div>
               <dt>
-                <CalendarDays size={16} /> 일정
+                <CalendarDays size={16} aria-hidden="true" /> 일정
               </dt>
               <dd>{event.eventDate || "외부 신청 페이지에서 확인해주세요"}</dd>
             </div>
             <div>
               <dt>
-                <MapPin size={16} /> 장소
+                <MapPin size={16} aria-hidden="true" /> 장소
               </dt>
               <dd>{event.location || "모집글에서 확인해주세요"}</dd>
             </div>
             <div>
               <dt>
-                <Wallet size={16} /> 비용
+                <Wallet size={16} aria-hidden="true" /> 비용
               </dt>
               <dd>
                 {event.config
                   ? event.config.amountKRW === 0
                     ? "사전 결제 없음"
-                    : `${event.config.amountKRW.toLocaleString("ko-KR")}원 / 1인`
+                    : `${formatNumber(event.config.amountKRW)}원 / 1인`
                   : "외부 신청 페이지에서 확인"}
               </dd>
             </div>
             <div>
               <dt>
-                <Users size={16} /> 모집
+                <Users size={16} aria-hidden="true" /> 모집
               </dt>
               <dd>
                 {event.config
-                  ? `${event.config.occupied} / ${event.config.capacity}명 · ${event.config.open ? "확인 접수 중" : "확인 접수 마감"}`
+                  ? `${formatNumber(event.config.occupied)} / ${formatNumber(event.config.capacity)}명 ${event.config.open ? "확인 접수 중" : "확인 접수 마감"}`
                   : "참가 확인 준비 중"}
               </dd>
             </div>
           </dl>
           <p className="participation-flow-method">
-            <ShieldCheck size={16} />
-            외부 신청 내역 확인 후 공지방 입장 · 슬리퍼에서 중복 결제하지 않아요
+            <ShieldCheck size={16} aria-hidden="true" />
+            {paid
+              ? "외부 신청과 결제 후 참가 확인을 요청하세요. 슬리퍼에서 중복 결제하지 않습니다."
+              : "외부 신청 후 참가 확인을 요청하세요."}
           </p>
         </section>
         <ParticipantGuideCard guide={event.config?.participantGuide ?? null} />
         <ol className="participation-steps participation-flow-steps" aria-label="참가 진행 순서">
           <li className={!app ? "current" : "done"}>
-            <ArrowUpRight size={17} />
-            <span>01 {paid ? "외부 신청·결제" : "외부 신청"}</span>
+            <ArrowUpRight size={17} aria-hidden="true" />
+            <span>01 {paid ? "외부 신청과 결제" : "외부 신청"}</span>
           </li>
           <li
             className={
               app?.status === "confirmed" ? "done" : active || showConfirm ? "current" : ""
             }
           >
-            <ShieldCheck size={17} />
-            <span>02 참가 확인·승인</span>
+            <ShieldCheck size={17} aria-hidden="true" />
+            <span>02 참가 확인, 승인</span>
           </li>
           <li className={app?.status === "confirmed" ? "current" : ""}>
-            <Megaphone size={17} />
+            <Megaphone size={17} aria-hidden="true" />
             <span>03 공지방 입장</span>
           </li>
         </ol>
@@ -320,20 +316,14 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
         )}
         {!active && !cancelled && !showConfirm && (
           <section className="participation-card participation-flow-external-start">
-            <span className="participation-eyebrow">아직 신청하지 않았다면</span>
-            <h2>먼저 외부 플랫폼에서 신청해주세요</h2>
-            <p>
-              {paid
-                ? "신청과 결제는 연결된 플랫폼에서 진행해요. 완료 후 아래에서 참가 내역을 연결하면 공지방에 참여할 수 있어요."
-                : "연결된 플랫폼에서 신청한 후 아래에서 참가 내역을 연결하면 공지방에 참여할 수 있어요."}
-            </p>
+            <h2 className="sr-only">외부 플랫폼 신청</h2>
             <a
               className="participation-primary"
               href={event.externalUrl!}
               target="_blank"
               rel="noopener noreferrer"
             >
-              외부 플랫폼에서 신청하기 <ArrowUpRight size={17} />
+              외부 플랫폼에서 신청하기 <ArrowUpRight size={17} aria-hidden="true" />
             </a>
             <small>새 탭으로 열려요. 신청을 마쳤다면 이 화면으로 돌아와주세요.</small>
           </section>
@@ -341,7 +331,7 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
         <section className="participation-card application-form participation-flow-form">
           <div className="participation-flow-form-heading">
             <h2>
-              <Ticket size={19} />
+              <Ticket size={19} aria-hidden="true" />
               {active
                 ? "나의 참가 현황"
                 : showConfirm
@@ -375,7 +365,7 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
                     className="participation-primary participation-flow-primary"
                     href={`/rooms/${event.postId}`}
                   >
-                    <CheckCircle2 size={18} /> 공지방 입장하기
+                    <CheckCircle2 size={18} aria-hidden="true" /> 공지방 입장하기
                   </Link>
                   <EventPrivateContact postId={event.postId} />
                   {!cancelled && (
@@ -386,14 +376,14 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
                   )}
                   {cancelled && (
                     <p className="lifecycle-cancelled-note">
-                      QR 입장이 중단되었어요. 결제한 내역은 아래 취소·환불 안내를 확인해주세요.
+                      QR 입장이 중단되었어요. 결제한 내역은 아래 취소 및 환불 안내를 확인해주세요.
                     </p>
                   )}
                 </>
               ) : (
                 <>
                   <div className="participation-flow-status-note">
-                    <Clock3 size={20} />
+                    <Clock3 size={20} aria-hidden="true" />
                     <div>
                       <strong>
                         {needsAnswers
@@ -448,7 +438,7 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
                 completed={app.questionnaireCompleted}
               />
               <p className="participation-muted">
-                실제 신청 취소·환불은 외부 플랫폼에서 요청해주세요.
+                실제 신청 취소 및 환불은 외부 플랫폼에서 요청해주세요.
               </p>
             </div>
           ) : (
@@ -456,12 +446,12 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
               {app && (
                 <p className="participation-muted">
                   이전 내역: {STATUS_LABELS[app.status]}
-                  {app.decisionNote && ` · ${app.decisionNote}`}
+                  {app.decisionNote && ` ${app.decisionNote}`}
                 </p>
               )}
               {cancelled ? (
                 <p className="participation-muted">
-                  이미 신청·결제한 내역은 담당자에게 확인해주세요.
+                  이미 신청하고 결제한 내역은 담당자에게 확인해주세요.
                 </p>
               ) : !event.canApply ? (
                 <div className="participation-flow-login">
@@ -482,8 +472,8 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
                 </p>
               ) : !showConfirm ? (
                 <button className="participation-primary" onClick={() => setShowConfirm(true)}>
-                  {paid ? "외부 신청·결제를 완료했어요" : "외부 신청을 완료했어요"}{" "}
-                  <CheckCircle2 size={17} />
+                  {paid ? "외부 신청과 결제를 완료했어요" : "외부 신청을 완료했어요"}{" "}
+                  <CheckCircle2 size={17} aria-hidden="true" />
                 </button>
               ) : (
                 confirmationForm()
@@ -492,7 +482,7 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
           )}
         </section>
         <section className="participation-note participation-flow-note">
-          <Megaphone size={20} />
+          <Megaphone size={20} aria-hidden="true" />
           <div>
             <strong>승인 후 공지방에 자동 참여해요</strong>
             <p>
@@ -512,11 +502,11 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
         {event.canManage && (
           <details className="participation-card workspace-disclosure participation-flow-details">
             <summary>
-              <Settings2 size={18} />
+              <Settings2 size={18} aria-hidden="true" />
               담당자 관리
             </summary>
             <Link className="participation-secondary" href={`/management/events/${event.postId}`}>
-              참가 확인 · 승인 대시보드
+              참가 확인과 승인 관리
             </Link>
           </details>
         )}
@@ -525,7 +515,7 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
             className="participation-card workspace-disclosure participation-flow-details"
             open={cancelled || lifecycleRevision > 0}
           >
-            <summary>일정 변경 · 취소 안내{event.isOwner ? " 및 관리" : ""}</summary>
+            <summary>일정 변경과 취소 안내{event.isOwner ? " 및 관리" : ""}</summary>
             <EventLifecyclePanel
               postId={event.postId}
               onChanged={async (view) => {
@@ -538,7 +528,7 @@ export function ExternalEvent({ initial }: { initial: EventOverview }) {
           </details>
         )}
         <details className="participation-card workspace-disclosure participation-flow-details">
-          <summary>취소 · 환불 안내</summary>
+          <summary>취소 및 환불 안내</summary>
           <RefundPanel
             postId={event.postId}
             startsAt={event.config?.startsAt}

@@ -116,6 +116,34 @@ export function publicPageMetadata(
   };
 }
 
+export function homePageMetadata(
+  params: Record<string, string | string[] | undefined>,
+  env: Record<string, string | undefined> = process.env,
+): Metadata {
+  const keys = Object.keys(params);
+  const personal =
+    ["mine", "bookmarks"].includes(String(params.view)) ||
+    keys.some((key) => ["compose", "write", "post"].includes(key));
+  const metadata = publicPageMetadata("/", personal, env);
+  // Limit the brand card to the bare home URL. Filtered feeds and post links keep their own previews.
+  if (keys.length || !metadata.openGraph?.url) return metadata;
+  return {
+    ...metadata,
+    openGraph: {
+      ...metadata.openGraph,
+      images: [
+        {
+          url: new URL("/images/sliper-home-og-v1.png", metadata.openGraph.url).href,
+          width: 1200,
+          height: 600,
+          type: "image/png",
+          alt: "슬리퍼 공식 로고",
+        },
+      ],
+    },
+  };
+}
+
 export function publicSitemap(
   env: Record<string, string | undefined> = process.env,
 ): MetadataRoute.Sitemap {

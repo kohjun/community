@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/ui-format";
 import Link from "next/link";
 import { EventLocationField } from "./event-location-field";
 import type { VenuePoint } from "@/domain/discovery";
@@ -25,7 +26,7 @@ export function TemplateHost({
     e.preventDefault();
     if (busy) return;
     if (origin && !conditionsConfirmed) {
-      setError("다음 행사의 장소·일정·참가비·정원을 다시 확인해주세요.");
+      setError("장소, 일정, 참가비, 정원을 다시 확인해주세요.");
       return;
     }
     const f = new FormData(e.currentTarget);
@@ -63,12 +64,11 @@ export function TemplateHost({
   }
   return (
     <ParticipationShell>
-      <div className="marketplace-heading">
+      <div className="marketplace-heading archive-detail-heading">
         <div>
-          <span className="marketplace-kicker">BECOME A HOST</span>
-          <h1>우리만의 모임을 열어요</h1>
+          <h1>템플릿으로 모임 열기</h1>
           <p>
-            {template.title} · 원저작자 {template.author}
+            {template.title} (원저작자 {template.author})
           </p>
         </div>
         <Link className="participation-secondary" href={`/archive/${template.id}`}>
@@ -76,21 +76,24 @@ export function TemplateHost({
         </Link>
       </div>
       {origin && (
-        <aside className="record-panel template-rehosting-info" aria-label="재개최 출처">
+        <aside className="record-panel template-rehosting-info ui-row" aria-label="재개최 출처">
           <h2>지난 행사를 바탕으로 다음 모임 준비</h2>
           <p>
-            <Link href={"/records/" + origin.postId}>{origin.title}</Link>의 운영 경험을 이어갑니다.
+            지난 행사{" "}
+            <Link className="ui-row-link" href={"/records/" + origin.postId}>
+              {origin.title}
+            </Link>
           </p>
           <p className="record-note">
-            이번 모임은 현재 발행된 v{template.publishedVersion} 자료를 사용해요.
+            이번 모임은 v{template.publishedVersion} 자료를 사용해요.
             {origin.previousTemplateVersion
               ? " 지난 행사는 v" + origin.previousTemplateVersion + "을 사용했어요."
               : ""}
             이전 행사의 진행 사본은 그대로 유지됩니다.
           </p>
           <p className="record-note">
-            제목과 공개 가능한 장소만 참고했어요. 일정은 새로 입력하고 참가비·정원을 확인해주세요.
-            참가자 명단·공지방·사진·영상은 복사하지 않아요.
+            제목과 공개된 장소만 가져왔어요. 일정은 새로 입력하고 참가비와 정원을 확인해주세요.
+            참가자 명단, 공지방, 사진과 영상은 복사하지 않아요.
           </p>
         </aside>
       )}
@@ -124,11 +127,11 @@ export function TemplateHost({
           </p>
           <div className="marketplace-form-grid">
             <label className="marketplace-field">
-              시작 (한국시간)
+              시작 (한국 시간)
               <input name="startsAt" type="datetime-local" required step={60} />
             </label>
             <label className="marketplace-field">
-              종료 (한국시간)
+              종료 (한국 시간)
               <input name="endsAt" type="datetime-local" required step={60} />
             </label>
             <label className="marketplace-field">
@@ -153,7 +156,10 @@ export function TemplateHost({
                 defaultValue={template.maxPlayers}
               />
               <small>
-                이 자료의 권장 인원: {template.minPlayers}–{template.maxPlayers}명
+                권장 인원 {formatNumber(template.minPlayers)}
+                {template.maxPlayers !== template.minPlayers &&
+                  "–" + formatNumber(template.maxPlayers)}
+                명
               </small>
             </label>
           </div>
@@ -165,16 +171,22 @@ export function TemplateHost({
               minLength={10}
               maxLength={10000}
               rows={6}
-              placeholder="어떤 분위기로 진행되는지, 준비할 것이 있는지, 만나는 방법과 유의사항을 알려주세요."
+              placeholder="진행 방식, 준비물, 만나는 방법과 유의사항"
             />
           </label>
         </section>
         <section className="marketplace-section">
           <h2>신청 방식</h2>
-          <div className="marketplace-actions">
+          <div
+            className="archive-application-mode ui-segments"
+            data-segment-layout="grid"
+            role="group"
+            aria-label="신청 방식"
+          >
             <label className="recruitment-mode-unavailable">
               <input
                 type="radio"
+                className="sl-sr-only"
                 name="applicationMode"
                 disabled
                 aria-describedby="template-direct-recruitment-note"
@@ -182,12 +194,12 @@ export function TemplateHost({
               슬리퍼에서 참가 신청 <span className="recruitment-mode-status">준비 중</span>
             </label>
             <label>
-              <input type="radio" name="applicationMode" checked readOnly />
-              외부 플랫폼에서 신청 · 결제
+              <input type="radio" className="sl-sr-only" name="applicationMode" checked readOnly />
+              외부 플랫폼에서 신청 및 결제
             </label>
           </div>
           <p id="template-direct-recruitment-note">
-            직접 모집은 결제·정산 기능 준비 중으로 이용할 수 없어요.
+            결제 및 정산 기능을 준비하는 동안 직접 모집은 이용할 수 없어요.
           </p>
           <label className="marketplace-field">
             외부 신청 링크
@@ -199,13 +211,10 @@ export function TemplateHost({
               placeholder="https://"
             />
           </label>
-          <p>
-            참가 신청과 결제는 외부 플랫폼에서 진행해요. 내 행사 관리에서 참가자를 확인·승인하면
-            공지방에 초대돼요.
-          </p>
+          <p>내 행사 관리에서 참가자를 확인하고 승인하면 공지방에 초대돼요.</p>
         </section>
         <section className="marketplace-section">
-          <h2>참가자에게 안내되는 환불 기준</h2>
+          <h2>참가비 환불 기준</h2>
           <div className="marketplace-meta">
             <span>5일 전까지 100%</span>
             <span>4일 전 80%</span>
@@ -215,12 +224,11 @@ export function TemplateHost({
             <span>당일 이후 0%</span>
           </div>
           <p>
-            한국시간 행사 시작일의 달력날짜를 기준으로 해요. 실제 환불·정산은 결제 플랫폼에서
-            처리합니다.
+            행사 시작일의 한국 날짜를 기준으로 계산해요. 환불과 정산은 결제 플랫폼에서 처리해요.
           </p>
           <small>
-            원본 자료가 변경돼도 이 행사에 복제한 규칙·진행 가이드는 개설 시점의 내용으로 보존돼요.
-            담당자만 행사 진행 가이드를 볼 수 있어요.
+            원본이 바뀌어도 개설 당시 규칙과 진행 가이드는 그대로 보존돼요. 진행 가이드는 담당자만
+            볼 수 있어요.
           </small>
         </section>
         {error && (
@@ -244,7 +252,7 @@ export function TemplateHost({
           className="participation-primary"
           disabled={busy || (!!origin && !conditionsConfirmed)}
         >
-          {busy ? "모임 만드는 중…" : "호스트가 되어 모임 열기"}
+          {busy ? "모임 만드는 중…" : "모임 열기"}
         </button>
       </form>
     </ParticipationShell>

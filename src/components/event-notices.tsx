@@ -1,21 +1,15 @@
 "use client";
+import { LoadingSkeleton } from "./ui/loading-skeleton";
+import { ArrowUpRight } from "lucide-react";
+import { formatDateTime } from "@/lib/ui-format";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Bell, Check, ArrowUpRight, RefreshCw } from "lucide-react";
+import { Bell, Check, RefreshCw } from "lucide-react";
 import type { EventNotice, EventNoticePage } from "@/domain/event-lifecycle";
 import { appRequest, RequestError } from "@/lib/api-client";
 
 type NoticePage = EventNoticePage;
-const date = (value: string | null) =>
-  value
-    ? new Date(value).toLocaleString("ko-KR", {
-        timeZone: "Asia/Seoul",
-        month: "long",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "일정 미정";
+const date = (value: string | null) => formatDateTime(value) || "일정 미정";
 export function EventNotices() {
   const [data, setData] = useState<NoticePage | null>(null),
     [error, setError] = useState("");
@@ -131,7 +125,7 @@ export function EventNotices() {
         </p>
       )}
       {data?.items.map((item) => (
-        <article key={item.id} className={`lifecycle-notice${item.readAt ? "" : " unread"}`}>
+        <article key={item.id} className={`ui-row lifecycle-notice${item.readAt ? "" : " unread"}`}>
           <div className="lifecycle-change-heading">
             <span className="lifecycle-badge">
               {item.kind === "cancel" ? "행사 취소" : "일정 변경"}
@@ -144,19 +138,19 @@ export function EventNotices() {
               변경 전 {date(item.beforeStartsAt)}
               <br />
               <strong>
-                변경 후 {date(item.startsAt)} · 종료 {date(item.endsAt)}
+                변경 후 {date(item.startsAt)}, 종료 {date(item.endsAt)}
               </strong>
             </p>
           )}
           <p className="lifecycle-reason">{item.reason}</p>
           <p className="lifecycle-help">
             {item.kind === "cancel"
-              ? "주최자 취소에 따라 전액 취소·환불을 요청할 수 있어요."
-              : "참가는 유지돼요. 변경된 행사 시작 전까지 전액 취소·환불을 요청할 수 있어요."}
+              ? "주최자 취소에 따라 전액 취소 및 환불을 요청할 수 있어요."
+              : "참가는 유지돼요. 변경된 행사 시작 전까지 전액 취소 및 환불을 요청할 수 있어요."}
           </p>
           <div className="lifecycle-notice-actions">
-            <Link className="participation-secondary" href={`/events/${item.postId}`}>
-              행사·환불 안내 <ArrowUpRight size={14} />
+            <Link className="participation-secondary ui-row-link" href={`/events/${item.postId}`}>
+              행사 및 환불 안내 <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
             {!item.readAt ? (
               <button
@@ -165,7 +159,7 @@ export function EventNotices() {
                 onClick={() => void markRead(item)}
               >
                 <Check size={14} />
-                확인했어요
+                읽음으로 표시
               </button>
             ) : (
               <span className="lifecycle-read">
@@ -177,9 +171,9 @@ export function EventNotices() {
         </article>
       ))}
       {data && !data.items.length && (
-        <p className="lifecycle-help">신청한 행사의 취소·일정 변경 안내가 여기에 표시돼요.</p>
+        <p className="lifecycle-help">신청한 행사의 취소, 일정 변경 안내가 여기에 표시돼요.</p>
       )}
-      {!data && !error && <p className="lifecycle-help">행사 변경 알림을 확인하고 있어요.</p>}
+      {!data && !error && <LoadingSkeleton rows={2} label="행사 변경 알림을 확인하고 있어요." />}
       {data && (data.page > 1 || data.hasMore) && (
         <div className="lifecycle-pagination">
           <button

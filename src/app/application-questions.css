@@ -2,10 +2,6 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 17px;
-  border: 1px solid #e6edf5;
-  border-radius: 12px;
-  background: #f7faff;
   margin-bottom: 24px;
 }
 .participation-page .applicant-profile > svg {
@@ -19,7 +15,7 @@
 }
 .participation-page .applicant-profile strong {
   color: #263549;
-  font-size: 14px;
+  font-size: var(--ui-label);
   overflow-wrap: anywhere;
 }
 .participation-page .applicant-profile p {
@@ -47,7 +43,7 @@
   margin: 24px 0;
 }
 .participation-page .application-question-heading h3 {
-  font-size: 15px;
+  font-size: var(--ui-body);
   color: #263549;
   margin: 0 0 5px;
 }
@@ -75,13 +71,13 @@
   overflow-wrap: anywhere;
 }
 .participation-page .application-question-number {
-  font-size: 11px;
+  font-size: 12px;
   color: #0a84fe;
   font-weight: 700;
 }
 .participation-page .application-question > label small {
   flex: none;
-  font-size: 10px;
+  font-size: 12px;
 }
 .participation-page .application-question > label .is-required {
   color: #0875dd;
@@ -100,7 +96,7 @@
   gap: 6px;
   padding: 10px 11px;
   color: #4b627e;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   cursor: pointer;
   list-style: none;
@@ -128,7 +124,7 @@
 }
 .participation-page .application-response-details > summary small {
   color: #0875dd;
-  font-size: 10px;
+  font-size: 12px;
 }
 .participation-page .application-response-details dl {
   padding: 0 12px 12px;
@@ -142,7 +138,7 @@
 .participation-page .application-response-details dt {
   color: #61738b;
   font-weight: 600;
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .participation-page .application-response-details dd {
@@ -156,7 +152,7 @@
 .participation-page .application-response-details > p {
   padding: 0 12px 8px;
   color: #63748b;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
 }
 .participation-page .event-question-editor {
@@ -178,7 +174,7 @@
   align-items: center;
   gap: 6px;
   color: #263549;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   margin: 0 0 5px;
 }
 .participation-page .event-question-editor-heading h3 svg {
@@ -187,7 +183,7 @@
 }
 .participation-page .event-question-editor-heading p,
 .participation-page .event-question-snapshot-note {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
   color: #63748b;
   margin: 0 0 14px;
@@ -205,7 +201,7 @@
   background: var(--sl-paper);
 }
 .participation-page .event-question-edit-card legend {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   color: #0875dd;
   padding: 0 5px;
@@ -237,7 +233,7 @@
 }
 .participation-page .event-question-remove:hover:not(:disabled),
 .participation-page .event-question-option > button:hover:not(:disabled) {
-  background: #edf6ff;
+  background: var(--ui-hover);
   color: #0875dd;
 }
 .participation-page .event-question-editor button:disabled {
@@ -247,7 +243,7 @@
 .participation-page .event-question-options > span {
   display: block;
   color: #51647e;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   margin: 0 0 9px;
 }
@@ -281,7 +277,6 @@
 }
 @media (max-width: 560px) {
   .participation-page .applicant-profile {
-    padding: 14px;
     gap: 9px;
   }
   .participation-page .application-response-details > summary {

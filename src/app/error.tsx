@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import Link from "next/link";
 import { captureClientException } from "@/lib/analytics-client";
 
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
@@ -9,11 +10,11 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
 
   return (
     <main className="error-page">
-      <h1>이야기를 불러오지 못했어요.</h1>
-      <p>잠시 후 다시 시도해주세요.</p>
+      <h1>페이지를 불러오지 못했습니다</h1>
       <button type="button" onClick={() => retry()}>
         다시 불러오기
       </button>
+      <Link href="/">홈으로 돌아가기</Link>
     </main>
   );
 }

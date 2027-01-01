@@ -1,3 +1,4 @@
+import { formatDateTime, formatNumber } from "@/lib/ui-format";
 import Link from "next/link";
 import type { ReleaseReadiness } from "@/domain/release-readiness";
 
@@ -17,7 +18,7 @@ const groups = [
   { title: "공지방과 기기 알림", ids: ["room-realtime", "web-push", "notification-worker"] },
   { title: "광고", ids: ["advertising"] },
   {
-    title: "운영·정책·검색",
+    title: "운영, 정책, 검색",
     ids: [
       "operator-contact",
       "business-disclosure",
@@ -28,7 +29,7 @@ const groups = [
   },
 ];
 const labels: Record<string, string> = {
-  "operator-contact": "공개 운영자·문의",
+  "operator-contact": "운영자 정보와 문의처",
   "business-disclosure": "사업자 고지",
   "privacy-review": "개인정보 방침 검토",
   "search-discovery": "공개 검색 노출",
@@ -40,7 +41,7 @@ const labels: Record<string, string> = {
   database: "데이터베이스",
   "database-role": "데이터베이스 권한 분리",
   migrations: "데이터베이스 변경 적용",
-  "image-storage": "사진·영상 저장소",
+  "image-storage": "사진과 영상 저장소",
   "payment-bridge": "행사 결제",
   "external-approval": "외부 참가 자동 승인",
   "library-payment": "자료 구매 자동 승인",
@@ -65,37 +66,31 @@ const nextSteps = [
     ],
     title: "서비스와 회원 인증 준비",
     description:
-      "서비스 도메인과 Supabase 프로젝트를 준비하고, 운영 권한을 분리한 뒤 카카오·구글 로그인 왕복을 검증하세요.",
+      "서비스 도메인과 Supabase 프로젝트를 준비하고, 운영 권한을 분리한 뒤 카카오와 구글 로그인 왕복을 검증하세요.",
   },
   {
     ids: ["image-storage"],
     title: "비공개 미디어 저장소 연결",
     description:
-      "비공개 저장소의 업로드·열람 권한을 확인하고, 백업과 별도 환경 복원까지 점검하세요.",
+      "비공개 저장소의 업로드와 열람 권한을 확인하고, 백업과 별도 환경 복원까지 점검하세요.",
   },
   {
     ids: ["payment-bridge", "external-approval", "library-payment"],
     title: "외부 플랫폼 거래 검증",
-    description: "연동할 플랫폼을 정한 뒤 결제·승인·취소·환불 알림과 회원 연결을 검증하세요.",
+    description: "연동할 플랫폼을 정한 뒤 결제, 승인, 취소, 환불 알림과 회원 연결을 검증하세요.",
   },
   {
     ids: ["room-realtime", "web-push", "notification-worker"],
     title: "공지방과 휴대폰 알림 검증",
     description:
-      "별도 알림 프로세스의 처리를 확인하고 Android·iPhone에서 설치, 권한, 실제 알림 수신을 검증하세요.",
+      "별도 알림 프로세스의 처리를 확인하고 Android와 iPhone에서 설치, 권한, 실제 알림 수신을 검증하세요.",
   },
   {
     ids: ["advertising"],
     title: "광고 계정과 광고 단위 준비",
-    description: "게시자·광고 단위 ID를 설정하고 사이트 승인과 실제 광고 배치를 확인하세요.",
+    description: "게시자 ID와 광고 단위 ID를 설정하고 사이트 승인과 실제 광고 배치를 확인하세요.",
   },
 ];
-function checkedTime(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "확인 시각 정보 없음"
-    : date.toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
-}
 export function ReleaseReadinessPanel({ data }: { data: ReleaseReadiness }) {
   const knownIds = new Set(groups.flatMap((group) => group.ids));
   const sections = [
@@ -111,28 +106,27 @@ export function ReleaseReadinessPanel({ data }: { data: ReleaseReadiness }) {
   return (
     <section className="release-readiness" aria-labelledby="release-readiness-title">
       <nav className="release-readiness-nav" aria-label="운영 화면">
-        <Link href="/admin/health">← 운영 점검</Link>
-        <Link href="/admin/operations">운영 큐</Link>
-        <form action="/admin/readiness" method="get">
-          <button type="submit" className="participation-secondary">
-            설정 다시 확인
-          </button>
-        </form>
+        <Link href="/admin/health">운영 점검</Link>
+        <Link href="/admin/operations">통합 처리함</Link>
       </nav>
       <header className="release-readiness-heading">
-        <span className="release-readiness-eyebrow">관리자 · 읽기 전용</span>
-        <h1 id="release-readiness-title">실서비스 연결 준비</h1>
-        <p>
-          현재 서버의 설정 형식을 확인해요. 실제 외부 연결·승인·기기 수신은 별도 검증이 필요해요.
-        </p>
-        <small>확인 시각 {checkedTime(data.checkedAt)} · 한국 시간</small>
+        <div className="staff-page-heading">
+          <h1 id="release-readiness-title">실서비스 연결 준비</h1>
+          <form action="/admin/readiness" method="get">
+            <button type="submit" className="participation-secondary">
+              설정 다시 확인
+            </button>
+          </form>
+        </div>
+        <p>관리자 읽기 전용</p>
+        <small>확인 시각 {formatDateTime(data.checkedAt) || "정보 없음"} (한국 시간)</small>
       </header>
       <dl className="release-readiness-summary" aria-label="설정 형식 확인 결과">
         {(["pass", "warn", "fail"] as const).map((status) => (
-          <div key={status} className={"release-readiness-summary-" + status}>
+          <div key={status} className={"ui-number release-readiness-summary-" + status}>
             <dt>{statuses[status]}</dt>
             <dd>
-              {data.summary[status]}
+              {formatNumber(data.summary[status])}
               <span>개</span>
             </dd>
           </div>
@@ -142,7 +136,7 @@ export function ReleaseReadinessPanel({ data }: { data: ReleaseReadiness }) {
         <strong>외부 검증은 수행하지 않았어요</strong>
         <p>
           설정 보완은 서비스 장애를 뜻하지 않아요. 로컬 개발 환경에서는 운영용 설정이 비어 있을 수
-          있어요. 형식이 맞아도 실제 연결 성공이나 사이트 승인을 의미하지 않아요.
+          있어요. 형식이 맞아도 기기 수신과 외부 연결 성공이나 사이트 승인을 의미하지 않아요.
         </p>
       </aside>
       <div className="release-readiness-groups">
@@ -187,8 +181,8 @@ export function ReleaseReadinessPanel({ data }: { data: ReleaseReadiness }) {
           <li>
             <strong>실제 이용 흐름과 운영 복구 검증</strong>
             <p>
-              설정 확인 후 로그인 → 신청·결제 → 공지방 → QR 입장 → 행사 기록 흐름과 기기 알림, 권한,
-              부하, 백업 복원을 별도로 검증하세요.
+              설정 확인 후 로그인부터 신청, 결제, 공지방, QR 입장, 행사 기록까지 확인하세요. 기기
+              알림, 권한, 부하, 백업 복원을 별도로 검증하세요.
             </p>
           </li>
         </ol>

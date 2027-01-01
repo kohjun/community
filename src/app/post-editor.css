@@ -53,11 +53,11 @@
 .rich-tools-group button:hover:not(:disabled),
 .rich-node-label button:hover,
 .rich-link-panel-heading button:hover {
-  background: #eaf3fd;
+  background: var(--ui-hover);
   color: #0971db;
 }
 .rich-tools-group button.active {
-  background: #e4f1ff;
+  background: #fff;
   color: #0578ea;
 }
 .rich-tools-group button:disabled {
@@ -77,7 +77,7 @@
   overflow-y: auto;
   outline: none;
   padding: 22px;
-  font-size: 14px;
+  font-size: var(--ui-label);
   line-height: 1.9;
   color: #263342;
   overflow-wrap: anywhere;
@@ -89,14 +89,14 @@
   min-height: 1.9em;
 }
 .rich-editor-content h2 {
-  font-size: 21px;
+  font-size: var(--ui-title);
   line-height: 1.5;
   font-weight: 700;
 }
 .rich-editor-content h3 {
   display: block;
   margin-bottom: 0;
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1.5;
   font-weight: 650;
 }
@@ -113,7 +113,6 @@
   margin: 0;
 }
 .rich-editor-content blockquote {
-  border-left: 3px solid #b6d9ff;
   padding-left: 14px;
   color: #607082;
 }
@@ -148,17 +147,17 @@
   padding: 10px 14px;
   color: #7c8998;
   border-top: 1px solid #edf0f4;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .rich-editor-caption small {
-  font-size: 10px;
+  font-size: 12px;
 }
 .rich-link-panel {
   margin: 10px;
   border: 1px solid #cfe3fa;
   border-radius: 8px;
-  background: #f7fbff;
+  background: #fff;
   padding: 12px;
 }
 .rich-link-panel-heading {
@@ -182,7 +181,7 @@
   border: 1px solid #d6e1ed;
   border-radius: 6px;
   padding: 9px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .rich-link-panel .rich-insert-button {
   background: #0a84fe;
@@ -193,7 +192,7 @@
   font-size: 12px;
 }
 .rich-link-panel p {
-  font-size: 11px;
+  font-size: 12px;
   color: #6b7e91;
   margin-top: 8px;
   line-height: 1.65;
@@ -203,7 +202,7 @@
 }
 .rich-remove-link {
   color: #1674d0;
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 8px;
   text-decoration: underline;
 }
@@ -221,7 +220,7 @@
   align-items: center;
   gap: 4px;
   color: #738398;
-  font-size: 11px;
+  font-size: 12px;
 }
 .rich-node-label [data-drag-handle] {
   cursor: grab;
@@ -271,7 +270,7 @@
   justify-content: center;
   gap: 6px;
   padding: 24px 14px;
-  background: linear-gradient(130deg, #f0f7ff, var(--sl-paper));
+  background: #fff;
   text-align: center;
 }
 .rich-video-placeholder > span {
@@ -279,7 +278,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  background: #e2efff;
+  background: #fff;
   border-radius: 50%;
   color: #087deb;
   margin-bottom: 4px;
@@ -290,7 +289,7 @@
   color: #61758a;
 }
 .rich-video-placeholder small {
-  font-size: 11px;
+  font-size: 12px;
   color: #8b9bac;
 }
 .rich-legacy-node > .markdown {
@@ -298,7 +297,7 @@
 }
 .rich-legacy-node > small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: #7e8d9c;
   background: var(--sl-paper);
   padding: 9px 12px;
@@ -308,7 +307,7 @@
   width: 100%;
   min-height: 200px;
   resize: vertical;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.8;
   padding: 14px;
 }
@@ -328,18 +327,18 @@
   padding: 0 0 10px;
   background: transparent;
 }
-.organized-editor .rich-mode-switch button {
-  padding: 7px 0;
-  color: #7a8897;
+.organized-editor .rich-mode-switch {
+  gap: 8px;
+  flex-wrap: wrap;
 }
-.organized-editor .rich-mode-switch button.active {
-  color: #087ceb;
-}
-.organized-editor .rich-mode-switch > div {
-  gap: 18px;
+.organized-editor .rich-mode-switch > .ui-segments {
+  gap: 2px;
+  --segment-padding: 10px;
 }
 .organized-editor .rich-mode-switch > button {
-  font-size: 11px;
+  min-height: 40px;
+  color: #63748b;
+  font-size: var(--ui-caption);
 }
 @media (max-width: 620px) {
   .rich-editor-toolbar {
@@ -369,13 +368,13 @@
     padding: 15px;
     min-height: 250px;
     max-height: 440px;
-    font-size: 15px;
+    font-size: var(--ui-body);
   }
   .rich-editor-content h2 {
-    font-size: 20px;
+    font-size: var(--ui-title);
   }
   .rich-editor-content h3 {
-    font-size: 17px;
+    font-size: 18px;
   }
   .rich-editor-caption {
     padding: 9px 11px;
@@ -386,7 +385,7 @@
   }
   .rich-link-input-row input,
   .rich-image-node > input {
-    font-size: 16px;
+    font-size: var(--ui-body);
   }
   .organized-editor .rich-editor-preview {
     padding: 14px;

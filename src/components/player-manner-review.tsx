@@ -4,6 +4,7 @@ import { useState } from "react";
 import { HeartHandshake } from "lucide-react";
 import { type MannerReviewView } from "@/domain/player";
 import { appRequest, RequestError } from "@/lib/api-client";
+import { MemberChoice } from "./member-choice";
 import { ParticipationShell } from "./participation-shell";
 export function PlayerMannerReview({ initial }: { initial: MannerReviewView }) {
   const [data, setData] = useState<MannerReviewView | null>(initial),
@@ -39,19 +40,16 @@ export function PlayerMannerReview({ initial }: { initial: MannerReviewView }) {
   }
   return (
     <ParticipationShell>
-      <section className="player-hero">
+      <section className="player-hero member-review-heading">
         <div>
-          <span className="player-eyebrow">함께한 게임, 함께한 사람</span>
-          <h1>함께한 플레이어에게</h1>
+          <h1>플레이어 매너 평가</h1>
           <p>{initial.title}</p>
         </div>
-        <HeartHandshake size={38} />
+        <HeartHandshake aria-hidden="true" size={38} />
       </section>
-      <section className="participation-card">
-        <h2>매너 평가</h2>
+      <section className="participation-card member-review-list">
         <p className="player-note">
-          실제 참가가 확인된 플레이어끼리 한 행사에서 한 번씩 평가할 수 있어요. 공개 프로필에는
-          합계만 표시되고 평가자와 개별 내용은 공개하지 않습니다.
+          함께 참가한 사람마다 한 번씩 평가할 수 있어요. 프로필에는 합계만 공개돼요.
         </p>
         {error && (
           <p role="alert" className="participation-error">
@@ -60,70 +58,81 @@ export function PlayerMannerReview({ initial }: { initial: MannerReviewView }) {
         )}
         <div className="player-record-list">
           {data?.members.map((m) => (
-            <div key={m.publicId}>
-              <Link href={`/players/${m.publicId}`}>{m.nickname}</Link>
-              <button
-                className="participation-secondary"
-                disabled={busy || m.reviewed}
-                onClick={() => {
-                  setTarget(m.publicId);
-                  setSentiment("positive");
-                  setTag("배려");
-                }}
-              >
-                {m.reviewed ? "평가 완료" : "평가 남기기"}
-              </button>
+            <div className="member-review" key={m.publicId}>
+              <div className="ui-row">
+                <Link className="ui-row-link" href={`/players/${m.publicId}`}>
+                  {m.nickname}
+                </Link>
+                <button
+                  type="button"
+                  className="participation-secondary ui-row-action"
+                  aria-expanded={target === m.publicId}
+                  aria-controls={target === m.publicId ? "member-review-form" : undefined}
+                  aria-label={
+                    m.nickname +
+                    (m.reviewed
+                      ? " 평가 완료"
+                      : target === m.publicId
+                        ? " 평가 닫기"
+                        : " 평가 남기기")
+                  }
+                  disabled={busy || m.reviewed}
+                  onClick={() => {
+                    setError("");
+                    setTarget(target === m.publicId ? "" : m.publicId);
+                    setSentiment("positive");
+                    setTag("배려");
+                  }}
+                >
+                  {m.reviewed ? "평가 완료" : target === m.publicId ? "평가 닫기" : "평가 남기기"}
+                </button>
+              </div>
+              {target === m.publicId && (
+                <form
+                  id="member-review-form"
+                  className="player-result-form"
+                  aria-label={m.nickname + "님 평가"}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void submit();
+                  }}
+                >
+                  <MemberChoice<"positive" | "negative">
+                    label="함께한 경험"
+                    options={[
+                      ["positive", "즐거웠어요"],
+                      ["negative", "진행이 불편했어요"],
+                    ]}
+                    value={sentiment}
+                    onChange={setSentiment}
+                    disabled={busy}
+                  />
+                  {sentiment === "positive" ? (
+                    <MemberChoice
+                      label="좋았던 점"
+                      options={[
+                        ["배려", "다른 사람 배려"],
+                        ["규칙 준수", "게임 규칙 준수"],
+                      ]}
+                      value={tag}
+                      onChange={setTag}
+                      disabled={busy}
+                    />
+                  ) : (
+                    <p className="player-note">
+                      진행 방해 경험을 기록합니다. 실력이나 승패로 평가하지 마세요.
+                    </p>
+                  )}
+                  <button className="participation-primary" disabled={busy}>
+                    {busy ? "등록 중" : "평가 등록"}
+                  </button>
+                </form>
+              )}
             </div>
           ))}
         </div>
         {data && !data.members.length && (
           <p className="player-note">함께한 플레이어의 참가 기록이 아직 없어요.</p>
-        )}
-        {target && data && (
-          <form
-            className="player-result-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submit();
-            }}
-          >
-            <h3>{data.members.find((m) => m.publicId === target)?.nickname}님과의 경험</h3>
-            <label>
-              평가
-              <select
-                value={sentiment}
-                onChange={(e) => setSentiment(e.target.value as "positive" | "negative")}
-              >
-                <option value="positive">즐겁게 함께했어요</option>
-                <option value="negative">게임 진행이 불편했어요</option>
-              </select>
-            </label>
-            {sentiment === "positive" ? (
-              <label>
-                어떤 모습이 좋았나요?
-                <select value={tag} onChange={(e) => setTag(e.target.value)}>
-                  <option value="배려">다른 플레이어를 배려했어요</option>
-                  <option value="규칙 준수">게임 규칙을 잘 지켰어요</option>
-                </select>
-              </label>
-            ) : (
-              <p className="player-note">
-                진행 방해 경험을 기록합니다. 게임 실력이나 승패를 이유로 평가하지 말아주세요.
-              </p>
-            )}
-            <div className="player-actions">
-              <button className="participation-primary" disabled={busy}>
-                평가 등록
-              </button>
-              <button
-                className="participation-secondary"
-                type="button"
-                onClick={() => setTarget("")}
-              >
-                닫기
-              </button>
-            </div>
-          </form>
         )}
       </section>
       <Link className="participation-secondary" href="/players">

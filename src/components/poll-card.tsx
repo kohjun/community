@@ -36,7 +36,7 @@ export function PollCard({
                 {poll.selected === index && <Check size={16} />} {option.label}
               </span>
               <span className="poll-count">
-                {option.votes}표 · {percent}%
+                {option.votes}표 ({percent}%)
               </span>
             </button>
           );

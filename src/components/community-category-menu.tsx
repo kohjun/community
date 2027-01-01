@@ -52,13 +52,12 @@ export function CommunityCategoryMenu({
 
   return (
     <>
-      <nav className={`sl-chips ${styles.desktop}`} aria-label="카테고리">
-        <button
-          type="button"
-          className={category === "all" ? "active" : ""}
-          aria-pressed={category === "all"}
-          onClick={() => select("all")}
-        >
+      <nav
+        className={`sl-chips ui-segments ${styles.desktop}`}
+        data-segment-layout="grid"
+        aria-label="카테고리"
+      >
+        <button type="button" aria-pressed={category === "all"} onClick={() => select("all")}>
           전체
         </button>
         {CATEGORIES.map((item) => {
@@ -67,31 +66,28 @@ export function CommunityCategoryMenu({
             <button
               type="button"
               key={item.slug}
-              className={category === item.slug ? "active" : ""}
               aria-pressed={category === item.slug}
               onClick={() => select(item.slug)}
             >
-              <Icon size={17} strokeWidth={1.8} />
+              <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
               <span>{item.name}</span>
             </button>
           );
         })}
       </nav>
 
-      <nav className={styles.mobile} aria-label="카테고리">
-        <button
-          type="button"
-          className={category === "all" ? styles.active : ""}
-          aria-pressed={category === "all"}
-          onClick={() => select("all")}
-        >
+      <nav
+        className={`ui-segments ${styles.mobile}`}
+        data-segment-layout="grid"
+        aria-label="카테고리"
+      >
+        <button type="button" aria-pressed={category === "all"} onClick={() => select("all")}>
           전체
         </button>
         {primaryCategories.map((item) => (
           <button
             type="button"
             key={item.slug}
-            className={category === item.slug ? styles.active : ""}
             aria-pressed={category === item.slug}
             onClick={() => select(item.slug)}
           >

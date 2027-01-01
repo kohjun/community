@@ -9,7 +9,7 @@ export default function Error({
 }) {
   return (
     <ParticipationShell>
-      <section className="record-page record-empty">
+      <section className="record-page record-empty place-history-page">
         <h1>장소 기록을 불러오지 못했어요</h1>
         <p role="alert">잠시 후 다시 시도해주세요.</p>
         <div className="record-actions">

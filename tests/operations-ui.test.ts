@@ -43,7 +43,12 @@ test("triage controls require the server canTriage flag and permitted action lis
   });
   assert.doesNotMatch(restricted, /<button|<form|type="datetime-local"/);
   assert.match(restricted, /href="\/admin\?tab=support&amp;id=1f27a26e/);
-  assert.match(restricted, /내용·응답 이력 확인/);
+  assert.match(restricted, /class="operations-item ui-row"/);
+  assert.match(
+    restricted,
+    /<a[^>]*class="ui-row-link"[^>]*>행사 환불 문의<svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg><\/a>/,
+  );
+  assert.equal(restricted.match(/<a /g)?.length, 1);
 });
 
 test("review state comes from the server and deadline editing uses explicit Korean time", () => {
@@ -59,8 +64,10 @@ test("review state comes from the server and deadline editing uses explicit Kore
     true,
   );
   assert.match(markup, /검토 중/);
-  assert.match(markup, /운영 담당 · 나 · 확인 필요/);
+  assert.match(markup, /운영 담당 \(나\) 확인 필요/);
   assert.match(markup, /한국 시간/);
+  assert.match(markup, /2026\. 10\. 14\. 12:00/);
+  assert.match(markup, /class="operations-deadline ui-row-action"/);
   assert.match(
     markup,
     /<input(?=[^>]*type="datetime-local")(?=[^>]*value="2026-10-14T12:00")(?=[^>]*disabled="")[^>]*>/,

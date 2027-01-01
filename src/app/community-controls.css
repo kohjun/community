@@ -8,7 +8,6 @@
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
 }
 
 .expanded-post-row .post-row-tags .post-tag {
@@ -17,7 +16,7 @@
   min-height: 36px;
   padding: 4px 7px;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   text-align: left;
 }
 
@@ -73,7 +72,7 @@
 }
 
 .expanded-post-row .post-row-reactions > button:hover:not(:disabled) {
-  background: var(--sl-paper-2);
+  background: var(--ui-hover);
   color: #0874dc;
 }
 

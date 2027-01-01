@@ -64,16 +64,9 @@ export function SnapPangSettingsFields({
                     </span>
                     {meta.title}
                   </span>
-                  <span className={styles.badge}>{meta.badge}</span>
                 </div>
                 <p className={styles.desc}>{meta.subtitle}</p>
-                <div className={styles.tags}>
-                  {meta.games.map((tag) => (
-                    <span key={tag} className={styles.tag}>
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                <p className={styles.tags}>{meta.games.join(", ")}</p>
               </label>
             );
           })}

@@ -13,7 +13,7 @@
   margin-bottom: 22px;
 }
 .inbox-eyebrow {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1.4px;
   color: #718398;
@@ -23,7 +23,7 @@
   align-items: center;
   gap: 10px;
   margin: 5px 0 6px;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 750;
   letter-spacing: -0.8px;
   line-height: 1.4;
@@ -31,7 +31,7 @@
 .inbox-heading p {
   margin: 0;
   color: #778394;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.7;
 }
 .inbox-count {
@@ -42,7 +42,7 @@
   height: 23px;
   padding: 0 7px;
   border-radius: 8px;
-  background: #e8f3ff;
+  background: #fff;
   color: #0a74db;
   font-size: 12px;
   letter-spacing: 0;
@@ -69,25 +69,7 @@
   border-bottom: 1px solid #edf0f4;
 }
 .inbox-tabs {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.inbox-tabs button {
-  padding: 6px 10px;
-  min-height: 34px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  font-size: 12px;
-  font-weight: 600;
-  color: #758293;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.inbox-tabs button.active {
-  color: #0875de;
-  background: #ebf5ff;
+  --segment-padding: 10px;
 }
 .inbox-tools {
   display: flex;
@@ -105,7 +87,7 @@
   border: 0;
   background: transparent;
   color: #738194;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .inbox-item {
@@ -116,7 +98,7 @@
   align-items: flex-start;
 }
 .inbox-item.unread {
-  background: #fcfdff;
+  background: #fff;
 }
 .inbox-item-symbol {
   display: inline-flex;
@@ -127,7 +109,7 @@
   height: 34px;
   border-radius: 10px;
   color: #197ddd;
-  background: #edf6ff;
+  background: #fff;
   margin-top: 1px;
 }
 .inbox-item.read .inbox-item-symbol {
@@ -165,7 +147,7 @@
 }
 .inbox-workspace .inbox-item h2 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--ui-label);
   line-height: 1.6;
   font-weight: 650;
   overflow-wrap: anywhere;
@@ -226,7 +208,7 @@
   margin: 0;
   padding: 12px 18px;
   color: #8e99a8;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.7;
 }
 .inbox-empty {
@@ -239,7 +221,7 @@
   padding: 30px 20px;
   text-align: center;
   color: #718196;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .inbox-empty-icon {
   display: inline-flex;
@@ -249,11 +231,11 @@
   height: 50px;
   border-radius: 16px;
   color: #5795cf;
-  background: #f0f7ff;
+  background: #fff;
   margin-bottom: 5px;
 }
 .inbox-empty strong {
-  font-size: 14px;
+  font-size: var(--ui-label);
   color: #4c627b;
   font-weight: 600;
 }
@@ -272,7 +254,7 @@
   align-items: center;
   gap: 7px;
   margin: 0 0 7px;
-  font-size: 14px;
+  font-size: var(--ui-label);
   line-height: 1.6;
   font-weight: 700;
 }
@@ -282,7 +264,7 @@
 .inbox-settings .participation-card > p {
   margin: 0 0 14px;
   color: #8190a0;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
 }
 .inbox-interest-options {
@@ -301,13 +283,13 @@
   border-radius: 7px;
   background: #fff;
   color: #6b7b8e;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
   cursor: pointer;
 }
 .inbox-interest-options button.selected {
   border-color: #b7d9ff;
-  background: #eef7ff;
+  background: #fff;
   color: #096fcf;
 }
 .inbox-workspace .participation-primary,
@@ -345,7 +327,7 @@
   flex: none;
   border: 0;
   background: transparent;
-  font-size: 10px;
+  font-size: 12px;
   color: #8b97a7;
   cursor: pointer;
   padding: 5px;
@@ -355,13 +337,13 @@
   gap: 4px;
   align-items: center;
   color: #3572ae;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   min-height: 28px;
 }
 .inbox-settings-note {
   margin: 0 3px;
-  font-size: 10px;
+  font-size: 12px;
   color: #8b97a7;
   line-height: 1.8;
 }
@@ -373,7 +355,7 @@
 }
 .inbox-success {
   color: #277cbe;
-  background: #eef7ff;
+  background: #fff;
   border: 1px solid #d9eafb;
   border-radius: 9px;
   margin-top: 15px;
@@ -382,7 +364,7 @@
   margin: 0 0 15px;
   padding: 13px;
   border-radius: 8px;
-  background: #f0f6fd;
+  background: #fff;
   color: #587697;
   font-size: 12px;
   line-height: 1.8;
@@ -397,18 +379,18 @@
   text-align: center;
 }
 .inbox-login h1 {
-  font-size: 22px;
+  font-size: 24px;
   margin: 8px 0 10px;
   color: #35495f;
 }
 .inbox-login p {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #7c8898;
   line-height: 1.8;
   margin-bottom: 20px;
 }
 .inbox-login .participation-primary {
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .host-subscription {
   display: flex;
@@ -423,7 +405,7 @@
 }
 .host-subscription small {
   color: #8592a4;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .host-subscription-button {
@@ -432,7 +414,7 @@
 .host-subscription-button.subscribed {
   border-color: #cce3fa;
   color: #0875de;
-  background: #f1f8ff;
+  background: #fff;
 }
 .inbox-workspace button:disabled,
 .host-subscription button:disabled {
@@ -472,29 +454,18 @@
     margin-bottom: 18px;
   }
   .inbox-heading h1 {
-    font-size: 23px;
+    font-size: 24px;
   }
   .inbox-heading p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .inbox-heading > .participation-secondary {
-    font-size: 10px;
+    font-size: 12px;
     padding: 6px 8px;
     margin-top: 8px;
   }
   .inbox-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .inbox-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    padding-bottom: 3px;
-  }
-  .inbox-tabs button {
-    padding: 6px 9px;
-    flex: none;
-    font-size: 11px;
   }
   .inbox-item {
     gap: 10px;
@@ -506,10 +477,10 @@
     border-radius: 9px;
   }
   .inbox-workspace .inbox-item h2 {
-    font-size: 13px;
+    font-size: var(--ui-caption);
   }
   .inbox-item-copy p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .inbox-item-meta {
     font-size: 9px;
@@ -530,7 +501,7 @@
     margin: 30px 0 !important;
   }
   .inbox-login h1 {
-    font-size: 20px;
+    font-size: var(--ui-title);
   }
 }
 
@@ -579,15 +550,15 @@
   gap: 8px;
 }
 .notification-popover > header strong {
-  font-size: 14px;
+  font-size: var(--ui-label);
   font-weight: 700;
 }
 .notification-popover > header span {
   padding: 3px 7px;
   border-radius: 6px;
-  background: #edf6ff;
+  background: #fff;
   color: #0a84fe;
-  font-size: 11px;
+  font-size: 12px;
 }
 .notification-popover > header button {
   display: grid;
@@ -619,7 +590,7 @@
   border-bottom: 1px solid #f3f5f8;
 }
 .notification-popover-body li > a:hover {
-  background: #f4f9ff;
+  background: var(--ui-hover);
 }
 .notification-popover-body li > a > div {
   min-width: 0;
@@ -638,12 +609,12 @@
   overflow: hidden;
   margin: 4px 0;
   color: #67788e;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
 }
 .notification-popover-body time {
   color: #93a0b0;
-  font-size: 10px;
+  font-size: 12px;
 }
 .notification-popover-dot {
   flex: none;
@@ -688,7 +659,7 @@
   font-size: 12px;
   font-weight: 600;
   text-decoration: none;
-  background: #fbfdff;
+  background: #fff;
 }
 .notification-popover a:focus-visible,
 .notification-dropdown button:focus-visible {
@@ -731,7 +702,7 @@
     padding: 0;
     border: 0;
     color: #63748b;
-    font-size: 10px;
+    font-size: 12px;
     background: transparent;
     cursor: pointer;
   }

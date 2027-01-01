@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Flame, Search, Sparkles, X } from "lucide-react";
+import { Flame, Sparkles, Search, X } from "lucide-react";
 import {
   FALLBACK_SEARCH_SUGGESTIONS,
+  discoveryGroups,
   keywordSearchHref,
   type SearchSuggestionsResponse,
 } from "@/domain/search-trends";
@@ -87,7 +88,7 @@ export function DynamicHeaderSearch({
   onChange,
   onSubmitQuery,
   className,
-  ariaLabel = "모임·이야기 통합 검색",
+  ariaLabel = "모임과 이야기 검색",
 }: {
   value?: string;
   onChange?: (next: string) => void;
@@ -172,7 +173,7 @@ export function DynamicHeaderSearch({
               if (controlled) onChange(next);
               else setLocalQuery(next);
             }}
-            placeholder={focused ? "검색어를 입력하거나 아래 인기 키워드를 눌러보세요" : ""}
+            placeholder={focused ? "검색어 입력" : ""}
           />
           {!query && !focused && (
             <span className="sl-search__ticker" aria-hidden="true">
@@ -200,55 +201,39 @@ export function DynamicHeaderSearch({
       </form>
 
       {focused && (
-        <div className="sl-search-popover" role="region" aria-label="인기 및 추천 검색어">
-          <div className="sl-search-popover__section">
-            <div className="sl-search-popover__head">
-              <span>
-                <Flame size={13} aria-hidden="true" />
-                실시간 인기 검색어
-              </span>
-              <Link href="/search" onClick={() => setFocused(false)}>
-                통합 검색 →
-              </Link>
+        <div className="sl-search-popover" role="region" aria-label="추천 검색어">
+          {discoveryGroups(suggestions, 8).map(({ title, popular, items }, index) => (
+            <div className="sl-search-popover__section" key={title}>
+              <div className="sl-search-popover__head">
+                <span>
+                  {popular ? (
+                    <Flame size={13} aria-hidden="true" />
+                  ) : (
+                    <Sparkles size={13} aria-hidden="true" />
+                  )}{" "}
+                  {title}
+                </span>
+                {index === 0 && (
+                  <Link href="/search" onClick={() => setFocused(false)}>
+                    통합 검색
+                  </Link>
+                )}
+              </div>
+              <ul className="sl-search-popular-list">
+                {items.map((item) => (
+                  <li key={item.keyword}>
+                    <button
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => applyKeyword(item.keyword)}
+                    >
+                      <span className="sl-search-keyword">{item.keyword}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <ol className="sl-search-popular-list">
-              {suggestions.popular.slice(0, 6).map((item, rankIndex) => (
-                <li key={item.keyword}>
-                  <button
-                    type="button"
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyKeyword(item.keyword)}
-                  >
-                    <span className={cn("sl-search-rank", rankIndex < 3 && "is-top")}>
-                      {rankIndex + 1}
-                    </span>
-                    <span className="sl-search-keyword">{item.keyword}</span>
-                    {item.badge && <em className="sl-search-badge">{item.badge}</em>}
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="sl-search-popover__section">
-            <div className="sl-search-popover__head">
-              <span>
-                <Sparkles size={13} aria-hidden="true" />
-                추천 키워드
-              </span>
-            </div>
-            <div className="sl-search-chips">
-              {suggestions.recommended.slice(0, 8).map((item) => (
-                <button
-                  key={item.keyword}
-                  type="button"
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => applyKeyword(item.keyword)}
-                >
-                  #{item.keyword}
-                </button>
-              ))}
-            </div>
-          </div>
+          ))}
         </div>
       )}
     </div>

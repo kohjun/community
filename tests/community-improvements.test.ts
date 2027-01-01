@@ -12,8 +12,14 @@ import { eventResults } from "../src/db/player-schema";
 import { eventAdmissions } from "../src/db/event-operations-schema";
 import type { Database } from "../src/db/connection";
 import { CATEGORIES } from "../src/domain/categories";
+import {
+  buildSearchSuggestions,
+  discoveryGroups,
+  discoveryKeywords,
+} from "../src/domain/search-trends";
 import { koreanDay, popularityWindow } from "../src/domain/community-time";
 import { communityLocation, communityLocationUrl } from "../src/domain/community-location";
+
 import { analyticsService } from "../src/server/analytics-service";
 import { communityService } from "../src/server/community-service";
 import { safetyService } from "../src/server/safety-service";
@@ -421,4 +427,60 @@ test("home story tabs count only reactions in the requested period and keep hidd
   });
   assert.equal((await community.homeStories(reader, { period: "month" })).length, 2);
   await assert.rejects(() => community.homeStories(reader, { period: "all" }));
+});
+
+test("public meeting filters survive reload without leaking location", () => {
+  const filters = {
+    eventOnly: true,
+    availableOnly: true,
+    fromDate: "2027-01-01",
+    toDate: "2027-01-31",
+    minPriceKRW: 0,
+    maxPriceKRW: 12000,
+  };
+  const current = "https://sliper.example/?latitude=37&longitude=127&radiusKm=2#feed";
+  const url = new URL(
+    communityLocationUrl(
+      current,
+      {
+        ...filters,
+        latitude: 37,
+        longitude: 127,
+        radiusKm: 2,
+      },
+      3,
+    ),
+    current,
+  );
+  const query = communityLocation(url.searchParams);
+  assert.equal(query.page, 3);
+  assert.equal(url.hash, "#feed");
+  for (const [key, value] of Object.entries(filters)) {
+    assert.equal(query[key as keyof typeof filters], value);
+    assert.equal(communityLocation(url.searchParams, true)[key as keyof typeof filters], undefined);
+  }
+  for (const key of ["latitude", "longitude", "radiusKm"]) assert.ok(!url.searchParams.has(key));
+  assert.equal(communityLocation(new URLSearchParams("fromDate=2027-02-30")).fromDate, undefined);
+  assert.equal(
+    communityLocation(new URLSearchParams("minPriceKRW=20&maxPriceKRW=10")).maxPriceKRW,
+    undefined,
+  );
+  assert.equal(communityLocation(new URLSearchParams("minPriceKRW=1e2")).minPriceKRW, undefined);
+});
+
+test("suggestions show only one copy of a keyword when live and preset terms overlap", () => {
+  const suggestions = buildSearchSuggestions([{ keyword: "보드게임" }, { keyword: "mbti" }]);
+  const keywords = discoveryKeywords(suggestions).map((item) => item.keyword.toLowerCase());
+  assert.deepEqual(keywords.slice(0, 2), ["보드게임", "mbti"]);
+  assert.equal(new Set(keywords).size, keywords.length);
+  const grouped = discoveryGroups(suggestions, 8);
+  assert.deepEqual(
+    grouped[0]?.items.map((item) => item.keyword),
+    ["보드게임", "mbti"],
+  );
+  assert.equal(grouped.flatMap((group) => group.items).length, 8);
+  assert.deepEqual(
+    discoveryGroups(buildSearchSuggestions([])).map((group) => group.title),
+    ["추천 검색어"],
+  );
 });

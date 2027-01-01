@@ -1,4 +1,5 @@
 "use client";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { loginHref } from "@/domain/login-return";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -8,18 +9,20 @@ import { appRequest, RequestError } from "@/lib/api-client";
 import { RecordCard, recordStatus } from "./record-list";
 export function LatestEventRecords({ enabled }: { enabled: boolean }) {
   const [data, setData] = useState<RecordPage | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!enabled) {
       setData(null);
       return;
     }
     const controller = new AbortController();
+    setFailed(false);
     appRequest<RecordPage>("/api/records", "GET", undefined, controller.signal)
       .then((next) => {
         if (!controller.signal.aborted) setData(next);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setData(null);
+        if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
   }, [enabled]);
@@ -28,27 +31,31 @@ export function LatestEventRecords({ enabled }: { enabled: boolean }) {
       <div className="section-heading">
         <h2 id="latest-records-title">최근 완료된 행사 기록</h2>
         <Link className="record-backlink" href="/archive?tab=records">
-          모든 기록
-          <ArrowRight size={14} />
+          모든 기록 <ArrowRight size={14} aria-hidden="true" />
         </Link>
       </div>
-      <p className="record-note">함께 만든 순간과 다음 행사를 위한 운영 노하우를 만나요.</p>
+
       {enabled ? (
-        data?.items.length ? (
+        failed ? (
+          <p className="record-note" role="alert">
+            최근 행사 기록을 불러오지 못했어요.
+          </p>
+        ) : !data ? (
+          <LoadingSkeleton label="행사 기록을 불러오는 중" rows={3} />
+        ) : data.items.length ? (
           <ul className="record-list">
             {data.items.slice(0, 3).map((item) => (
-              <RecordCard key={item.postId} item={item} />
+              <RecordCard key={item.postId} item={item} sort="latest" />
             ))}
           </ul>
         ) : (
           <p className="record-note" style={{ marginTop: 12 }}>
-            완료 후 공개된 첫 행사 기록을 기다리고 있어요.
+            공개된 행사 기록이 없어요.
           </p>
         )
       ) : (
         <Link className="record-backlink" href={loginHref("/archive?tab=records")}>
-          로그인하고 행사 회고 보기
-          <ArrowRight size={14} />
+          로그인하고 행사 회고 보기 <ArrowRight size={14} aria-hidden="true" />
         </Link>
       )}
     </section>
@@ -70,9 +77,9 @@ export function RecordBacklink({ postId }: { postId: string }) {
   }, [postId]);
   return record ? (
     <Link className="record-backlink" href={"/records/" + postId}>
-      <BookOpenCheck size={14} />
-      {record.status === "published" ? "완료된 행사 기록 보기" : "행사 기록 초안 보기"}
-      <ArrowRight size={13} />
+      <BookOpenCheck aria-hidden="true" size={14} />
+      {record.status === "published" ? "완료된 행사 기록 보기" : "행사 기록 초안 보기"}{" "}
+      <ArrowRight size={13} aria-hidden="true" />
     </Link>
   ) : null;
 }
@@ -135,29 +142,27 @@ export function EventCompletionPanel({
       <div className="record-completion-panel">
         <div>
           <h2>
-            <CheckCircle2 size={17} />
+            <CheckCircle2 aria-hidden="true" size={17} />
             {record
               ? recordStatus(record.status)
               : ended
                 ? "행사 완료 확인이 필요해요"
-                : "행사가 끝나면 기록을 남겨요"}
+                : "행사 완료 확인"}
           </h2>
-          <p>
-            {record
-              ? "참가 경험과 운영 노하우가 하나의 행사 기록으로 이어집니다."
-              : "종료 시각 이후 완료를 확인하면 QR 참가 전적을 반영하고 모집을 마감하며 기록 초안을 만듭니다."}
-          </p>
+          {!record && <p>종료 후 완료를 확인하면 QR 참가 전적이 반영되고 모집이 마감돼요.</p>}
         </div>
         {record && (
           <Link
-            className="participation-primary"
+            className="participation-secondary"
             href={
               "/records/" +
               postId +
               (record.canEdit && record.status !== "published" ? "/edit" : "")
             }
           >
-            {record.canEdit && record.status !== "published" ? "회고 작성·발행" : "행사 기록 보기"}
+            {record.canEdit && record.status !== "published"
+              ? "회고 작성 및 발행"
+              : "행사 기록 보기"}
           </Link>
         )}
       </div>
@@ -183,11 +188,11 @@ export function EventCompletionPanel({
             실제 행사가 종료되었으며, 참가 기록을 확인했어요.
           </label>
           <button
-            className="participation-primary"
+            className="participation-secondary"
             disabled={busy || !checked}
             onClick={() => void complete()}
           >
-            {busy ? "완료 확인 중…" : "완료 확인하고 기록 시작"}
+            {busy ? "완료 확인 중…" : "행사 완료 후 기록 초안 만들기"}
           </button>
         </div>
       )}
@@ -228,12 +233,11 @@ export function LibraryRecordBacklinks({
       <h2>이 자료와 연결된 행사 기록</h2>
       <ul className="record-list">
         {items.items.slice(0, 3).map((item) => (
-          <RecordCard key={item.postId} item={item} />
+          <RecordCard key={item.postId} item={item} sort="latest" />
         ))}
       </ul>
       <Link className="record-backlink" href={"/archive?tab=records&libraryId=" + libraryId}>
-        관련 기록 모두 보기
-        <ArrowRight size={14} />
+        관련 기록 모두 보기 <ArrowRight size={14} aria-hidden="true" />
       </Link>
     </section>
   ) : null;

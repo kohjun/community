@@ -10,7 +10,7 @@ import { LibraryMarketList, LibraryMarketUnavailable } from "@/components/librar
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "구매와 판매 | Sliper",
-  description: "나의 자료 구매·판매 확인 내역",
+  description: "나의 자료 구매, 판매 확인 내역",
   robots: { index: false, follow: false },
 };
 export default async function Page({

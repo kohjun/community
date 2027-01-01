@@ -1,5 +1,4 @@
 .operations-page {
-  max-width: 1000px;
   margin: 22px auto 56px;
   color: #263448;
   text-align: left;
@@ -24,12 +23,12 @@
 }
 .operations-heading > div > span {
   color: #0874dc;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 .operations-heading h1 {
   margin: 7px 0;
-  font-size: 26px;
+  font-size: 28px;
   line-height: 1.4;
   letter-spacing: -0.04em;
 }
@@ -38,19 +37,19 @@
 .operations-empty p {
   margin: 0;
   color: #68788c;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.7;
 }
-.operations-page button,
+.operations-page button:where(:not(.ui-segments > button)),
 .operations-button {
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
-  min-height: 36px;
+  min-height: 42px;
   padding: 8px 11px;
   color: #476587;
-  border: 1px solid #dfe7f0;
+  border: 1px solid var(--ui-control-line);
   border-radius: 7px;
   background: #fff;
   font-family: inherit;
@@ -64,10 +63,10 @@
   opacity: 0.5;
   cursor: default;
 }
-.operations-page button:hover:not(:disabled),
+.operations-page button:where(:not(.ui-segments > button)):hover:not(:disabled),
 .operations-button:hover {
-  border-color: #bedcf9;
-  background: #f5f9ff;
+  border-color: var(--ui-control-line);
+  background: var(--ui-hover);
 }
 .operations-page :focus-visible {
   outline: 2px solid #0a84fe;
@@ -76,27 +75,11 @@
 .operations-heading > button {
   flex: none;
 }
-.operations-totals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 25px;
-  padding: 14px 17px;
+.operations-stages {
   margin-bottom: 16px;
-  border: 1px solid #e0eaf5;
-  border-radius: 10px;
-  background: #f5f9ff;
 }
-.operations-totals > span {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #61758d;
-  font-size: 12px;
-}
-.operations-totals strong {
-  color: #0874dc;
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
+.operations-stages .ui-number {
+  font-size: var(--ui-caption);
 }
 .operations-filters {
   display: flex;
@@ -107,6 +90,8 @@
 }
 .operations-filters label,
 .operations-deadline label {
+  margin: 0;
+  min-width: 0;
   display: grid;
   gap: 6px;
   color: #5b6d83;
@@ -114,14 +99,14 @@
 }
 .operations-filters select,
 .operations-deadline input {
-  min-height: 38px;
+  min-height: 44px;
   padding: 8px 10px;
-  border: 1px solid #dfe7f0;
+  border: 1px solid var(--ui-control-line);
   border-radius: 7px;
   background: #fff;
   color: #30445d;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .operations-filters > span {
   padding: 0 0 10px;
@@ -133,7 +118,7 @@
   list-style: none;
   padding: 0;
   margin: 0;
-  border: 1px solid #e4eaf2;
+  border: 1px solid var(--ui-control-line);
   border-radius: 12px;
   background: #fff;
 }
@@ -156,35 +141,34 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .operations-tags > span {
-  padding: 3px 7px;
+  padding: 0;
   color: #567392;
   border-radius: 5px;
-  background: var(--sl-paper-2);
+  background: transparent;
   line-height: 1.5;
 }
 .operations-tags .operations-stage {
   color: #0874dc;
-  background: #edf6ff;
+  background: #fff;
 }
 .operations-tags .operations-stage.is-completed {
   color: #6a7a8d;
-  background: var(--sl-paper-2);
+  background: transparent;
 }
 .operations-tags .operations-category {
-  padding-left: 2px;
   background: transparent;
   color: #7b899b;
 }
 .operations-date {
   color: #7a899c;
-  font-size: 11px;
+  font-size: 12px;
 }
 .operations-item h2 {
   margin: 10px 0 5px;
-  font-size: 15px;
+  font-size: var(--ui-body);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -234,7 +218,7 @@
 }
 .operations-response > span {
   color: #78869a;
-  font-size: 11px;
+  font-size: 12px;
 }
 .operations-response p {
   display: -webkit-box;
@@ -251,7 +235,7 @@
 .operations-response-empty {
   margin: 8px 0 12px;
   color: #8794a5;
-  font-size: 11px;
+  font-size: 12px;
 }
 .operations-actions {
   display: flex;
@@ -263,7 +247,7 @@
 .operations-button.is-primary {
   color: #0874dc;
   border-color: #d0e6fc;
-  background: #f2f8ff;
+  background: #fff;
 }
 .operations-deadline {
   display: flex;
@@ -280,14 +264,15 @@
 .operations-deadline label > span {
   justify-self: end;
   color: #8492a4;
-  font-size: 10px;
+  font-size: 12px;
 }
 .operations-deadline input {
   grid-column: 1 / -1;
-  width: 218px;
+  width: 14rem;
+  max-width: 100%;
 }
 .operations-deadline button {
-  min-height: 38px;
+  min-height: 44px;
 }
 .operations-error,
 .operations-focused {
@@ -300,7 +285,7 @@
   margin-bottom: 14px;
   border: 1px solid #d9e9fb;
   border-radius: 8px;
-  background: #f3f8ff;
+  background: #fff;
 }
 .operations-error p,
 .operations-focused p {
@@ -319,13 +304,13 @@
 .operations-empty {
   padding: 24px 18px;
   margin-bottom: 16px;
-  border: 1px solid #e4eaf2;
+  border: 1px solid var(--ui-control-line);
   border-radius: 12px;
   background: #fff;
 }
 .operations-empty h2 {
   margin: 0 0 7px;
-  font-size: 16px;
+  font-size: var(--ui-body);
 }
 .operations-empty .operations-button {
   margin-top: 13px;
@@ -345,14 +330,14 @@
 .operations-pagination button[aria-current="page"] {
   opacity: 1;
   color: #0874dc;
-  border-color: #cee5fc;
-  background: #edf6ff;
+  border-color: var(--ui-control-line);
+  background: #fff;
   font-weight: 700;
 }
 .operations-pagination > span {
   margin-left: 7px;
   color: #7c8a9d;
-  font-size: 11px;
+  font-size: 12px;
 }
 .operations-caption {
   margin-top: 20px;
@@ -382,7 +367,13 @@
     margin-left: 0;
     padding-bottom: 0;
   }
-  .operations-page button,
+  .operations-stages {
+    --segment-padding: 6px;
+  }
+  .operations-stages button {
+    flex-direction: column;
+  }
+  .operations-page button:where(:not(.ui-segments > button)),
   .operations-button {
     min-height: 40px;
   }

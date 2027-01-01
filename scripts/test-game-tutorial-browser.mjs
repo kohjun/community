@@ -1,9 +1,11 @@
+import { GAME_CATALOG } from "../src/domain/game-catalog.ts";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { Readable } from "node:stream";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
+import { gameRoomBrowserPlugin } from "../tests/browser/game-room-fixture-plugin.mjs";
 import { chromium } from "playwright";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -79,25 +81,7 @@ const bundle = await build({
   platform: "browser",
   jsx: "automatic",
   define: { "process.env.NODE_ENV": '"development"' },
-  plugins: [
-    {
-      name: "next-fixture-boundary",
-      setup(builder) {
-        builder.onResolve({ filter: /^next\/(link|navigation)$/ }, ({ path }) => ({
-          path,
-          namespace: "fixture",
-        }));
-        builder.onLoad({ filter: /.*/, namespace: "fixture" }, ({ path }) => ({
-          loader: "tsx",
-          contents:
-            path === "next/link"
-              ? "export default function Link({href,children,...p}){return <a href={href} {...p}>{children}</a>}"
-              : "export function usePathname(){return location.pathname}export function useRouter(){return {push:href=>location.assign(href),refresh(){}}}",
-          resolveDir: process.cwd(),
-        }));
-      },
-    },
-  ],
+  plugins: [gameRoomBrowserPlugin],
 });
 const js = bundle.outputFiles.find((v) => v.path.endsWith(".js")).text,
   css = bundle.outputFiles.find((v) => v.path.endsWith(".css")).text;
@@ -271,26 +255,51 @@ try {
   assert.equal(await hp.getByRole("combobox", { name: "게임 선택", exact: true }).count(), 0);
   assert.equal(await hp.getByRole("button", { name: "게임방 만들기", exact: true }).count(), 0);
   await hp.getByRole("searchbox", { name: "게임 검색", exact: true }).fill("  mbti  ");
-  assert.equal(await hp.locator('button[aria-controls="game-setup"]').count(), 1);
+  assert.equal(await hp.locator('a[aria-controls="game-setup"]').count(), 1);
   await hp.getByRole("searchbox", { name: "게임 검색", exact: true }).fill("없는 게임 검색");
-  await hp.getByRole("status").getByText("맞는 게임을 찾지 못했어요", { exact: true }).waitFor();
+  await hp.getByRole("status").getByText("검색 결과가 없어요", { exact: true }).waitFor();
   await hp.getByRole("button", { name: "전체 게임 보기", exact: true }).click();
   for (const [genre, title] of [
-    ["심리·추리", "제시어 라이어 게임"],
-    ["경매·전략", "수상한 경매장"],
+    ["심리, 추리", "제시어 라이어 게임"],
+    ["경매, 전략", "수상한 경매장"],
     ["자유 진행", "자유 게임 대기실"],
   ]) {
     await hp
       .getByRole("group", { name: "게임 장르", exact: true })
       .getByRole("button", { name: genre, exact: true })
       .click();
-    assert.equal(await hp.locator('button[aria-controls="game-setup"]').count(), 1);
-    await hp.getByRole("button", { name: title + " 선택", exact: true }).waitFor();
+    assert.equal(
+      await hp.locator('a[aria-controls="game-setup"]').count(),
+      GAME_CATALOG.filter((game) => game.genre === genre).length,
+    );
+    assert.equal(new URL(hp.url()).searchParams.get("genre"), genre);
+    await hp.getByRole("link", { name: title + " 선택", exact: true }).waitFor();
   }
   await hp
     .getByRole("group", { name: "게임 장르", exact: true })
     .getByRole("button", { name: "전체", exact: true })
     .click();
+  const search = hp.getByRole("searchbox", { name: "게임 검색" });
+  await search.fill("낙서");
+  await hp.getByRole("button", { name: "낙서톡 찜하기" }).click();
+  await hp.getByRole("button", { name: "찜한 게임" }).click();
+  await hp.getByRole("link", { name: "낙서톡 선택" }).click();
+  const selected = new URL(hp.url()).searchParams;
+  assert.equal(selected.get("game"), "drawing");
+  assert.equal(selected.get("q"), "낙서");
+  assert.equal(selected.get("saved"), "1");
+  await hp.reload();
+  await hp.getByRole("button", { name: "다른 게임 고르기" }).click();
+  await search.waitFor();
+  assert.equal(await search.inputValue(), "낙서");
+  assert.equal(
+    await hp.getByRole("button", { name: "찜한 게임" }).getAttribute("aria-pressed"),
+    "true",
+  );
+  await hp.getByRole("button", { name: "낙서톡 찜하기" }).click();
+  await hp.getByRole("button", { name: "전체 게임 보기" }).click();
+  assert.equal(new URL(hp.url()).search, "");
+  ok("search and saved filters persist across a selected-game reload and reset together");
   for (const width of [320, 393, 720, 1024, 1440]) {
     await hp.setViewportSize({ width, height: 900 });
     await hp.screenshot({ path: artifact + "/catalog-" + width + ".png", fullPage: true });
@@ -298,20 +307,32 @@ try {
       await hp.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       true,
     );
-    const cards = await hp.locator('button[aria-controls="game-setup"]').all();
-    assert.equal(cards.length, 5);
+    const searchInset = await search.evaluate((input) => {
+      const icon = input.parentElement.querySelector("svg");
+      return (
+        input.getBoundingClientRect().left +
+        parseFloat(getComputedStyle(input).paddingLeft) -
+        icon.getBoundingClientRect().right
+      );
+    });
+    assert.ok(searchInset >= 6, "game search icon must not overlap the placeholder");
+    const cards = await hp.locator("article:has(a[aria-controls=game-setup])").all();
+    assert.equal(cards.length, GAME_CATALOG.length);
     const first = await cards[0].boundingBox(),
       second = await cards[1].boundingBox();
-    assert.ok(second.x > first.x && Math.abs(first.y - second.y) <= 1);
+    assert.ok(
+      width <= 350 ? second.y > first.y : second.x > first.x && Math.abs(first.y - second.y) <= 1,
+    );
   }
   await hp.setViewportSize({ width: 1440, height: 1050 });
-  await hp.getByRole("button", { name: "자유 게임 대기실 선택", exact: true }).focus();
+  await hp.getByRole("link", { name: "자유 게임 대기실 선택", exact: true }).focus();
   await hp.keyboard.press("Enter");
-  await hp.getByRole("heading", { name: "자유 게임 대기실", exact: true, level: 2 }).waitFor();
+  await hp.getByRole("heading", { name: "자유 게임 대기실", exact: true, level: 1 }).waitFor();
   assert.equal(await hp.getByLabel("방 이름", { exact: true }).inputValue(), "오늘의 예능 게임");
   await hp.getByLabel("참가 정원", { exact: true }).selectOption("2");
   await hp.getByLabel("시작 최소 인원", { exact: true }).selectOption("2");
-  await hp.getByRole("button", { name: "MBTI 자기소개 게임 선택", exact: true }).click();
+  await hp.getByRole("button", { name: "다른 게임 고르기", exact: true }).click();
+  await hp.getByRole("link", { name: "MBTI 자기소개 게임 선택", exact: true }).click();
   assert.equal(await hp.getByLabel("참가 정원", { exact: true }).inputValue(), "3");
   assert.equal(await hp.getByLabel("시작 최소 인원", { exact: true }).inputValue(), "3");
   await hp.getByRole("button", { name: "다른 게임 고르기", exact: true }).click();
@@ -322,17 +343,18 @@ try {
   const guestContext = await browser.newContext({ viewport: { width: 393, height: 800 } });
   const guest = await guestContext.newPage();
   await guest.goto(origin + "/games");
-  await guest.getByRole("button", { name: "수상한 경매장 선택", exact: true }).click();
+  await guest.getByRole("link", { name: "수상한 경매장 선택", exact: true }).click();
   const login = guest.getByRole("link", { name: "로그인하고 방 만들기", exact: true });
   await login.waitFor();
-  assert.equal(await login.getAttribute("href"), "/login?returnTo=%2Fgames");
+  assert.equal(await login.getAttribute("href"), "/login?returnTo=%2Fgames%3Fgame%3Dauction");
   assert.equal(await guest.getByRole("button", { name: "게임방 만들기", exact: true }).count(), 0);
   await guestContext.close();
   ok("guests can explore game details and tutorials but must log in before hosting");
   for (const [game, title] of cases) {
-    await hp.getByRole("button", { name: title + " 선택", exact: true }).click();
-    await hp.getByRole("button", { name: title + " 게임 방법 보기", exact: true }).click();
-    const d = hp.getByRole("dialog", { name: title + " 플레이 가이드", exact: true });
+    const tutorialTitle = game === "toast" ? "건배의 눈치, 인원 맞히기" : title;
+    await hp.getByRole("link", { name: title + " 선택", exact: true }).click();
+    await hp.getByRole("button", { name: tutorialTitle + " 게임 방법 보기", exact: true }).click();
+    const d = hp.getByRole("dialog", { name: tutorialTitle + " 플레이 가이드", exact: true });
     await d.waitFor();
     assert.equal(
       await d
@@ -346,14 +368,15 @@ try {
     assert.ok(count >= 3);
     for (let i = 1; i < count; i++)
       await d.getByRole("button", { name: "다음 단계", exact: true }).click();
-    await d.getByRole("button", { name: "확인했어요", exact: true }).click();
+    await d.getByRole("button", { name: "설명 닫기", exact: true }).click();
     await d.waitFor({ state: "hidden" });
     assert.equal(
       await hp
-        .getByRole("button", { name: title + " 게임 방법 보기", exact: true })
+        .getByRole("button", { name: tutorialTitle + " 게임 방법 보기", exact: true })
         .evaluate((e) => e === document.activeElement),
       true,
     );
+    await hp.getByRole("button", { name: "다른 게임 고르기", exact: true }).click();
   }
   // Use the real application CSS: its mobile dialog bottom anchoring previously
   // combined with the tutorial's centered positioning and crushed the reader.
@@ -366,9 +389,12 @@ try {
   ]) {
     await hp.setViewportSize({ width, height });
     for (const [game, title] of cases) {
-      await hp.getByRole("button", { name: title + " 선택", exact: true }).click();
-      await hp.getByRole("button", { name: title + " 게임 방법 보기", exact: true }).click();
-      const guide = hp.getByRole("dialog", { name: title + " 플레이 가이드", exact: true });
+      const tutorialTitle = game === "toast" ? "건배의 눈치, 인원 맞히기" : title;
+      await hp.getByRole("link", { name: title + " 선택", exact: true }).click();
+      await hp
+        .getByRole("button", { name: tutorialTitle + " 게임 방법 보기", exact: true })
+        .click();
+      const guide = hp.getByRole("dialog", { name: tutorialTitle + " 플레이 가이드", exact: true });
       const box = await guide.boundingBox();
       assert.ok(
         box.x >= -1 &&
@@ -391,6 +417,7 @@ try {
       assert.ok(target.y >= 0 && target.y + target.height <= height + 1);
       if (width <= 720) assert.ok(target.width >= 44 && target.height >= 44);
       await close.click();
+      await hp.getByRole("button", { name: "다른 게임 고르기", exact: true }).click();
     }
   }
   await hp.setViewportSize({ width: 1440, height: 1050 });
@@ -404,7 +431,7 @@ try {
   ok(
     "each selectable game opens a role-aware guide, steps close and restore focus, and tutorial buttons never submit the room form",
   );
-  await hp.getByRole("button", { name: "제시어 라이어 게임 선택", exact: true }).click();
+  await hp.getByRole("link", { name: "제시어 라이어 게임 선택", exact: true }).click();
   for (const [mode, text] of [
     ["classic", "제시어 없이"],
     ["undercover", "라이어 여부를 알려주지"],
@@ -427,7 +454,8 @@ try {
   ok(
     "all three liar modes get accurate instructions and majority practice distinguishes three versus four votes out of six",
   );
-  await hp.getByRole("button", { name: "MBTI 자기소개 게임 선택", exact: true }).click();
+  await hp.getByRole("button", { name: "다른 게임 고르기", exact: true }).click();
+  await hp.getByRole("link", { name: "MBTI 자기소개 게임 선택", exact: true }).click();
   await hp.getByRole("button", { name: "MBTI 자기소개 게임 게임 방법 보기", exact: true }).click();
   let d = hp.getByRole("dialog", { name: "MBTI 자기소개 게임 플레이 가이드", exact: true });
   await d.locator("summary").filter({ hasText: "예시로 이해하기" }).click();
@@ -437,7 +465,8 @@ try {
   assert.match(await d.getByRole("status").innerText(), /1명 X/);
   await d.getByRole("button", { name: "닫기", exact: true }).click();
   ok("intro practice explains aggregate feedback without revealing which guess was wrong");
-  await hp.getByRole("button", { name: "수상한 경매장 선택", exact: true }).click();
+  await hp.getByRole("button", { name: "다른 게임 고르기", exact: true }).click();
+  await hp.getByRole("link", { name: "수상한 경매장 선택", exact: true }).click();
   await hp.getByLabel("참가 정원", { exact: true }).selectOption("3");
   await hp.getByLabel("총 경매 라운드", { exact: true }).fill("4");
   await hp.getByRole("button", { name: "게임방 만들기", exact: true }).click();
@@ -491,6 +520,7 @@ try {
   });
   for (const width of [320, 393, 720, 721, 1440]) {
     await player.setViewportSize({ width, height: 900 });
+    if (width <= 720) await player.getByRole("button", { name: "방 정보", exact: true }).click();
     await player.getByRole("button", { name: "수상한 경매장 게임 방법 보기", exact: true }).click();
     d = player.getByRole("dialog", { name: "수상한 경매장 플레이 가이드", exact: true });
     await d.getByText("설명을 보는 동안에도 실제 게임은 계속 진행돼요.", { exact: true }).waitFor();
@@ -506,6 +536,8 @@ try {
     assert.ok(b.width <= width && b.x >= 0 && b.y >= 0 && b.y + b.height <= 901);
     await d.screenshot({ path: artifact + "/auction-guide-" + width + ".png" });
     await d.getByRole("button", { name: "닫기", exact: true }).click();
+    if (width <= 720)
+      await player.getByRole("button", { name: "방 정보 닫기", exact: true }).click();
   }
   assert.equal(sent.length, 0);
   assert.equal(

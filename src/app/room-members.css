@@ -27,7 +27,7 @@
 }
 .participation-workspace .room-members-label {
   color: #526a85;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .participation-workspace .room-members-label strong {
   color: #253348;
@@ -72,7 +72,7 @@
 .participation-workspace .room-members-panel-heading > p {
   margin: 0;
   color: #7b8a9e;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.65;
 }
 .participation-workspace .room-members-refresh {
@@ -111,7 +111,7 @@
 .participation-workspace .room-member-list .room-member-list-avatar {
   width: 36px;
   height: 36px;
-  font-size: 16px;
+  font-size: var(--ui-body);
 }
 .participation-workspace .room-member-info {
   display: flex;
@@ -134,13 +134,13 @@
   padding: 1px 5px;
   border-radius: 4px;
   color: #0874db;
-  background: #edf6ff;
-  font-size: 10px;
+  background: #fff;
+  font-size: 12px;
   flex: none;
 }
 .participation-workspace .room-member-role {
   color: #6b829b;
-  font-size: 10px;
+  font-size: 12px;
 }
 .participation-workspace .room-member-contact {
   flex: none;
@@ -149,7 +149,7 @@
 .participation-workspace .room-member-contact > button {
   min-block-size: 30px;
   padding: 4px 8px;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 @media (pointer: coarse) {
@@ -177,13 +177,13 @@
   padding-top: 10px;
   border-top: 1px solid #edf1f6;
   color: #7b8a9e;
-  font-size: 11px;
+  font-size: 12px;
 }
 .participation-workspace .room-members-footer > button {
   padding: 7px 10px;
   border: 1px solid #dcebf9;
   border-radius: 7px;
-  background: #f3f8ff;
+  background: #fff;
   color: #187ad3;
   font-size: 12px;
   cursor: pointer;

@@ -16,27 +16,24 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
           display: "grid",
           placeItems: "center",
           padding: "24px",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-          background: "#f8fafc",
+          fontFamily: "Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
+          boxSizing: "border-box",
+          background: "#fff",
           color: "#0f172a",
         }}
       >
         <main style={{ maxWidth: 420, textAlign: "center" }}>
-          <h1 style={{ fontSize: "1.25rem", marginBottom: "0.5rem" }}>
-            화면을 불러오는 중 문제가 생겼어요.
-          </h1>
-          <p style={{ color: "#475569", marginBottom: "1.25rem", lineHeight: 1.5 }}>
-            일시적인 오류일 수 있습니다. 잠시 후 다시 시도해주세요.
-          </p>
+          <h1 style={{ fontSize: "1.25rem", marginBottom: "0.5rem" }}>페이지를 열지 못했습니다</h1>
           <button
             type="button"
             onClick={() => retry()}
             style={{
-              height: 40,
+              minHeight: 44,
               padding: "0 18px",
               border: 0,
-              borderRadius: 999,
-              background: "#0a84fe",
+              borderRadius: 8,
+              fontFamily: "inherit",
+              background: "#0868cc",
               color: "#ffffff",
               fontWeight: 700,
               cursor: "pointer",

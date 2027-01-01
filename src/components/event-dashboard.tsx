@@ -1,4 +1,7 @@
 "use client";
+import { EventOptions } from "./event-options";
+import { useSearchParams } from "next/navigation";
+import { formatNumber } from "@/lib/ui-format";
 import { ParticipantGuideEditor } from "./participant-guide";
 import Link from "next/link";
 import { EventLocationField } from "./event-location-field";
@@ -7,16 +10,17 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   CalendarDays,
+  Check,
   ChevronRight,
   RefreshCw,
   Search,
-  Users,
   Settings2,
-  Check,
+  Users,
   X,
 } from "lucide-react";
 import {
   STATUS_LABELS,
+  managementQuerySchema,
   eventConfigSchema,
   type EventDashboard,
   type ApplicationView,
@@ -35,8 +39,10 @@ import { EventLifecyclePanel } from "./event-lifecycle-panel";
 import { EventWorkspaceNavigation } from "./event-workspace-navigation";
 type Decision = "approve" | "reject" | "refund";
 export function EventManagementDashboard({ initial }: { initial: EventDashboard }) {
+  const searchParams = useSearchParams();
+  const requestedStatus = managementQuerySchema.shape.status.safeParse(searchParams.get("status"));
+  const status = requestedStatus.success ? requestedStatus.data : "all";
   const [data, setData] = useState<EventDashboard | null>(initial),
-    [status, setStatus] = useState("all"),
     [search, setSearch] = useState(""),
     [query, setQuery] = useState(""),
     [busy, setBusy] = useState(false),
@@ -112,7 +118,9 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
   }
   useEffect(() => {
     hasOlder.current = false;
-    void refresh().catch((e) => setError(e instanceof Error ? e.message : "다시 시도해주세요."));
+    void refresh().catch((e) =>
+      setError(e instanceof Error ? e.message : "참가 내역을 불러오지 못했어요."),
+    );
     const timer = setInterval(() => {
       if (document.visibilityState === "visible" && !gate.current)
         void refresh(undefined, hasOlder.current).catch(() => {});
@@ -131,7 +139,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "다시 시도해주세요.");
+      setError(e instanceof Error ? e.message : "행사 변경 사항을 저장하지 못했어요.");
     } finally {
       gate.current = false;
       setBusy(false);
@@ -204,16 +212,10 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
         <header className="participation-heading dashboard-heading">
           <div>
             <h1>{event.title}</h1>
-            <p>
-              {lightning
-                ? "참가 요청을 확인하고 승인하면 전용 공지방에 초대돼요."
-                : event.externalUrl
-                  ? "외부 신청·결제 확인과 참가 승인을 관리해요."
-                  : "참가 신청과 결제 확인 현황을 관리해요."}
-            </p>
+            {lightning && <p>참가를 승인하면 전용 공지방으로 초대돼요.</p>}
           </div>
           <Link className="participation-secondary" href="/mypage?tab=events&view=hosting">
-            <ArrowLeft size={15} />내 행사
+            <ArrowLeft size={15} aria-hidden="true" /> 내 행사
           </Link>
         </header>
         <EventWorkspaceNavigation postId={postId} active="dashboard" hasRoom={!!event.config} />
@@ -225,7 +227,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
         <section className="participation-card dashboard-attendees">
           <div className="dashboard-section-heading">
             <h2>
-              <Users size={19} />
+              <Users aria-hidden="true" size={19} />
               참가 현황
             </h2>
             <button
@@ -238,7 +240,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                 });
               }}
             >
-              <RefreshCw size={14} />
+              <RefreshCw aria-hidden="true" size={14} />
               새로고침
             </button>
           </div>
@@ -261,10 +263,10 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                 : []),
               { label: "전체 내역", count: stats.total, tone: "gray" },
             ].map((item) => (
-              <div className={`participation-card dashboard-metric ${item.tone}`} key={item.label}>
+              <div className={`dashboard-metric ${item.tone}`} key={item.label}>
                 <small>{item.label}</small>
                 <strong>
-                  {item.count}
+                  {formatNumber(item.count)}
                   <span>{item.label === "전체 내역" ? "건" : "명"}</span>
                 </strong>
               </div>
@@ -297,7 +299,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
             </Link>
             <span className="participation-muted">
               {event.config
-                ? `${event.config.occupied} / ${event.config.capacity}명 · ${event.config.open ? "접수 중" : "접수 마감"}`
+                ? `${formatNumber(event.config.occupied)} / ${formatNumber(event.config.capacity)}명 ${event.config.open ? "접수 중" : "접수 마감"}`
                 : "행사 설정을 저장해 참가 확인을 활성화하세요."}
             </span>
           </div>
@@ -308,7 +310,10 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                 value={status}
                 disabled={busy}
                 onChange={(e) => {
-                  setStatus(e.target.value);
+                  const url = new URL(window.location.href);
+                  if (e.target.value === "all") url.searchParams.delete("status");
+                  else url.searchParams.set("status", e.target.value);
+                  window.history.replaceState(null, "", url);
                   setSelection(null);
                   setError("");
                 }}
@@ -335,7 +340,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
               }}
             >
               <label>
-                닉네임 · 연락처 · 신청 번호
+                닉네임, 연락처, 신청 번호
                 <input
                   maxLength={100}
                   value={search}
@@ -344,19 +349,19 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                 />
               </label>
               <button type="submit" className="participation-secondary" disabled={busy}>
-                <Search size={16} />
-                <span>검색</span>
+                <Search aria-hidden="true" size={16} />
+                <span>참가자 검색</span>
               </button>
             </form>
           </div>
           <div className="dashboard-table-wrap">
-            <table className="dashboard-table">
+            <table className="dashboard-table" aria-label="참가 신청 내역">
               <thead>
                 <tr>
-                  <th>참가자</th>
-                  <th>신청 경로 · 번호</th>
-                  <th>상태</th>
-                  <th>처리</th>
+                  <th scope="col">참가자</th>
+                  <th scope="col">신청 경로와 번호</th>
+                  <th scope="col">상태</th>
+                  <th scope="col">처리</th>
                 </tr>
               </thead>
               <tbody>
@@ -392,10 +397,10 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                             disabled={busy || cancelled || !app.questionnaireCompleted}
                             onClick={() => select(app, "approve")}
                           >
-                            <Check size={14} /> 승인
+                            <Check aria-hidden="true" size={14} /> 승인
                           </button>
                           <button disabled={busy} onClick={() => select(app, "reject")}>
-                            <X size={14} /> 반려
+                            <X aria-hidden="true" size={14} /> 반려
                           </button>
                         </div>
                       ) : app.source === "external" &&
@@ -410,12 +415,12 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                             }
                             onClick={() => select(app, "approve")}
                           >
-                            <Check size={14} />
+                            <Check aria-hidden="true" size={14} />
                             승인
                           </button>
                           {app.status === "pending_approval" && !app.externalPaymentVerified && (
                             <button disabled={busy} onClick={() => select(app, "reject")}>
-                              <X size={14} />
+                              <X aria-hidden="true" size={14} />
                               반려
                             </button>
                           )}
@@ -434,7 +439,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                           환불 확인
                         </button>
                       ) : (
-                        <small>—</small>
+                        <small className="sr-only">처리할 항목 없음</small>
                       )}
                     </td>
                   </tr>
@@ -468,7 +473,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
           {selection && (
             <form ref={decisionPanel} className="dashboard-decision-panel" onSubmit={decide}>
               <h3>
-                {selection.app.attendeeName}님 ·{" "}
+                {selection.app.attendeeName}님{" "}
                 {selection.decision === "approve"
                   ? "참가 승인"
                   : selection.decision === "reject"
@@ -484,8 +489,8 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                   )
                 ) : (
                   <>
-                    신청 번호 {selection.app.externalReference} · 확인 금액{" "}
-                    {selection.app.amountKRW.toLocaleString("ko-KR")}원
+                    신청 번호 {selection.app.externalReference} 확인 금액{" "}
+                    {formatNumber(selection.app.amountKRW)}원
                   </>
                 )}
               </p>
@@ -500,7 +505,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                     />
                     <span>
                       {selection.decision === "approve"
-                        ? "외부 플랫폼에서 신청자·신청 번호·결제 금액을 대조하여 참가를 확인했습니다."
+                        ? "외부 플랫폼에서 신청자, 신청 번호, 결제 금액을 대조하여 참가를 확인했습니다."
                         : "외부 플랫폼에서 환불 또는 취소 완료 내역을 확인했습니다. 처리 후 공지방 접근이 해제됩니다."}
                     </span>
                   </label>
@@ -519,7 +524,13 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
               </label>
               <div>
                 <button className="participation-primary" disabled={busy}>
-                  {busy ? "처리 중…" : "확인 후 처리"}
+                  {busy
+                    ? "처리 중…"
+                    : selection.decision === "approve"
+                      ? "참가 승인"
+                      : selection.decision === "reject"
+                        ? "신청 반려"
+                        : "외부 환불 확인"}
                 </button>
                 <button
                   type="button"
@@ -538,7 +549,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
             open={event.config == null}
           >
             <summary>
-              <Settings2 size={18} />
+              <Settings2 aria-hidden="true" size={18} />
               <span>행사 설정</span>
             </summary>
             <form onSubmit={configure}>
@@ -554,7 +565,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                   purpose="venue"
                 />
                 <small>
-                  선택한 주소와 지도 위치로 반경·거리 검색에 표시해요. 참가 내역이 있으면 장소는
+                  선택한 주소와 지도 위치로 반경 및 거리 검색에 표시해요. 참가 내역이 있으면 장소는
                   변경할 수 없어요.
                 </small>
                 <label>
@@ -577,7 +588,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                 </label>
                 <small>
                   참가 내역이 있으면 ‘행사 일정 변경 안내’에서 사유와 함께 일정을 변경해주세요.
-                  참가자에게 변경 안내와 전액 취소·환불 요청 권리가 전달됩니다.
+                  참가자에게 변경 안내와 전액 취소 및 환불 요청 권리가 전달됩니다.
                 </small>
 
                 {!lightning && (
@@ -597,7 +608,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                 )}
                 {lightning && (
                   <p className="participation-muted">
-                    담당자 승인 후 참가 확정 · 사전 결제 없음
+                    담당자 승인 후 참가 확정 (사전 결제 없음)
                     <br />
                     비용은 모임 현장에서 함께 정산해요.
                   </p>
@@ -614,24 +625,22 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                   />
                 </label>
                 {event.externalUrl && (
-                  <label>
-                    참가 승인 방식
-                    <select
-                      value={settings.approvalMode}
-                      onChange={(e) =>
-                        setSettings({
-                          ...settings,
-                          approvalMode: e.target.value as "manual" | "automatic",
-                        })
+                  <div>
+                    <EventOptions
+                      label="참가 승인 방식"
+                      options={
+                        [
+                          ["manual", "담당자 수동 승인"],
+                          ["automatic", "결제 확인 후 자동 승인"],
+                        ] as const
                       }
-                    >
-                      <option value="manual">담당자 확인 후 수동 승인</option>
-                      <option value="automatic">연동된 결제 확인으로 자동 승인</option>
-                    </select>
+                      value={settings.approvalMode}
+                      onChange={(approvalMode) => setSettings({ ...settings, approvalMode })}
+                    />
                     <small>
-                      자동 승인은 외부 플랫폼의 회원 연결·결제 알림 연동이 완료되어야 작동합니다.
+                      자동 승인은 외부 플랫폼의 회원 연결 및 결제 알림 연동이 완료되어야 작동합니다.
                     </small>
-                  </label>
+                  </div>
                 )}
                 <ParticipantGuideEditor
                   value={settings.participantGuide}
@@ -650,13 +659,16 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                   />
                   {event.externalUrl ? "참가 확인 요청 접수" : "사이트 내 참가 신청 접수"}
                 </label>
-                <button className="participation-primary" disabled={busy || cancelled}>
+                <button
+                  className={selection ? "participation-secondary" : "participation-primary"}
+                  disabled={busy || cancelled}
+                >
                   행사 설정 저장
                 </button>
               </fieldset>
               {cancelled && (
                 <p className="lifecycle-cancelled-note">
-                  취소된 행사는 접수를 다시 열 수 없어요. 참가 내역과 취소·환불은 계속 관리할 수
+                  취소된 행사는 접수를 다시 열 수 없어요. 참가 내역과 취소 및 환불은 계속 관리할 수
                   있어요.
                 </p>
               )}
@@ -681,7 +693,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
                   {event.config.cancelledAt
                     ? "행사 취소 내역 확인"
                     : event.isOwner
-                      ? "일정 변경 · 행사 취소 및 기록 확인"
+                      ? "일정 변경, 행사 취소와 기록 확인"
                       : "현재 일정과 변경 기록 확인"}
                 </small>
               </span>
@@ -721,7 +733,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
           </>
         )}
         <details className="participation-card workspace-disclosure workspace-detail-section">
-          <summary>문의 연락처 · 진행 자료</summary>
+          <summary>문의 연락처 진행 자료</summary>
           <div className="workspace-more">
             <EventPrivateContact postId={postId} manage={event.isOwner} />
             <Link className="participation-secondary" href={`/archive/events/${postId}`}>
@@ -738,7 +750,7 @@ export function EventManagementDashboard({ initial }: { initial: EventDashboard 
         )}
         {!lightning && (
           <details className="participation-card workspace-disclosure workspace-detail-section">
-            <summary>취소·환불 관리</summary>
+            <summary>취소 및 환불 관리</summary>
             <RefundPanel
               postId={postId}
               startsAt={event.config?.startsAt}

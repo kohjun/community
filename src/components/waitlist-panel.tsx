@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/ui-format";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { appRequest } from "@/lib/api-client";
 import type { WaitlistView } from "@/domain/community-growth";
@@ -92,13 +93,11 @@ export function WaitlistPanel({
     <section className="maturity-panel">
       <h2>정원 대기</h2>
       {value.state === "waiting" ? (
-        <p>내 대기 순서 {value.position}번째 · 자리가 생기면 알림함으로 알려드려요.</p>
+        <p>내 대기 순서 {value.position}번째, 자리가 생기면 알림함으로 알려드려요.</p>
       ) : value.state === "offered" ? (
         <p>
           신청할 자리가 생겼어요.{" "}
-          {value.offerUntil
-            ? new Date(value.offerUntil).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })
-            : ""}
+          {value.offerUntil ? formatDateTime(value.offerUntil, "second") : ""}
           까지 아래 신청서를 제출해주세요.
         </p>
       ) : value.state === "expired" ? (
@@ -106,7 +105,7 @@ export function WaitlistPanel({
       ) : value.state === "cancelled" ? (
         <p>대기를 취소했어요. 신청 가능한 자리와 대기 상태를 다시 확인해주세요.</p>
       ) : value.state === "submitted" ? (
-        <p>대기 안내 후 신청서를 제출했어요. 참가 현황에서 승인·결제 상태를 확인해주세요.</p>
+        <p>대기 안내 후 신청서를 제출했어요. 참가 현황에서 승인, 결제 상태를 확인해주세요.</p>
       ) : (
         <p>
           정원이 찼을 때 등록할 수 있어요. 자리가 생기면 순서대로 최대 2시간의 신청 기회를 드려요.

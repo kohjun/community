@@ -7,8 +7,8 @@ const columns = [
   {
     title: "참여하기",
     links: [
-      { href: "/?kind=모집&meetupType=event", label: "이벤트·행사" },
-      { href: "/lightning", label: "번개·모임" },
+      { href: "/?kind=모집&meetupType=event", label: "이벤트" },
+      { href: "/lightning", label: "번개 모임" },
       { href: "/map", label: "이벤트 맵" },
       { href: "/games", label: "웹 게임" },
     ],
@@ -39,11 +39,6 @@ export function SiteFooter() {
       <div className="sl-footer__inner">
         <div className="sl-footer__brand">
           <SiteBrand />
-          <p>
-            슬쩍 나와서 리얼하게 노는 퍼블릭 모임.
-            <br />
-            여러 호스트의 오프라인 모임을 한곳에서 만나요.
-          </p>
         </div>
         {columns.map((column) => (
           <nav className="sl-footer__column" key={column.title} aria-label={column.title}>

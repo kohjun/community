@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { formatNumber } from "@/lib/ui-format";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -19,11 +21,8 @@ import { loginHref } from "@/domain/login-return";
 import { PLAYER_ROLE_LABELS, type PlayerCard, type PlayerDirectoryView } from "@/domain/player";
 import { CATEGORIES } from "@/domain/categories";
 import { GAME_CATALOG } from "@/domain/game-catalog";
-import {
-  EVENT_RECRUITMENTS_HREF,
-  MEETUP_TYPE_LABELS,
-  type MeetupType,
-} from "@/domain/meetup-types";
+import { EVENT_RECRUITMENTS_HREF, type MeetupType } from "@/domain/meetup-types";
+import { MEETUP_NAV_LABELS } from "@/domain/navigation";
 import { postPath } from "@/domain/post-sharing";
 import type { Audience } from "@/lib/audience";
 import { appRequest } from "@/lib/api-client";
@@ -123,11 +122,11 @@ function StoriesSection({
               <span className="sl-story-card__stats">
                 <span>
                   <Heart size={13} aria-hidden="true" />
-                  {post.popularityScore ?? post.likes}
+                  {formatNumber(post.popularityScore ?? post.likes)}
                 </span>
                 <span>
                   <MessageCircle size={13} aria-hidden="true" />
-                  {post.comments}
+                  {formatNumber(post.comments)}
                 </span>
               </span>
             </a>
@@ -162,7 +161,7 @@ function RecruitSection({
   tinted?: boolean;
 }) {
   const isEvent = type === "event";
-  const label = MEETUP_TYPE_LABELS[type];
+  const label = MEETUP_NAV_LABELS[type];
   const showingSamples = posts.some(isJanuaryRecruitmentSample);
   return (
     <Section
@@ -181,7 +180,7 @@ function RecruitSection({
           {isEvent && (
             <Link className="sl-chip-link" href="/discover/saved">
               <BellRing size={14} aria-hidden="true" />
-              조건 저장·모집 알림
+              모집 알림 설정
             </Link>
           )}
           <MoreLink href={isEvent ? EVENT_RECRUITMENTS_HREF : "/lightning"}>
@@ -226,7 +225,7 @@ function GamesSection({ audience, tinted = false }: { audience: Audience; tinted
                 <span className="sl-game-card__body">
                   <span className="sl-game-card__genre">{game.genre}</span>
                   <strong>{game.title}</strong>
-                  <span className="sl-game-card__hook">{game.hook}</span>
+                  <span className="sl-game-card__hook">{game.summary}</span>
                   <span className="sl-game-card__players">
                     <UsersRound size={13} aria-hidden="true" />
                     {game.players}
@@ -252,7 +251,7 @@ function GamesSection({ audience, tinted = false }: { audience: Audience; tinted
 
 /** Host home: partner crews for staffing and co-hosting. */
 function CrewsSection({ tinted = false }: { tinted?: boolean }) {
-  const [crews, setCrews] = useState<CrewSummary[] | null>(null);
+  const [crews, setCrews] = useState<CrewSummary[] | null | undefined>(null);
   useEffect(() => {
     const controller = new AbortController();
     void appRequest<CrewPage<CrewSummary>>(
@@ -274,7 +273,7 @@ function CrewsSection({ tinted = false }: { tinted?: boolean }) {
         setCrews(ranked.slice(0, HOME_SECTION_LIMIT));
       })
       .catch(() => {
-        if (!controller.signal.aborted) setCrews([]);
+        if (!controller.signal.aborted) setCrews(undefined);
       });
     return () => controller.abort();
   }, []);
@@ -287,8 +286,10 @@ function CrewsSection({ tinted = false }: { tinted?: boolean }) {
       action={<MoreLink href="/players?tab=crews">크루 전체 보기</MoreLink>}
     >
       {crews === null ? (
-        <p className="sl-section__empty" role="status">
-          크루를 불러오고 있어요.
+        <LoadingSkeleton rows={3} label="크루를 불러오는 중" />
+      ) : crews === undefined ? (
+        <p className="sl-section__empty" role="alert">
+          크루를 불러오지 못했어요.
         </p>
       ) : crews.length ? (
         <div className="sl-section__grid">
@@ -328,7 +329,7 @@ function CrewsSection({ tinted = false }: { tinted?: boolean }) {
 }
 
 function PlayersSection({ signedIn, tinted = false }: { signedIn: boolean; tinted?: boolean }) {
-  const [players, setPlayers] = useState<PlayerCard[] | null>(null);
+  const [players, setPlayers] = useState<PlayerCard[] | null | undefined>(null);
   useEffect(() => {
     // The directory is members-only, so visitors get a sign-in prompt instead of a request.
     if (!signedIn) return;
@@ -345,7 +346,7 @@ function PlayersSection({ signedIn, tinted = false }: { signedIn: boolean; tinte
         setPlayers(ranked.slice(0, HOME_SECTION_LIMIT));
       })
       .catch(() => {
-        if (!controller.signal.aborted) setPlayers([]);
+        if (!controller.signal.aborted) setPlayers(undefined);
       });
     return () => controller.abort();
   }, [signedIn]);
@@ -366,8 +367,10 @@ function PlayersSection({ signedIn, tinted = false }: { signedIn: boolean; tinte
           </Link>
         </div>
       ) : players === null ? (
-        <p className="sl-section__empty" role="status">
-          플레이어를 불러오고 있어요.
+        <LoadingSkeleton rows={3} label="플레이어를 불러오는 중" />
+      ) : players === undefined ? (
+        <p className="sl-section__empty" role="alert">
+          플레이어를 불러오지 못했어요.
         </p>
       ) : players.length ? (
         <div className="sl-section__grid">
@@ -412,7 +415,7 @@ function PlayersSection({ signedIn, tinted = false }: { signedIn: boolean; tinte
 
 /** Host home: ready-to-run event templates. */
 function TemplatesSection({ tinted = false }: { tinted?: boolean }) {
-  const [items, setItems] = useState<LibraryPage["items"] | null>(null);
+  const [items, setItems] = useState<LibraryPage["items"] | null | undefined>(null);
   useEffect(() => {
     const controller = new AbortController();
     void appRequest<LibraryPage>("/api/library?kind=template", "GET", undefined, controller.signal)
@@ -429,7 +432,7 @@ function TemplatesSection({ tinted = false }: { tinted?: boolean }) {
         );
       })
       .catch(() => {
-        if (!controller.signal.aborted) setItems([]);
+        if (!controller.signal.aborted) setItems(undefined);
       });
     return () => controller.abort();
   }, []);
@@ -442,8 +445,10 @@ function TemplatesSection({ tinted = false }: { tinted?: boolean }) {
       action={<MoreLink href="/archive?kind=template">템플릿 전체 보기</MoreLink>}
     >
       {items === null ? (
-        <p className="sl-section__empty" role="status">
-          템플릿을 불러오고 있어요.
+        <LoadingSkeleton rows={3} label="템플릿을 불러오는 중" />
+      ) : items === undefined ? (
+        <p className="sl-section__empty" role="alert">
+          템플릿을 불러오지 못했어요.
         </p>
       ) : items.length ? (
         <div className="sl-section__grid">
@@ -452,7 +457,7 @@ function TemplatesSection({ tinted = false }: { tinted?: boolean }) {
               <span className="sl-template-card__top">
                 <span>{categoryName(item.category)}</span>
                 <span className="sl-template-card__price">
-                  {item.priceKRW ? item.priceKRW.toLocaleString("ko-KR") + "원" : "무료"}
+                  {item.priceKRW ? formatNumber(item.priceKRW) + "원" : "무료"}
                 </span>
               </span>
               <strong>{item.title}</strong>
@@ -466,7 +471,7 @@ function TemplatesSection({ tinted = false }: { tinted?: boolean }) {
                   <Clock3 size={13} aria-hidden="true" />
                   {item.durationMinutes}분
                 </span>
-                {item.recordedEvents > 0 && <span>운영 {item.recordedEvents}회</span>}
+                {item.recordedEvents > 0 && <span>운영 {formatNumber(item.recordedEvents)}회</span>}
               </span>
             </Link>
           ))}

@@ -123,11 +123,11 @@ export function QrScanner({
           disabled={disabled || loading}
           onClick={() => (running ? stop() : void start())}
         >
-          <Camera size={17} />
+          <Camera size={17} aria-hidden="true" />
           {loading ? "준비 중…" : running ? "카메라 끄기" : "카메라로 QR 읽기"}
         </button>
         <label className="participation-secondary ops-file">
-          <ImageIcon size={16} />
+          <ImageIcon size={16} aria-hidden="true" />
           사진에서 QR 읽기
           <input
             type="file"

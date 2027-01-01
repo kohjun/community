@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { EVENT_RECRUITMENTS_HREF, MEETUP_TYPE_LABELS } from "@/domain/meetup-types";
+import { EVENT_RECRUITMENTS_HREF } from "@/domain/meetup-types";
+import { MEETUP_NAV_LABELS } from "@/domain/navigation";
 import { shouldAdvanceCarousel } from "@/lib/carousel";
 import { trackEvent } from "@/lib/analytics-client";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,7 @@ const POSTERS = [
   {
     id: "events",
     eyebrow: "SLIPER PUBLIC EVENT",
-    title: MEETUP_TYPE_LABELS.event,
+    title: MEETUP_NAV_LABELS.event,
     description: "미션 레이스와 심리 추리 게임, 예능 파티를 오프라인에서 직접 체험해요.",
     href: EVENT_RECRUITMENTS_HREF,
     action: "이벤트·행사 찾아보기",
@@ -28,7 +29,7 @@ const POSTERS = [
   {
     id: "lightning",
     eyebrow: "소규모 번개 모임",
-    title: MEETUP_TYPE_LABELS.lightning,
+    title: MEETUP_NAV_LABELS.lightning,
     description: "시간과 취향이 맞는 사람들과 부담 없이 만나는 2~12명 번개를 찾아보세요.",
     href: "/lightning",
     action: "번개·모임 찾아보기",

@@ -1,19 +1,18 @@
 "use client";
+import { formatNumber } from "@/lib/ui-format";
+import { LoadingSkeleton } from "./ui/loading-skeleton";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { loginHref } from "@/domain/login-return";
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpenCheck,
-  CalendarDays,
-  Lightbulb,
-  MapPin,
-  Search,
-} from "lucide-react";
+import { BookOpenCheck, CalendarDays, Lightbulb, MapPin, Search } from "lucide-react";
 import { CATEGORIES, type CategorySlug } from "@/domain/categories";
-import type { PlaceHistoryPage, PlaceHistoryQuery } from "@/domain/place-history";
+import {
+  placeHistoryQuerySchema,
+  type PlaceHistoryPage,
+  type PlaceHistoryQuery,
+} from "@/domain/place-history";
 import { appRequest, RequestError } from "@/lib/api-client";
 import { ParticipationShell } from "./participation-shell";
 import { RecordCard, RecordPagination, recordDate } from "./record-list";
@@ -21,9 +20,9 @@ import { RecordCard, RecordPagination, recordDate } from "./record-list";
 export function PlaceHistoryLogin({ placeId }: { placeId: string }) {
   return (
     <ParticipationShell>
-      <section className="record-page record-empty">
-        <MapPin size={30} />
-        <h1>이 장소에서 쌓인 경험을 만나보세요</h1>
+      <section className="record-page record-empty place-history-page">
+        <MapPin size={30} aria-hidden="true" />
+        <h1>장소 기록</h1>
         <p>로그인하면 회원에게 공개된 완료 행사와 장소 운영 팁을 볼 수 있어요.</p>
         <Link className="participation-primary" href={loginHref("/places/" + placeId)}>
           로그인하고 장소 기록 보기
@@ -38,8 +37,8 @@ export function PlaceHistoryLogin({ placeId }: { placeId: string }) {
 export function PlaceHistoryUnavailable({ message }: { message: string }) {
   return (
     <ParticipationShell>
-      <section className="record-page record-empty">
-        <MapPin size={30} />
+      <section className="record-page record-empty place-history-page">
+        <MapPin size={30} aria-hidden="true" />
         <h1>장소 기록을 확인할 수 없어요</h1>
         <p role="alert">{message}</p>
         <Link className="participation-secondary" href="/map">
@@ -58,7 +57,7 @@ export function PlaceHistory({
 }) {
   const placeId = initial.venue.id;
   const [data, setData] = useState<PlaceHistoryPage | null>(initial);
-  const [filters, setFilters] = useState(initialFilters);
+  const [filters, applyFilters] = useState(initialFilters);
   const [q, setQ] = useState(initialFilters.q);
   const [category, setCategory] = useState<CategorySlug | "">(initialFilters.category ?? "");
   const [busy, setBusy] = useState(false);
@@ -66,6 +65,34 @@ export function PlaceHistory({
   const [needsLogin, setNeedsLogin] = useState(false);
   const [revision, setRevision] = useState(0);
   const sequence = useRef(0);
+  function setFilters(change: (previous: PlaceHistoryQuery) => PlaceHistoryQuery) {
+    const next = change(filters);
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(next)) {
+      if (!value || (key === "page" && value === 1) || (key === "tab" && value === "records"))
+        url.searchParams.delete(key);
+      else url.searchParams.set(key, String(value));
+    }
+    if (url.href !== window.location.href) window.history.pushState(null, "", url);
+    applyFilters(next);
+  }
+  useEffect(() => {
+    function restore() {
+      const params = new URL(window.location.href).searchParams;
+      const result = placeHistoryQuerySchema.safeParse({
+        q: params.get("q") ?? "",
+        category: params.get("category") || undefined,
+        tab: params.get("tab") ?? "records",
+        page: params.get("page") ?? "1",
+      });
+      const next = result.success ? result.data : initialFilters;
+      setQ(next.q);
+      setCategory(next.category ?? "");
+      applyFilters(next);
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [initialFilters]);
   useEffect(() => {
     if (revision === 0 && filters === initialFilters) return;
     const controller = new AbortController();
@@ -107,8 +134,7 @@ export function PlaceHistory({
     <ParticipationShell>
       <div className="record-page place-history-page">
         <Link className="record-backlink" href="/map">
-          <ArrowLeft size={14} />
-          이벤트 맵
+          <ArrowLeft size={14} aria-hidden="true" /> 이벤트 맵
         </Link>
         {error && (
           <section className="record-panel">
@@ -128,10 +154,9 @@ export function PlaceHistory({
           <>
             <header className="record-heading place-history-heading">
               <div>
-                <span className="record-kicker">SLIPER PLACE HISTORY</span>
                 <h1>{data.venue.name}</h1>
                 <p className="place-history-address">
-                  <MapPin size={14} />
+                  <MapPin size={14} aria-hidden="true" />
                   {data.venue.address}
                 </p>
               </div>
@@ -151,65 +176,59 @@ export function PlaceHistory({
               className="record-panel place-current-summary"
               aria-label="현재 공유 장소 정보"
             >
-              <div className="record-tags">
-                <span className="record-status">
+              <div className="event-meta">
+                <span className="place-fact">
                   {CATEGORIES.find((item) => item.slug === data.venue.categorySlug)?.name}
                 </span>
-                <span className="record-status">
-                  {{ indoor: "실내", outdoor: "야외", mixed: "실내 · 야외" }[data.venue.spaceType]}
+                <span className="place-fact">
+                  {{ indoor: "실내", outdoor: "야외", mixed: "실내외" }[data.venue.spaceType]}
                 </span>
-                <span className="record-status">
-                  {data.venue.isFree ? "무료 공간" : "유료 공간"}
-                </span>
+                <span className="place-fact">{data.venue.isFree ? "무료 공간" : "유료 공간"}</span>
                 {data.venue.capacity && (
-                  <span className="record-status">공간 정원 {data.venue.capacity}명</span>
+                  <span className="place-fact">정원 {formatNumber(data.venue.capacity)}명</span>
                 )}
               </div>
               <p className="record-note place-summary-description">{data.venue.description}</p>
               {data.venue.feeNote && (
                 <p className="record-note place-summary-description">
-                  이용 요금 안내: {data.venue.feeNote}
+                  이용 요금 {data.venue.feeNote}
                 </p>
               )}
               <small>
-                현재 장소 정보 · v{data.venue.version}. 각 행사 기록에는 연결 당시의 장소 정보가
-                보존돼요.
+                장소 정보 버전 {formatNumber(data.venue.version)}. 행사 기록에는 당시 정보가
+                남습니다.
               </small>
             </section>
             <div className="record-stat-grid" aria-label="회원에게 공개된 행사 기록 통계">
               <div>
                 <span>완료 행사 기록</span>
-                <strong>{data.stats.completedEvents.toLocaleString()}회</strong>
-                <small>회원에게 공개된 회고</small>
+                <strong>{formatNumber(data.stats.completedEvents)}회</strong>
               </div>
               <div>
                 <span>참가 확인</span>
-                <strong>{data.stats.attended.toLocaleString()}명</strong>
-                <small>완료 행사별 참가 확인 합계</small>
+                <strong>{formatNumber(data.stats.attended)}명</strong>
               </div>
               <div>
                 <span>QR 입장 확인</span>
-                <strong>{data.stats.qrAttended.toLocaleString()}명</strong>
-                <small>현장 입장에 근거한 참가</small>
+                <strong>{formatNumber(data.stats.qrAttended)}명</strong>
               </div>
               <div>
                 <span>담당자 참가 확인</span>
-                <strong>{data.stats.managerAttended.toLocaleString()}명</strong>
-                <small>담당자가 확인한 참가</small>
+                <strong>{formatNumber(data.stats.managerAttended)}명</strong>
               </div>
             </div>
             <p className="record-note place-history-stat-note">
-              내가 볼 수 있는 회원 공개 회고만 집계해요. 같은 사람이 여러 행사에 참가한 경우
-              행사마다 포함돼요.
+              회원에게 공개된 기록만 집계합니다. 같은 사람이 여러 행사에 참여하면 행사별로
+              계산합니다.
             </p>
-            <nav className="record-tabs" aria-label="장소 기록 종류">
+            <nav className="record-tabs ui-segments" aria-label="장소 기록 종류">
               <button
                 type="button"
                 aria-current={filters.tab === "records" ? "page" : undefined}
                 disabled={busy}
                 onClick={() => setFilters((before) => ({ ...before, tab: "records", page: 1 }))}
               >
-                <BookOpenCheck size={15} />
+                <BookOpenCheck size={15} aria-hidden="true" />
                 완료 행사
               </button>
               <button
@@ -218,13 +237,13 @@ export function PlaceHistory({
                 disabled={busy}
                 onClick={() => setFilters((before) => ({ ...before, tab: "tips", page: 1 }))}
               >
-                <Lightbulb size={15} />
-                운영 팁 {data.stats.tips.toLocaleString()}
+                <Lightbulb size={15} aria-hidden="true" />
+                운영 팁 {formatNumber(data.stats.tips)}
               </button>
             </nav>
             <form className="record-filters" onSubmit={submit}>
               <label>
-                행사 제목·운영 팁 검색
+                행사 제목이나 운영 팁 검색
                 <input
                   type="search"
                   value={q}
@@ -250,27 +269,25 @@ export function PlaceHistory({
                 </select>
               </label>
               <button className="participation-secondary" disabled={busy}>
-                <Search size={15} />
+                <Search size={15} aria-hidden="true" />
                 검색
               </button>
             </form>
             <section aria-live="polite" aria-busy={busy}>
               {busy ? (
-                <p className="record-note" role="status">
-                  장소 기록을 불러오고 있어요.
-                </p>
+                <LoadingSkeleton rows={3} label="장소 기록을 불러오고 있어요." />
               ) : (
                 <>
                   <p className="record-note place-history-result-count">
                     {filters.tab === "tips" ? "장소 운영 팁" : "완료 행사 기록"}{" "}
-                    {data.total.toLocaleString()}개 · 한 페이지에 최대 20개
+                    {formatNumber(data.total)}개
                   </p>
                   {!data.items.length ? (
                     <div className="record-empty">
-                      <BookOpenCheck size={28} />
+                      <BookOpenCheck size={28} aria-hidden="true" />
                       <h2>
                         {filters.tab === "tips"
-                          ? "다음 주최자를 위한 경험을 기다리고 있어요"
+                          ? "아직 공개된 운영 팁이 없어요"
                           : "아직 공개된 완료 행사 기록이 없어요"}
                       </h2>
                       <p>
@@ -288,17 +305,16 @@ export function PlaceHistory({
                   ) : (
                     <div className="place-tip-grid">
                       {data.items.map((item) => (
-                        <article className="place-tip-card" key={item.record.postId}>
-                          <span className="record-status">
-                            <Lightbulb size={12} />
-                            장소 운영 팁
-                          </span>
-                          <Link href={"/records/" + item.record.postId}>
-                            <h2>{item.record.title}</h2>
+                        <article className="ui-row place-tip-card" key={item.record.postId}>
+                          <Link className="ui-row-link" href={"/records/" + item.record.postId}>
+                            <h2>
+                              <Lightbulb size={12} aria-hidden="true" /> {item.record.title}{" "}
+                              <ArrowRight size={14} aria-hidden="true" />
+                            </h2>
                           </Link>
                           <div className="record-meta">
                             <span>
-                              <CalendarDays size={13} />
+                              <CalendarDays size={13} aria-hidden="true" />
                               {recordDate(item.record.endsAt)}
                             </span>
                             <span>
@@ -307,12 +323,8 @@ export function PlaceHistory({
                           </div>
                           <p className="place-tip-text place-tip-excerpt">{item.venueTips}</p>
                           <small>
-                            행사 당시 {item.venue.name} · 장소 v{item.venue.version}
+                            행사 당시 {item.venue.name} 버전 {formatNumber(item.venue.version)}
                           </small>
-                          <Link className="record-backlink" href={"/records/" + item.record.postId}>
-                            전체 회고 보기
-                            <ArrowRight size={14} />
-                          </Link>
                         </article>
                       ))}
                     </div>

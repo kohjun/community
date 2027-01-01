@@ -1,6 +1,7 @@
 "use client";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { CalendarDays, ChevronRight, Zap } from "lucide-react";
+import { CalendarDays, Zap } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 import { LIGHTNING_COMPOSE_HREF, MEETUP_TYPE_LABELS } from "@/domain/meetup-types";
 
@@ -30,7 +31,7 @@ export function RecruitmentTypeDialog({
             </span>
             <span className="sl-recruit-type__copy">
               <strong>{MEETUP_TYPE_LABELS.event}</strong>
-              <small>일정·장소·참가비를 정하고 외부 신청 링크로 참가자를 모아요.</small>
+              <small>일정, 장소, 참가비를 정하고 외부 신청 링크로 참가자를 모아요.</small>
             </span>
             <ChevronRight size={18} aria-hidden="true" />
           </button>

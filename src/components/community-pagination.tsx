@@ -1,7 +1,8 @@
 "use client";
 
-import { useId } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useId } from "react";
+import { formatNumber } from "@/lib/ui-format";
 import type { CommunityFeed } from "@/domain/community";
 
 export function CommunityPagination({
@@ -14,7 +15,7 @@ export function CommunityPagination({
   onChange: (page: number) => void;
 }) {
   const fieldId = useId();
-  const { page, totalPages, totalItems } = pagination;
+  const { page, totalPages } = pagination;
   const visiblePages = [
     ...new Set([
       1,
@@ -83,7 +84,7 @@ export function CommunityPagination({
             disabled={disabled}
             required
           />
-          <span>/ {totalPages.toLocaleString("ko-KR")}</span>
+          <span>/ {formatNumber(totalPages)}</span>
           <button disabled={disabled} type="submit">
             이동
           </button>
@@ -98,10 +99,6 @@ export function CommunityPagination({
           <span>다음</span> <ChevronRight size={16} aria-hidden="true" />
         </button>
       </nav>
-      <p>
-        {totalItems.toLocaleString("ko-KR")}개의 이야기 · {page.toLocaleString("ko-KR")} /{" "}
-        {totalPages.toLocaleString("ko-KR")} 페이지
-      </p>
     </div>
   );
 }

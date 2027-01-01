@@ -2,6 +2,21 @@
 import { useState, type ReactNode } from "react";
 import { getProfileAvatar } from "@/domain/profile-avatars";
 import { cn } from "@/lib/utils";
+import { Flag, Heart, Music, Orbit, Smile, UserRound } from "lucide-react";
+
+const icons = {
+  spark: UserRound,
+  heart: Heart,
+  game: Flag,
+  music: Music,
+  planet: Orbit,
+  smile: Smile,
+};
+
+export function AvatarSymbol({ id }: { id: keyof typeof icons }) {
+  const Icon = icons[id];
+  return <Icon size="60%" aria-hidden="true" />;
+}
 
 export function MemberAvatar({
   nickname,
@@ -37,7 +52,7 @@ export function MemberAvatar({
           onError={() => (upload ? setFailedPhoto(upload) : setFailedArt(source))}
         />
       ) : (
-        (fallback ?? ("symbol" in option ? option.symbol : "✦"))
+        (fallback ?? <AvatarSymbol id={"src" in option ? "spark" : option.id} />)
       )}
     </span>
   );

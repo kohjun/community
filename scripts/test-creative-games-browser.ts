@@ -409,10 +409,10 @@ try {
           );
         }
       }
-      await button(game + " 선택").click();
+      await page.getByRole("link", { name: game + " 선택", exact: true }).click();
       await button("게임방 만들기").waitFor();
       assert.equal(
-        await page.getByRole("heading", { name: /^함께할 게임 찾기/ }).count(),
+        await page.getByRole("heading", { name: /^웹게임/ }).count(),
         0,
         "inactive catalog is outside the accessibility tree",
       );
@@ -537,7 +537,7 @@ try {
         });
         await button("다음 단계").click();
         const archiveLink = page.getByRole("link", {
-          name: "이 게임 결과 다시 보기 · 24시간 보관",
+          name: "게임 결과 다시 보기 (24시간 보관)",
         });
         const target = await archiveLink.getAttribute("href");
         assert.ok(target);
@@ -560,7 +560,9 @@ try {
           throw e;
         }
         await page
-          .getByText("함께한 참가자만 같은 브라우저의 참가 연결로 볼 수 있어요.", { exact: false })
+          .getByText("참가한 브라우저에서 게임 종료 후 24시간 동안 확인할 수 있어요.", {
+            exact: false,
+          })
           .waitFor();
         await noOverflow("archived result");
         console.log("CLUE_OK", width);
@@ -583,7 +585,7 @@ try {
           );
         await page.getByLabel("정답 장소 이름", { exact: true }).fill("내 사진 속 장소");
         await button("테스트 지도에서 위치 선택").click();
-        await button("내 사진·정답 등록").click();
+        await button("사진과 정답 등록").click();
         await page.getByText("등록 완료", { exact: true }).waitFor();
         assert.equal(await button("게임 시작").isEnabled(), true);
         await noOverflow("member photo prep");

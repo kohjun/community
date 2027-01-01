@@ -94,7 +94,12 @@ export function PendingReviewPromptModal() {
         setQueue(eligible);
         if (eligible.length > 0 && !promptedThisVisit.current) {
           timer = setTimeout(() => {
-            if (!controller.signal.aborted) {
+            if (
+              !controller.signal.aborted &&
+              !document.querySelector(
+                'dialog[open], [role="dialog"]:not([data-state="closed"]), [role="alertdialog"]',
+              )
+            ) {
               promptedThisVisit.current = true;
               setOpen(true);
             }

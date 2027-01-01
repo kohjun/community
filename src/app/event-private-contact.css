@@ -29,7 +29,7 @@
   padding: 18px;
   border: 1px solid #dbeaff;
   border-radius: 14px;
-  background: #f5f9ff;
+  background: #fff;
   overflow-wrap: anywhere;
 }
 .event-private-contact-value > span {
@@ -45,7 +45,7 @@
   align-items: center;
   gap: 7px;
   margin-top: 8px;
-  font-size: 16px;
+  font-size: var(--ui-body);
   font-weight: 650;
   color: #0874dc;
 }
@@ -59,7 +59,7 @@
   margin: 10px 0 0;
   white-space: pre-wrap;
   color: #4f6075;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.6;
 }
 .event-private-contact-actions {
@@ -73,7 +73,7 @@
   min-height: 36px;
   padding: 8px;
   color: #69798c;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .event-private-contact-form fieldset {
   display: grid;
@@ -83,7 +83,7 @@
   margin: 18px 0 0;
 }
 .event-private-contact-form label {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 650;
   color: #334459;
 }
@@ -103,7 +103,7 @@
   background: #fff;
   color: #243348;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--ui-label);
 }
 .event-private-contact-form textarea {
   resize: vertical;
@@ -115,7 +115,7 @@
 }
 .event-private-contact-status {
   color: #0874dc;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.6;
 }
 .event-private-contact-dialog button:focus-visible,
@@ -131,6 +131,6 @@
   .event-private-contact-form input,
   .event-private-contact-form select,
   .event-private-contact-form textarea {
-    font-size: 16px;
+    font-size: var(--ui-body);
   }
 }

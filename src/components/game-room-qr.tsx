@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { Trigger as DialogTrigger } from "@radix-ui/react-dialog";
 import { Copy, Download, Maximize2, Minimize2, QrCode, RefreshCw } from "lucide-react";
 import { gameJoinUrl } from "@/domain/game-invite";
@@ -71,37 +72,32 @@ export function GameRoomQr({
         await document.exitFullscreen();
       else await panel.current?.requestFullscreen();
     } catch {
-      setNotice("이 브라우저에서는 크게 보기 화면을 그대로 이용해주세요.");
+      setNotice("전체 화면을 열지 못했어요. 현재 화면에서 QR 코드를 찍어주세요.");
     }
   }
   async function copy() {
     if (!code) return;
     try {
       await navigator.clipboard.writeText(code.url);
-      setNotice("참가 링크를 복사했어요.");
+      setNotice("");
     } catch {
-      setNotice("아래 참가 링크를 선택해 복사해주세요.");
+      setNotice("자동 복사가 차단됐어요. 아래 참가 링크를 선택해 복사해주세요.");
     }
   }
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <div className={styles.invitation}>
-        {isHost && (
+        {isHost && !error && (
           <div className={styles.preview}>
-            <span className={styles.eyebrow}>
-              <QrCode size={15} /> QR로 함께 모여요
-            </span>
             {code ? (
               <img src={code.image} width={180} height={180} alt="게임 참가 QR 코드" />
             ) : (
-              <div className={styles.placeholder} role="status">
-                {error ? "QR 준비가 필요해요" : "QR 코드를 만들고 있어요…"}
+              <div className={styles.placeholder}>
+                <LoadingSkeleton rows={1} label="QR 코드 만드는 중" />
               </div>
             )}
             <p>
-              휴대폰 카메라로 스캔하면
-              <br />
-              로그인 없이 바로 참가할 수 있어요.
+              <QrCode size={15} aria-hidden="true" /> QR 코드를 찍으면 로그인 없이 참가할 수 있어요.
             </p>
           </div>
         )}
@@ -109,31 +105,34 @@ export function GameRoomQr({
           <p role="alert" className={styles.error}>
             {error}
             <button type="button" onClick={() => setRetry((v) => v + 1)}>
-              <RefreshCw size={14} /> 다시 만들기
+              <RefreshCw size={14} aria-hidden="true" /> 다시 만들기
             </button>
           </p>
         )}
         <div className={styles.actions}>
           <DialogTrigger asChild>
             <button type="button" className={styles.button} disabled={!code}>
-              <Maximize2 size={16} />
+              <Maximize2 size={16} aria-hidden="true" />
               {isHost ? "QR 크게 보기" : "QR로 초대하기"}
             </button>
           </DialogTrigger>
-          {code && (
+          {code ? (
             <a className={styles.button} href={code.image} download={`sliper-game-${roomId}.png`}>
-              <Download size={16} />
+              <Download size={16} aria-hidden="true" />
               QR 저장
             </a>
+          ) : (
+            <button type="button" className={styles.button} disabled>
+              <Download size={16} aria-hidden="true" /> QR 저장
+            </button>
           )}
         </div>
       </div>
       <DialogContent ref={panel} className={styles.presentation}>
         <header className={styles.heading}>
-          <span className={styles.eyebrow}>
-            <QrCode size={16} /> SLIPER PLAY
-          </span>
-          <DialogTitle className={styles.title}>{title}</DialogTitle>
+          <DialogTitle className={styles.title}>
+            <QrCode size={16} aria-hidden="true" /> {title}
+          </DialogTitle>
           <DialogDescription className={styles.description}>
             휴대폰 카메라로 QR 코드를 비추고 게임방에 참가하세요.
           </DialogDescription>
@@ -161,17 +160,21 @@ export function GameRoomQr({
         <div className={styles.presentationActions}>
           {supportsFullscreen && (
             <button type="button" className={styles.button} onClick={() => void toggleFullscreen()}>
-              {fullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              {fullscreen ? (
+                <Minimize2 size={16} aria-hidden="true" />
+              ) : (
+                <Maximize2 size={16} aria-hidden="true" />
+              )}
               {fullscreen ? "전체 화면 나가기" : "전체 화면으로 보기"}
             </button>
           )}
           <button type="button" className={styles.button} onClick={() => void copy()}>
-            <Copy size={16} />
+            <Copy size={16} aria-hidden="true" />
             참가 링크 복사
           </button>
           {code && (
             <a className={styles.button} href={code.image} download={`sliper-game-${roomId}.png`}>
-              <Download size={16} />
+              <Download size={16} aria-hidden="true" />
               QR 저장
             </a>
           )}

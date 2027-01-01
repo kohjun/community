@@ -51,7 +51,7 @@ export function AuctionSettingsFields({
           onChange={(e) => onChange({ rounds: Number(e.target.value) })}
         />
         <small>
-          {capacity}명 기준 한 사람당 약 {turns}번 판매해요 · 참가자 수보다 많아야 해요
+          {capacity}명이면 한 사람당 약 {turns}번 판매해요. 라운드 수는 참가자 수보다 많아야 해요.
         </small>
       </label>
       <div className={rowClassName}>
@@ -69,7 +69,7 @@ export function AuctionSettingsFields({
               </option>
             ))}
           </select>
-          <small>게임 전용 머니예요 · 실제 결제 없음</small>
+          <small>게임 안에서만 쓰는 돈이에요. 실제 결제는 없어요.</small>
         </label>
         <label>
           물건당 입찰 시간

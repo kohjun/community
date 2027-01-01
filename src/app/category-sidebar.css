@@ -30,7 +30,6 @@
     max-height: calc(100dvh - 150px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
     scrollbar-color: #dce5ef transparent;
     padding: 4px 16px 8px 0;
     border-right: 1px solid #edf0f4;
@@ -39,7 +38,7 @@
   .community-category-sticky h2 {
     margin: 0 10px 14px;
     color: #8a94a2;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 650;
     line-height: 20px;
   }
@@ -81,12 +80,12 @@
 
   .community-category-nav button:hover {
     color: #29394e;
-    background: var(--sl-paper);
+    background: var(--ui-hover);
   }
 
   .community-category-nav button.active {
     color: #0875df;
-    background: #eef6ff;
+    background: #fff;
     font-weight: 750;
   }
 

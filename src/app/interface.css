@@ -1,0 +1,280 @@
+:root {
+  --ui-control-line: rgb(0 0 0 / 22%);
+  --ui-segment-selected: #edf0f4;
+  --ui-caption: 0.8125rem;
+  --ui-label: 0.875rem;
+  --ui-body: 1rem;
+  --ui-title: 1.25rem;
+  --ui-heading: clamp(1.5rem, 1.15rem + 1vw, 2rem);
+  --ui-radius: 16px;
+  --ui-control-radius: 8px;
+  --ui-hover: #f5f6f7;
+  --ui-focus: #075eb2;
+  scrollbar-gutter: stable;
+  scrollbar-color: #657389 #fff;
+}
+body {
+  background: #fff;
+  color: var(--sl-ink);
+  font-variant-numeric: tabular-nums;
+}
+:where(input, textarea, button, select) {
+  font-family: inherit;
+  font-variant-numeric: inherit;
+}
+.dialog-content .dialog-close {
+  border: 1px solid var(--ui-control-line);
+}
+/* A single selection track. Keep native links, buttons and radio keyboard behavior. */
+.ui-segments {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ui-control-line);
+  border-radius: 12px;
+  background: #fff;
+}
+.ui-segments:not([data-segment-layout="grid"]) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+.ui-segments[data-segment-size="content"] {
+  inline-size: fit-content;
+}
+.ui-segments > :is(button, a, label, span[aria-disabled]) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-inline-size: 0;
+  min-block-size: var(--segment-height, 38px);
+  margin: 0;
+  padding: 6px var(--segment-padding, 12px);
+  color: var(--sl-ink-3);
+  font-size: var(--ui-label);
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: keep-all;
+  text-align: center;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-radius: var(--ui-control-radius);
+  box-shadow: none;
+  cursor: pointer;
+}
+.ui-segments:not([data-segment-layout="grid"]) > :is(button, a, label, span[aria-disabled]) {
+  flex: 1 0 0;
+  min-inline-size: max-content;
+  white-space: nowrap;
+}
+.ui-segments[data-segment-size="content"] > :is(button, a, label, span[aria-disabled]) {
+  flex-basis: auto;
+}
+.ui-segments
+  > :is(button, a, label):where(
+    :not(:disabled, [aria-disabled="true"], :has(input:disabled))
+  ):hover {
+  background: var(--ui-hover);
+}
+.ui-segments
+  > :is(
+    [aria-pressed="true"],
+    [aria-selected="true"],
+    [aria-current]:not([aria-current="false"]),
+    label:has(input:checked)
+  ) {
+  background: var(--ui-segment-selected);
+  color: var(--ui-focus);
+  font-weight: 700;
+}
+.ui-segments > :is(:disabled, [aria-disabled="true"], label:has(input:disabled)) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.ui-segments > :is(:focus-visible, label:has(input:focus-visible)) {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .ui-segments {
+    --segment-height: 44px;
+  }
+}
+@media (forced-colors: active) {
+  .ui-segments
+    > :is(
+      [aria-pressed="true"],
+      [aria-selected="true"],
+      [aria-current="page"],
+      label:has(input:checked)
+    ) {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+:where(button, a, summary, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+main.participation-page {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: calc(var(--sl-container) + 2 * var(--sl-gutter));
+  margin-inline: auto;
+  padding-inline: var(--sl-gutter);
+}
+:where(.participation-page, .sl-main, .sl-footer) :where(h1, h2, h3, p, button, a) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.participation-page h1:not(.sr-only, .sl-sr-only),
+.post-detail-page h1 {
+  font-size: var(--ui-heading);
+  line-height: 1.35;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+.participation-page .policy-content > .safety-card {
+  padding-inline: 0;
+  padding-block: 1rem;
+  border: 0;
+  border-top: 1px solid var(--sl-line);
+  border-radius: 0;
+}
+.policy-content .safety-card > h2:first-child {
+  margin-top: 0;
+}
+.ui-skeleton,
+.sl-hero-quick__item,
+.sl-hero__stage {
+  min-width: 0;
+}
+:where(.participation-card, .safety-card, .marketplace-panel) > h2 {
+  font-size: var(--ui-title);
+}
+.participation-card,
+.safety-card {
+  border-radius: var(--ui-radius);
+  box-shadow: none;
+}
+:is(.participation-card, .safety-card) > :is(.participation-card, .safety-card) {
+  border: 0;
+  border-radius: var(--ui-control-radius);
+  box-shadow: none;
+}
+:where(.participation-page, .sl-header, .sl-footer)
+  :is(.participation-primary, .participation-secondary) {
+  min-height: 40px;
+  border-radius: var(--ui-control-radius);
+  font-size: var(--ui-label);
+  line-height: 1.4;
+  text-align: center;
+  white-space: normal;
+}
+.participation-page .participation-primary:not(:disabled) {
+  background-color: var(--sl-signature);
+  color: white;
+}
+.participation-page .participation-primary:not(:disabled):hover {
+  background-color: var(--sl-signature-hover);
+}
+.ui-number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ui-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* Keep one real link in the tab order. Other controls stay above its hit area. */
+.ui-row {
+  position: relative;
+  isolation: isolate;
+}
+.ui-row .ui-row-link {
+  position: static;
+}
+.ui-row .ui-row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+.ui-row .ui-row-action,
+.ui-row :is(a, button, input, label, select, textarea, summary, [role="button"]):not(.ui-row-link),
+.ui-row .post-author-profile {
+  position: relative;
+  z-index: 2;
+}
+.ui-row:has(.ui-row-link:focus-visible) {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+  background-color: var(--ui-hover);
+}
+.ui-row:has(.ui-row-link:focus-visible) .ui-row-link {
+  outline: none;
+}
+@media (hover: hover) {
+  .ui-row:hover,
+  :where(.participation-page, .sl-main) :is(li > a:only-child, tr:has(a), .inbox-item):hover {
+    background-color: var(--ui-hover);
+  }
+}
+.ui-skeleton {
+  inline-size: 100%;
+  padding-block: 0.75rem;
+}
+.ui-skeleton__row {
+  display: grid;
+  align-content: center;
+  gap: 0.625rem;
+  min-block-size: 5rem;
+}
+.ui-skeleton__row::before,
+.ui-skeleton__row::after {
+  content: "";
+  display: block;
+  block-size: 0.875rem;
+  inline-size: min(76%, 32rem);
+  background-color: var(--sl-line-soft);
+  border-radius: 0.25rem;
+}
+.ui-skeleton__row::after {
+  inline-size: min(45%, 17rem);
+  block-size: 0.75rem;
+}
+.write-dialog form[hidden] {
+  display: none;
+}
+@media (max-width: 48rem) {
+  :where(.participation-page, .sl-header, .write-dialog) :is(input, select, textarea) {
+    font-size: max(16px, var(--ui-body));
+  }
+}
+
+.participation-page :is(h1, h2) > svg[aria-hidden="true"],
+.onboarding-subtitle > svg,
+.login-explore > svg,
+.place-tip-card h2 > svg {
+  display: inline-block;
+  vertical-align: -0.12em;
+  flex-shrink: 0;
+}
+.ui-row .ui-row-link:has(h2) {
+  display: block;
+}
+.emap-form-header [data-slot="dialog-title"] svg {
+  display: inline-block;
+  vertical-align: text-bottom;
+}

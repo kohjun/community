@@ -81,7 +81,7 @@ function detailMarkup(overrides: Partial<CommunityPost> = {}, canWrite = true) {
     }),
   );
 }
-test("post rows expose actual detail links for title and excerpt while reaction controls remain buttons", () => {
+test("post rows expose one detail link spanning title and excerpt while reaction controls remain buttons", () => {
   const noop = () => {};
   const markup = renderToStaticMarkup(
     createElement(CommunityPostRow, {
@@ -94,8 +94,8 @@ test("post rows expose actual detail links for title and excerpt while reaction 
       onTag: noop,
     }),
   );
-  assert.equal((markup.match(new RegExp('href="/posts/' + post.id + '"', "g")) ?? []).length, 2);
-  assert.match(markup, /class="post-title-open"/);
+  assert.equal((markup.match(new RegExp('href="/posts/' + post.id + '"', "g")) ?? []).length, 1);
+  assert.match(markup, /class="post-title-open ui-row-link"/);
   assert.match(markup, /aria-label="새로운 게임 이야기 좋아요"/);
   assert.match(markup, /<button[^>]*aria-pressed="true"/);
 });

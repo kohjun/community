@@ -1,5 +1,30 @@
 "use client";
 import { SnapPangSettingsFields } from "./snap-pang-settings-fields";
+import { RACE_COUNTDOWN_SECONDS } from "@/domain/racing-game";
+import { ICE_COUNTDOWN_SECONDS, ICE_DURATION_MS } from "@/domain/ice-brawl";
+import {
+  FOLEY_FILM_MS,
+  DEFAULT_FOLEY_FILM,
+  FOLEY_FILMS,
+  FOLEY_MAX,
+  FOLEY_MIN,
+  FOLEY_RECORD_SECONDS,
+  FOLEY_VOTE_SECONDS,
+} from "@/domain/foley";
+import { FoleyFilmPicker } from "./foley-film-picker";
+import {
+  SECRET_CONFIRM_SECONDS,
+  SECRET_DURATION_SECONDS,
+  SECRET_MAX,
+  SECRET_MIN,
+  SECRET_PER_PLAYER,
+} from "@/domain/secret-mission";
+import {
+  WITNESS_ANSWER_SECONDS,
+  WITNESS_OBSERVE_SECONDS,
+  WITNESS_ROUNDS,
+  WITNESS_TOTAL,
+} from "@/domain/witness";
 import { SNAP_PANG_PRESET_META, snapPangSettingsFrom } from "@/domain/snap-pang";
 import { ClocktowerSettingsFields } from "./clocktower-settings-fields";
 import {
@@ -17,6 +42,7 @@ import { AuctionSettingsFields } from "./auction-settings-fields";
 import { TEMPERATURE_MODE_LABELS, temperatureSettingsFrom } from "@/domain/temperature-game";
 import { TOAST_MODE_INFO } from "@/domain/toast-game";
 import { useState } from "react";
+import { formatNumber } from "@/lib/ui-format";
 import { Check, ChevronDown, RefreshCw, Settings2, X } from "lucide-react";
 import type { GameRoomSettings, GameRoomView } from "@/domain/game-room";
 import {
@@ -50,28 +76,73 @@ export function GameRoomSettingsPanel({
         : config.gameType === "clue" ||
             config.gameType === "lobby" ||
             config.gameType === "snap-pang" ||
+            config.gameType === "racing" ||
+            config.gameType === "ice-brawl" ||
+            config.gameType === "witness" ||
             config.gameType === "clocktower"
           ? 2
-          : 3;
+          : config.gameType === "secret-mission"
+            ? SECRET_MIN
+            : config.gameType === "foley"
+              ? FOLEY_MIN
+              : 3;
   const maximum =
     config.gameType === "mafia"
       ? MAFIA_MAX_PLAYERS
       : config.gameType === "drawing" ||
           config.gameType === "clue" ||
+          config.gameType === "racing" ||
+          config.gameType === "ice-brawl" ||
           config.gameType === "snap-pang"
         ? 12
-        : 30;
+        : config.gameType === "secret-mission"
+          ? SECRET_MAX
+          : config.gameType === "foley"
+            ? FOLEY_MAX
+            : 30;
   const stale = open && version !== room.settingsVersion;
   const patch = (next: Partial<GameRoomSettings>) =>
     setDraft((value) => (value ? { ...value, ...next } : value));
   const load = () => {
+    setSaved(false);
     setDraft({ ...config });
     setVersion(room.settingsVersion!);
-    setSaved(false);
   };
   const info = [
     `정원 ${config.capacity}명`,
     `최소 ${config.minPlayers}명`,
+    ...(config.gameType === "foley"
+      ? [
+          FOLEY_FILMS[config.foleyFilm ?? DEFAULT_FOLEY_FILM].title,
+          `녹음 최대 ${FOLEY_RECORD_SECONDS / 60}분`,
+          `상영 ${FOLEY_FILM_MS / 1000}초`,
+          `투표 ${FOLEY_VOTE_SECONDS}초`,
+        ]
+      : []),
+    ...(config.gameType === "secret-mission"
+      ? [
+          `한 명당 미션 ${SECRET_PER_PLAYER}개`,
+          `도전 ${SECRET_DURATION_SECONDS / 60}분`,
+          `확인 ${SECRET_CONFIRM_SECONDS / 60}분`,
+        ]
+      : []),
+    ...(config.gameType === "witness"
+      ? [
+          `장면 ${WITNESS_ROUNDS}개, 총 ${WITNESS_TOTAL}문제`,
+          `관찰 ${WITNESS_OBSERVE_SECONDS}초`,
+          `답변 ${WITNESS_ANSWER_SECONDS}초`,
+        ]
+      : []),
+    ...(config.gameType === "ice-brawl"
+      ? [
+          "가로 화면",
+          `${ICE_DURATION_MS / 60000}분 개인전`,
+          `${ICE_COUNTDOWN_SECONDS}초 카운트다운`,
+        ]
+      : []),
+    ...(config.gameType === "racing"
+      ? ["가로 화면", "1.5km 기록 경쟁", `${RACE_COUNTDOWN_SECONDS}초 카운트다운`]
+      : []),
     ...(config.gameType === "clocktower"
       ? [
           CLOCKTOWER_WIN_RULE_META[config.clocktowerWinRule].label,
@@ -98,6 +169,14 @@ export function GameRoomSettingsPanel({
           DRAWING_MODES[config.drawingMode].title,
           `${config.drawingSets}바퀴`,
           `${config.drawingSeconds}초`,
+          ...(config.drawingMode === "live"
+            ? [
+                config.drawingChoices === 1
+                  ? "제시어 자동 배정"
+                  : `제시어 ${config.drawingChoices}개 중 선택`,
+                ["힌트 끔", "글자 수 힌트", "글자 수와 초성 힌트"][config.drawingHints],
+              ]
+            : []),
         ]
       : []),
     ...(config.gameType === "clue"
@@ -124,7 +203,7 @@ export function GameRoomSettingsPanel({
     ...(config.gameType === "auction"
       ? [
           `${config.auctionRounds}라운드`,
-          `${config.auctionInitialMoney.toLocaleString()}G`,
+          `${formatNumber(config.auctionInitialMoney)}G`,
           `입찰 ${config.auctionBidSeconds}초`,
         ]
       : []),
@@ -144,9 +223,15 @@ export function GameRoomSettingsPanel({
       <div className={styles.heading}>
         <div>
           <span className={styles.icon}>
-            <Settings2 size={17} />
+            <Settings2 size={17} aria-hidden="true" />
           </span>
           <h2>게임방 설정</h2>
+          {room.isHost && saved && (
+            <span role="status" className={styles.saved}>
+              <Check size={14} aria-hidden="true" />
+              <span className="sr-only">설정 저장됨</span>
+            </span>
+          )}
         </div>
         {room.isHost && (
           <button
@@ -159,8 +244,12 @@ export function GameRoomSettingsPanel({
               setOpen((v) => !v);
             }}
           >
-            {open ? "닫기" : "설정 변경"}
-            {open ? <X size={14} /> : <ChevronDown size={14} />}
+            {open ? "설정 닫기" : "설정 변경"}
+            {open ? (
+              <X size={14} aria-hidden="true" />
+            ) : (
+              <ChevronDown size={14} aria-hidden="true" />
+            )}
           </button>
         )}
       </div>
@@ -169,11 +258,7 @@ export function GameRoomSettingsPanel({
           <span key={text}>{text}</span>
         ))}
       </div>
-      {saved && (
-        <p className={styles.saved} role="status">
-          <Check size={14} /> 설정을 저장했어요. 참가자의 준비 상태는 유지돼요.
-        </p>
-      )}
+
       {open && room.isHost && draft && (
         <form
           id="room-settings-form"
@@ -183,20 +268,18 @@ export function GameRoomSettingsPanel({
             if (!busy && !stale) {
               const success = await onSave(draft, version);
               if (success) {
-                setOpen(false);
                 setSaved(true);
+                setOpen(false);
               }
             }
           }}
         >
-          <p className={styles.help}>
-            대기실에서 옵션을 바꿀 수 있어요. 저장해도 참가자의 준비·닉네임은 그대로 유지돼요.
-          </p>
+          <p className={styles.help}>설정을 바꿔도 참가자의 준비 상태와 닉네임은 유지돼요.</p>
           {stale && (
             <div className={styles.conflict} role="alert">
               <p>다른 창에서 설정을 변경했어요. 최신 설정을 확인한 뒤 다시 수정해주세요.</p>
               <button type="button" onClick={load}>
-                <RefreshCw size={14} /> 최신 설정 불러오기
+                <RefreshCw size={14} aria-hidden="true" /> 최신 설정 불러오기
               </button>
             </div>
           )}
@@ -267,6 +350,13 @@ export function GameRoomSettingsPanel({
               </select>
             </label>
           </div>
+          {config.gameType === "foley" && (
+            <FoleyFilmPicker
+              value={draft.foleyFilm ?? DEFAULT_FOLEY_FILM}
+              disabled={busy || stale}
+              onChange={(foleyFilm) => patch({ foleyFilm })}
+            />
+          )}
           {config.gameType === "clocktower" && (
             <ClocktowerSettingsFields
               value={clocktowerSettingsFrom(draft)}
@@ -483,7 +573,7 @@ export function GameRoomSettingsPanel({
             </button>
             <button type="submit" disabled={busy || stale || draft.capacity < room.players.length}>
               {busy ? "저장 중…" : "설정 저장"}
-              <Check size={15} />
+              <Check size={15} aria-hidden="true" />
             </button>
           </div>
         </form>

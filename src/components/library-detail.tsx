@@ -1,4 +1,6 @@
 "use client";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { formatNumber } from "@/lib/ui-format";
 import { LibraryPreparation } from "./library-preparation";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -146,63 +148,74 @@ export function LibraryDetail({
   return (
     <ParticipationShell>
       <Link className="participation-secondary" href={base}>
-        ← 아카이브
+        아카이브
       </Link>
-      <header className="marketplace-detail-header">
+      <header className="marketplace-detail-header archive-detail-heading">
+        <h1>{entry.title}</h1>
+        <p>{entry.summary}</p>
         <div className="marketplace-tags">
           <span>{CATEGORIES.find((c) => c.slug === entry.category)?.name}</span>
           <span>{entry.kind === "template" ? "이벤트 템플릿" : "룰북"}</span>
-          <span>
+          <span className={entry.status === "draft" ? "archive-kind-badge" : undefined}>
             {entry.status === "draft" ? "비공개 초안" : `발행 v${entry.publishedVersion}`}
           </span>
           {entry.tags.map((t) => (
             <span key={t}>#{t}</span>
           ))}
         </div>
-        <h1>{entry.title}</h1>
-        <p>{entry.summary}</p>
         {entry.status === "published" && <RelatedTopics tags={entry.tags} />}
         {entry.status === "draft" && (
           <p className="library-save-message">
-            작성자만 볼 수 있는 초안이에요. 편집 화면에서 이용 조건을 확인하고 첫 버전을
-            발행해주세요.
+            작성자만 볼 수 있어요. 편집 화면에서 이용 조건을 확인한 뒤 발행하세요.
           </p>
         )}
         {entry.status === "published" && entry.draftContent && (
           <p className="library-save-message">
-            아직 발행하지 않은 변경 사항이 있어요. 아래 본문은 현재 발행본이며, 초안은 편집 화면에서
-            확인할 수 있어요.
+            현재 발행본입니다. 저장한 변경 사항은 초안 편집에서 확인하세요.
           </p>
         )}
         <div className="marketplace-meta">
           <span>
-            <Users size={16} />
+            <Users aria-hidden="true" size={16} />
             권장{" "}
             {entry.minPlayers === entry.maxPlayers
-              ? entry.minPlayers
-              : `${entry.minPlayers}–${entry.maxPlayers}`}
+              ? formatNumber(entry.minPlayers)
+              : `${formatNumber(entry.minPlayers)}–${formatNumber(entry.maxPlayers)}`}
             명
           </span>
           <span>
-            <Clock3 size={16} />
-            {entry.durationMinutes}분
+            <Clock3 aria-hidden="true" size={16} />
+            {formatNumber(entry.durationMinutes)}분
           </span>
           <span>원저작자 {entry.author}</span>
           <strong className="marketplace-price">
             {entry.priceKRW
-              ? `자료 ${entry.priceKRW.toLocaleString("ko-KR")}원`
+              ? `자료 ${formatNumber(entry.priceKRW)}원`
               : entry.status === "draft"
                 ? "무료 자료"
                 : "무료 공개"}
           </strong>
         </div>
-        <LibraryDiscoveryConditions metadata={entry.discoveryMetadata ?? null} />
+        {entry.discoveryMetadata &&
+          (entry.discoveryMetadata.environment ||
+            entry.discoveryMetadata.preparationDifficulty ||
+            entry.discoveryMetadata.requiredStaff != null) && (
+            <LibraryDiscoveryConditions metadata={entry.discoveryMetadata} />
+          )}
         <p className="marketplace-disclaimer">
           {entry.recordedEvents
-            ? `진행 기록 ${entry.recordedEvents}회 · 참가 기록 ${entry.recordedPlayers}명. 종료된 행사에서 담당자가 기록한 참가 내역이며 품질 인증은 아니에요.`
-            : "커뮤니티가 공유한 자료예요. 아직 이 자료로 진행한 완료 행사의 참가 기록은 없어요."}
+            ? `완료 행사 ${formatNumber(entry.recordedEvents)}회, 참가 기록 ${formatNumber(entry.recordedPlayers)}명. 담당자가 확인한 기록이며 품질 인증과는 별개예요.`
+            : "아직 이 자료를 사용한 행사 기록이 없어요."}
         </p>
-        <div className="marketplace-actions">
+        <div className="marketplace-actions archive-detail-actions">
+          {entry.canHost && (
+            <Link
+              href={`/archive/${entry.id}/host`}
+              className={confirmDelete ? "participation-secondary" : "participation-primary"}
+            >
+              이 자료로 모임 열기
+            </Link>
+          )}
           {authenticated && entry.status === "published" && (
             <>
               <Link href="/archive/purchases" className="participation-secondary">
@@ -215,14 +228,9 @@ export function LibraryDetail({
           )}
           {entry.payload && entry.status === "published" && (
             <a className="participation-secondary" href={`/api/library/${entry.id}/download`}>
-              <Download size={16} />
+              <Download aria-hidden="true" size={16} />
               마크다운 다운로드
             </a>
-          )}
-          {entry.canHost && (
-            <Link href={`/archive/${entry.id}/host`} className="participation-primary">
-              이 자료로 모임 열기
-            </Link>
           )}
           {entry.canDerive && entry.publishedVersion > 0 && (
             <button
@@ -237,7 +245,7 @@ export function LibraryDetail({
           {entry.isMine && (
             <>
               <Link href={`${base}/${entry.id}/edit`} className="participation-secondary">
-                초안 편집·발행
+                초안 편집 및 발행
               </Link>
               <button
                 className="participation-secondary"
@@ -245,16 +253,16 @@ export function LibraryDetail({
                 disabled={busy}
                 onClick={() => setConfirmDelete(true)}
               >
-                삭제
+                자료 삭제
               </button>
             </>
           )}
         </div>
         {confirmDelete && (
           <div className="marketplace-alert">
-            <p>자료를 삭제할까요? 이미 개설된 행사의 진행 가이드는 보존돼요.</p>
+            <p>자료를 삭제할까요? 이미 개설한 행사의 가이드는 남아요.</p>
             <button className="participation-primary" disabled={busy} onClick={() => void remove()}>
-              삭제하기
+              자료 삭제 확인
             </button>
             <button
               className="participation-secondary"
@@ -286,9 +294,7 @@ export function LibraryDetail({
           version={entry.publishedVersion}
         />
       )}
-      {entry.payload && (
-        <LibraryPlaybook key={entry.updatedAt} payload={entry.payload} summary={entry.summary} />
-      )}
+      {entry.payload && <LibraryPlaybook key={entry.updatedAt} payload={entry.payload} />}
       <section className="marketplace-section">
         <h2>이용 조건과 출처</h2>
         <LibraryUsageTerms
@@ -301,7 +307,7 @@ export function LibraryDetail({
             className="library-source-link"
             href={`/archive/${entry.sourceVersion.entryId}?version=${entry.sourceVersion.number}`}
           >
-            원본 자료: {entry.sourceVersion.title} · v{entry.sourceVersion.number}
+            원본 자료 {entry.sourceVersion.title} v{entry.sourceVersion.number}
           </Link>
         )}
         {entry.sourceRecordPostId && (
@@ -310,7 +316,7 @@ export function LibraryDetail({
           </Link>
         )}
         {(entry.sourceVersionId || entry.sourceRecordPostId) && (
-          <p>파생 출처를 연결해도 원본의 유료·비공개 자료 열람 권한이 생기지는 않아요.</p>
+          <p>파생 출처를 연결해도 원본의 유료 또는 비공개 자료 열람 권한이 생기지는 않아요.</p>
         )}
       </section>
       {!entry.payload && (
@@ -324,7 +330,7 @@ export function LibraryDetail({
         />
       )}
       {entry.publishedVersion > 0 && (
-        <Suspense fallback={<p className="marketplace-disclaimer">버전 이력을 준비하고 있어요.</p>}>
+        <Suspense fallback={<LoadingSkeleton label="버전 이력을 불러오는 중" />}>
           <LibraryVersionPanel
             entryId={entry.id}
             currentVersion={entry.publishedVersion}
@@ -397,7 +403,7 @@ function LibraryPurchaseManagement({ entryId }: { entryId: string }) {
       setSelected(null);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "처리하지 못했어요.");
+      setError(err instanceof Error ? err.message : "구매 요청의 검토 결과를 저장하지 못했어요.");
     } finally {
       setBusy(false);
     }
@@ -412,7 +418,7 @@ function LibraryPurchaseManagement({ entryId }: { entryId: string }) {
             승인해주세요.
           </p>
           <Link href="/archive/purchases?scope=selling" className="library-source-link">
-            버전·이용 조건이 보관된 새 판매 관리 →
+            버전별 판매 관리
           </Link>
         </div>
         <button className="participation-secondary" disabled={busy} onClick={() => void load()}>
@@ -425,11 +431,12 @@ function LibraryPurchaseManagement({ entryId }: { entryId: string }) {
         </p>
       )}
       {page?.items.map((request) => (
-        <div className="marketplace-request" key={request.userPublicId}>
+        <div className="marketplace-request ui-row" key={request.userPublicId}>
           <div>
             <strong>{request.nickname}</strong>
             <p>
-              {request.externalReference} · {request.amountKRW.toLocaleString()}원
+              구매 번호 {request.externalReference}{" "}
+              <span className="ui-number">{formatNumber(request.amountKRW)}원</span>
             </p>
             <small>{request.note}</small>
           </div>
@@ -445,12 +452,13 @@ function LibraryPurchaseManagement({ entryId }: { entryId: string }) {
           </span>
           {["pending", "approved"].includes(request.status) && (
             <button
-              className="participation-secondary"
+              className="participation-secondary ui-row-link"
+              aria-label={request.nickname + " 구매 요청 검토"}
               type="button"
               disabled={busy}
               onClick={() => setSelected(request)}
             >
-              처리
+              구매 요청 검토
             </button>
           )}
         </div>
@@ -486,16 +494,15 @@ function LibraryPurchaseManagement({ entryId }: { entryId: string }) {
           </label>
           <label>
             <input name="paymentChecked" type="checkbox" />
-            외부 플랫폼에서 이 구매 번호와 {selected.amountKRW.toLocaleString()}원 결제를
-            확인했어요.
+            외부 플랫폼에서 이 구매 번호와 {formatNumber(selected.amountKRW)}원 결제를 확인했어요.
           </label>
           <label className="marketplace-field">
-            처리 사유 (반려·회수 시 필수)
+            처리 사유 (반려 또는 회수 시 필수)
             <textarea name="note" rows={3} maxLength={500} />
           </label>
           <div className="marketplace-actions">
             <button className="participation-primary" disabled={busy}>
-              처리 완료
+              검토 결과 저장
             </button>
             <button
               className="participation-secondary"
@@ -506,7 +513,7 @@ function LibraryPurchaseManagement({ entryId }: { entryId: string }) {
             </button>
           </div>
           <small>
-            이 버튼은 실제 결제·환불을 수행하지 않아요. 외부 플랫폼 처리 결과를 확인한 뒤 이용
+            이 버튼은 실제 결제 및 환불을 수행하지 않아요. 외부 플랫폼 처리 결과를 확인한 뒤 이용
             권한을 변경해요.
           </small>
         </form>

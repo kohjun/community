@@ -3,7 +3,7 @@ import { ParticipationShell } from "@/components/participation-shell";
 import { ArchiveHeading } from "@/components/archive-heading";
 import { ArchiveNavigation } from "@/components/workspace-navigation";
 import { RecordsList, RecordsLogin } from "@/components/record-list";
-import { archiveRecordsHref } from "@/domain/workspace-navigation";
+
 import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { getDatabase } from "@/db/client";
@@ -39,7 +39,7 @@ export default async function Page({
         {actor ? (
           <RecordsList {...(libraryId ? { libraryId } : {})} embedded />
         ) : (
-          <RecordsLogin returnTo={archiveRecordsHref(libraryId)} embedded />
+          <RecordsLogin returnTo={"/archive?" + params} embedded />
         )}
       </ParticipationShell>
     );

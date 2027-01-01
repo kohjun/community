@@ -18,12 +18,12 @@ export const CHARACTER_AVATARS = [
 ] as const;
 
 export const SYMBOL_AVATARS = [
-  { id: "spark", label: "반짝임", symbol: "✦" },
-  { id: "heart", label: "하트", symbol: "♡" },
-  { id: "game", label: "깃발", symbol: "⚑" },
-  { id: "music", label: "음표", symbol: "♫" },
-  { id: "planet", label: "행성", symbol: "◉" },
-  { id: "smile", label: "미소", symbol: "☺" },
+  { id: "spark", label: "사람" },
+  { id: "heart", label: "하트" },
+  { id: "game", label: "깃발" },
+  { id: "music", label: "음표" },
+  { id: "planet", label: "행성" },
+  { id: "smile", label: "미소" },
 ] as const;
 
 const avatarOptions = [...SYMBOL_AVATARS, ...CHARACTER_AVATARS];

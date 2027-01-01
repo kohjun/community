@@ -705,9 +705,12 @@ export class SoundManager {
   updateBgm(token: number, patch: { variant?: string | null; intensity?: number }): void {
     const claim = this.claims.find((c) => c.token === token);
     if (!claim) return;
+    // A lobby-only variant may need to clear before the microphone opens.
+    const fadeOut =
+      patch.variant === null && claim.variant ? this.trackFor(claim)?.track.fadeOutMs : undefined;
     if (patch.variant !== undefined) claim.variant = patch.variant ?? null;
     if (patch.intensity !== undefined) claim.intensity = clamp(patch.intensity, 0, 1);
-    this.syncBgm();
+    this.syncBgm(fadeOut);
   }
 
   /**
@@ -846,19 +849,25 @@ export class SoundManager {
       this.voice = voice;
       voice.start(fadeInSec);
     };
-    const procedural = () =>
-      new ProceduralBgmVoice(this.kit!, this.duckGain!, BGM_MOODS[track.mood], track.key, volume);
+    const startFallback = () => {
+      if (track.mood === null) {
+        this.voiceTrackKey = null;
+        return;
+      }
+      startVoice(
+        new ProceduralBgmVoice(this.kit!, this.duckGain!, BGM_MOODS[track.mood], track.key, volume),
+      );
+    };
 
     const fileSrc = resolveBgmFile(track);
     if (!fileSrc) {
-      startVoice(procedural());
+      startFallback();
       return;
     }
     void this.loadAudioBuffer(fileSrc, this.bgmBuffers).then((buffer) => {
       if (load !== this.voiceLoad || this.voiceTrackKey !== track.key || !this.duckGain) return;
-      startVoice(
-        buffer ? new FileBgmVoice(ctx, this.duckGain, buffer, track.key, volume) : procedural(),
-      );
+      if (buffer) startVoice(new FileBgmVoice(ctx, this.duckGain, buffer, track.key, volume));
+      else startFallback();
     });
   }
 }

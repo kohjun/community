@@ -153,8 +153,8 @@ export const STATUS_LABELS: Record<ApplicationStatus, string> = {
   confirmed: "참가 확정",
   cancelled: "신청 취소",
   expired: "결제 기한 만료",
-  refunded: "취소·환불 처리 완료",
-  review: "결제 확인 · 담당자 확인 필요",
+  refunded: "취소 및 환불 처리 완료",
+  review: "결제 확인, 담당자 확인 필요",
 };
 
 export const externalClaimSchema = applicationSchema

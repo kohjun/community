@@ -1,6 +1,8 @@
 "use client";
+import review from "./community-review.module.css";
 import { loginHref } from "@/domain/login-return";
 import Link from "next/link";
+import { formatNumber } from "@/lib/ui-format";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Handshake, MapPin, Plus, Search, Users } from "lucide-react";
 import { ParticipationShell } from "./participation-shell";
@@ -91,27 +93,21 @@ export function CrewDirectory({
   const content = (
     <>
       <section className={embedded ? "people-section-heading" : "crew-hero"}>
-        <div>
-          {!embedded && (
-            <span className="crew-eyebrow">
-              <Handshake size={15} />
-              함께 만드는 크루
-            </span>
-          )}
-          {embedded ? <h2>같이 만들고, 오래 놀아요</h2> : <h1>같이 만들고, 오래 놀아요</h1>}
-          <p>한 번의 행사에서 시작해, 다음 에피소드까지 함께할 팀을 찾아보세요.</p>
+        <div className={review.withIcon}>
+          <Handshake size={15} aria-hidden="true" />
+          {embedded ? <h2>크루 찾기</h2> : <h1>크루 찾기</h1>}
         </div>
         <Link
           className={canWrite ? "participation-primary" : "participation-secondary"}
           href={canWrite ? "/crews/new" : loginHref("/crews/new")}
         >
-          <Plus size={16} />
+          <Plus size={16} aria-hidden="true" />
           크루 만들기
         </Link>
       </section>
       <form className="crew-search" onSubmit={search}>
         <div className="crew-search-input">
-          <Search size={17} />
+          <Search size={17} aria-hidden="true" />
           <input
             disabled={busy}
             type="search"
@@ -135,40 +131,46 @@ export function CrewDirectory({
             </option>
           ))}
         </select>
-        <button className="participation-primary" disabled={busy}>
+        <button className="participation-secondary" disabled={busy}>
           검색
         </button>
       </form>
-      <div className="crew-filter-tabs" aria-label="크루 목록 선택">
-        <button
-          type="button"
-          aria-pressed={!query.mine}
-          className={!query.mine ? "active" : ""}
-          disabled={busy}
-          onClick={() => {
-            const next = { ...draft, mine: false };
-            setDraft(next);
-            void load(next);
-          }}
+      <div className="crew-filter-tabs">
+        <div
+          className={canWrite ? "ui-segments" : undefined}
+          data-segment-size="content"
+          role="group"
+          aria-label="크루 목록 선택"
         >
-          모든 크루
-        </button>
-        {canWrite && (
           <button
             type="button"
-            aria-pressed={query.mine}
-            className={query.mine ? "active" : ""}
+            className={canWrite ? undefined : "crew-text-button"}
+            aria-pressed={!query.mine}
             disabled={busy}
             onClick={() => {
-              const next = { ...draft, mine: true };
+              const next = { ...draft, mine: false };
               setDraft(next);
               void load(next);
             }}
           >
-            내 크루
+            모든 크루
           </button>
-        )}
-        <span>{data.total.toLocaleString()}개 크루</span>
+          {canWrite && (
+            <button
+              type="button"
+              aria-pressed={query.mine}
+              disabled={busy}
+              onClick={() => {
+                const next = { ...draft, mine: true };
+                setDraft(next);
+                void load(next);
+              }}
+            >
+              내 크루
+            </button>
+          )}
+        </div>
+        <span>{formatNumber(data.total)}개 크루</span>
       </div>
       {error && (
         <p className="crew-alert" role="alert">
@@ -181,31 +183,31 @@ export function CrewDirectory({
       <div className="crew-directory" aria-busy={busy}>
         {data.items.map((crew) => (
           <Link className="crew-card" key={crew.id} href={"/crews/" + crew.id}>
+            <h2>{crew.name}</h2>
             <div className="crew-card-top">
               <span className="crew-symbol">
-                <Handshake size={24} />
+                <Handshake size={24} aria-hidden="true" />
               </span>
               <span className={"crew-state " + (crew.archived ? "is-muted" : "")}>
                 {crew.archived ? "보관된 크루" : crew.recruiting ? "멤버 모집 중" : "모집 마감"}
               </span>
-              <ArrowUpRight size={16} />
+              <ArrowUpRight size={16} aria-hidden="true" />
             </div>
-            <h2>{crew.name}</h2>
             <p>{crew.description}</p>
             <div className="crew-card-meta">
               <span>
-                <MapPin size={14} />
+                <MapPin size={14} aria-hidden="true" />
                 {crew.region || "지역 자유"}
               </span>
               <span>{CATEGORIES.find((c) => c.slug === crew.category)?.name}</span>
             </div>
             <div className="crew-card-bottom">
               <span>
-                <Users size={14} />
+                <Users size={14} aria-hidden="true" />
                 {crew.memberCount}/{crew.capacity}명
               </span>
               <span>
-                행사 {crew.eventCount}회 · 기여 {crew.contributionCount}건
+                행사 {formatNumber(crew.eventCount)}회 기여 {formatNumber(crew.contributionCount)}건
               </span>
             </div>
             {crew.myRole && (
@@ -221,9 +223,8 @@ export function CrewDirectory({
         ))}
         {!data.items.length && (
           <section className="crew-empty">
-            <Users size={28} />
+            <Users size={28} aria-hidden="true" />
             <h2>{query.mine ? "아직 함께하는 크루가 없어요." : "조건에 맞는 크루가 없어요."}</h2>
-            <p>관심 있는 크루를 찾거나, 새로운 팀을 만들어보세요.</p>
           </section>
         )}
       </div>

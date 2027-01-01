@@ -2,7 +2,7 @@ import type { LibraryDiscoveryMetadata } from "@/domain/library";
 import styles from "./library-discovery.module.css";
 
 export const LIBRARY_DIFFICULTY_LABELS = { easy: "쉬움", standard: "보통", advanced: "높음" };
-export const LIBRARY_ENVIRONMENT_LABELS = { indoor: "실내", outdoor: "실외", mixed: "실내·외" };
+export const LIBRARY_ENVIRONMENT_LABELS = { indoor: "실내", outdoor: "실외", mixed: "실내외" };
 
 export function LibraryDiscoveryConditions({
   metadata,

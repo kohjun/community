@@ -5,15 +5,28 @@ import { ParticipationLogin, ParticipationShell } from "@/components/participati
 import { PaymentReconciliationPanel } from "@/components/payment-reconciliation";
 import { AppError } from "@/server/errors";
 export const dynamic = "force-dynamic";
-export default async function Page({ params }: { params: Promise<{ postId: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ postId: string }>;
+  searchParams: Promise<{ page?: string | string[] }>;
+}) {
   const actor = await currentActor();
   if (!actor) return <ParticipationLogin />;
   const { postId } = await params;
+  const requestedPage = (await searchParams).page;
+  const page = typeof requestedPage === "string" ? Number(requestedPage) : 1;
+  const currentPage = Number.isInteger(page) && page > 0 && page <= 10000 ? page : 1;
   try {
     return (
       <PaymentReconciliationPanel
-        key={postId}
-        initial={await paymentReconciliationService(getDatabase()).overview(actor, postId)}
+        key={postId + ":" + currentPage}
+        initial={await paymentReconciliationService(getDatabase()).overview(
+          actor,
+          postId,
+          currentPage,
+        )}
       />
     );
   } catch (cause) {

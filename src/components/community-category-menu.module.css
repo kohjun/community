@@ -2,53 +2,56 @@
   display: none;
 }
 
+.desktop {
+  display: flex;
+  flex-wrap: wrap;
+  --segment-padding: 9px;
+}
+.desktop > button {
+  flex: 1 0 auto;
+}
+
 @media (max-width: 720px) {
   nav.desktop {
     display: none;
   }
 
   .mobile {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
+    display: grid;
+    grid-template-columns: 0.8fr 1.25fr 1.25fr 0.8fr 1.35fr;
+    --segment-padding: 1px;
     margin: 0 var(--sl-gutter) 14px;
   }
 
-  .mobile > button,
+  nav.mobile > button,
   .more > summary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    height: 34px;
-    padding: 0 7px;
-    border: 1px solid var(--sl-line);
-    border-radius: 999px;
-    background: var(--sl-surface);
-    color: var(--sl-ink-3);
-    font-size: 12px;
-    font-weight: 550;
-    white-space: nowrap;
+    font-size: var(--ui-caption);
   }
 
-  .mobile > button.active,
+  .more > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--segment-height, 38px);
+    border-radius: var(--ui-control-radius);
+    color: var(--sl-ink-3);
+    font-weight: 600;
+  }
+
   .more > summary.active {
-    border-color: var(--sl-accent-line);
-    background: var(--sl-accent-soft);
-    color: var(--sl-accent-2);
+    background: var(--ui-segment-selected);
+    color: var(--ui-focus);
     font-weight: 650;
   }
 
   .more {
     position: relative;
-    flex: 1;
     min-width: 0;
   }
 
   .more > summary {
-    gap: 4px;
-    width: max-content;
+    gap: 2px;
+    width: 100%;
     max-width: 100%;
     margin-left: auto;
     cursor: pointer;
@@ -102,13 +105,13 @@
 
   .menu button:hover,
   .menu button.menuActive {
-    background: var(--sl-accent-soft);
+    background: var(--ui-hover);
     color: var(--sl-accent-2);
   }
 
-  .mobile button:focus-visible,
+  .menu button:focus-visible,
   .mobile summary:focus-visible {
     outline: 2px solid var(--sl-accent);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 }

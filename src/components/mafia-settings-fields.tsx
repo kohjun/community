@@ -78,7 +78,7 @@ export function MafiaSettingsFields({
         />
         <div className={styles.summary} aria-live="polite">
           <strong>{capacity}명 기준 역할 배정</strong>
-          {mafiaRoleCountsSummary(capacity, value.includeJester)}
+          {mafiaRoleCountsSummary(capacity, value.includeJester).replaceAll(" · ", ", ")}
         </div>
         <MafiaRoleGuide />
       </GameSettingSection>

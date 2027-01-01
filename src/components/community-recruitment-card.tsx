@@ -21,16 +21,7 @@ import { usePostRead } from "@/lib/use-read-posts";
 import { cn } from "@/lib/utils";
 import { isJanuaryRecruitmentSample } from "@/demo/january-recruitments";
 
-const eventDateFormatter = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul",
-  month: "long",
-  day: "numeric",
-  weekday: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-const eventFeeFormatter = new Intl.NumberFormat("ko-KR");
+import { formatDateTime, formatNumber } from "@/lib/ui-format";
 
 export function CommunityRecruitmentCard({
   post,
@@ -71,7 +62,7 @@ export function CommunityRecruitmentCard({
   const start = post.eventStartsAt ? new Date(post.eventStartsAt) : null;
   const validStart = start && !Number.isNaN(start.getTime()) ? start : null;
   const eventDate = validStart
-    ? eventDateFormatter.format(validStart)
+    ? formatDateTime(validStart)
     : post.eventDate?.trim() || "일정 확인 필요";
   const amount = post.eventAmountKRW;
   const fee =
@@ -80,7 +71,7 @@ export function CommunityRecruitmentCard({
       : typeof amount === "number" && Number.isFinite(amount) && amount >= 0
         ? amount === 0
           ? "무료"
-          : `${eventFeeFormatter.format(amount)}원`
+          : `${formatNumber(amount)}원`
         : post.eventFee?.trim() || "참가비 확인 필요";
   const open = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!shouldOpenPostModal(event)) return;
@@ -89,8 +80,13 @@ export function CommunityRecruitmentCard({
   };
 
   return (
-    <article className={cn("recruitment-card", cancelled && "recruitment-card-cancelled")}>
-      <a className="recruitment-card-open" href={href} onClick={open} aria-labelledby={titleId}>
+    <article className={cn("recruitment-card ui-row", cancelled && "recruitment-card-cancelled")}>
+      <a
+        className="recruitment-card-open ui-row-link"
+        href={href}
+        onClick={open}
+        aria-labelledby={titleId}
+      >
         {showImage && (
           <div className="recruitment-card-cover" aria-hidden="true">
             {image ? (
@@ -109,10 +105,14 @@ export function CommunityRecruitmentCard({
           </div>
         )}
         <div className="recruitment-card-body">
+          <h3 id={titleId} className={cn("recruitment-card-title", isRead && "title-is-read")}>
+            {post.title}
+            {isRead && <span className="sr-only"> (읽은 글)</span>}
+          </h3>
           <div className="recruitment-card-overline">
             <span
               className={cn(
-                "recruitment-card-status",
+                (sample || closed || cancelled) && "recruitment-card-status",
                 cancelled && "recruitment-card-status-cancelled",
                 !cancelled && closed && "recruitment-card-status-closed",
               )}
@@ -127,15 +127,11 @@ export function CommunityRecruitmentCard({
               </span>
             )}
           </div>
-          <h3 id={titleId} className={cn("recruitment-card-title", isRead && "title-is-read")}>
-            {post.title}
-            {isRead && <span className="sr-only"> (읽은 글)</span>}
-          </h3>
           <dl className="recruitment-card-facts">
             <div>
               <dt>
                 <CalendarDays size={13} aria-hidden="true" />
-                <span className="sr-only">일정 · 한국 시간</span>
+                <span className="sr-only">일정 (한국 시간)</span>
               </dt>
               <dd>
                 {validStart ? (
@@ -176,13 +172,13 @@ export function CommunityRecruitmentCard({
             )}
           </div>
           <div className="recruitment-card-stats">
-            <span aria-label={`조회 ${post.views}회`}>
+            <span aria-label={`조회 ${formatNumber(post.views)}회`}>
               <Eye size={13} aria-hidden="true" />
-              {post.views}
+              {formatNumber(post.views)}
             </span>
-            <span aria-label={`댓글 ${post.comments}개`}>
+            <span aria-label={`댓글 ${formatNumber(post.comments)}개`}>
               <MessageCircle size={13} aria-hidden="true" />
-              {post.comments}
+              {formatNumber(post.comments)}
             </span>
           </div>
         </div>
@@ -206,7 +202,7 @@ export function CommunityRecruitmentCard({
               aria-label={`${post.title} 좋아요`}
             >
               <Heart size={15} fill={post.isLiked ? "currentColor" : "none"} aria-hidden="true" />
-              {post.likes}
+              {formatNumber(post.likes)}
             </button>
             <button
               type="button"

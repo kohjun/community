@@ -1,6 +1,43 @@
 import { snapPangSettingsFrom } from "../domain/snap-pang";
 import { clocktowerSettingsFrom } from "../domain/clocktower-game";
 import { CLOCKTOWER_TITLE } from "../domain/game-catalog";
+import { newRacing, startRacing, submitRace, tickRacing, racingView } from "./racing-game";
+import {
+  newIceBrawl,
+  startIceBrawl,
+  finishIceBrawl,
+  iceBrawlView,
+  type ReadIceRecord,
+} from "./ice-brawl-game";
+import {
+  answerWitness,
+  endWitness,
+  newWitness,
+  startWitness,
+  tickWitness,
+  witnessView,
+} from "./witness-game";
+import {
+  abortSecretMission,
+  actSecretMission,
+  beginMissionReview,
+  newSecretMission,
+  secretMissionView,
+  startSecretMission,
+  tickSecretMission,
+} from "./secret-mission-game";
+import {
+  abortFoley,
+  finishFoleyVote,
+  foleyView,
+  newFoley,
+  startFoley,
+  startScreening,
+  submitFoley,
+  tickFoley,
+  voteFoley,
+} from "./foley-game";
+import { readFoleyAudio, validateRecording, type FoleyAudioStore } from "./foley-audio";
 import {
   newClocktower,
   startClocktower,
@@ -139,6 +176,16 @@ import { AppError, requireActor } from "./errors";
 import { enforceRequestLimit } from "./request-limits";
 type Room = typeof gameRooms.$inferSelect;
 type Player = typeof gamePlayers.$inferSelect;
+const TWO_PLAYER_GAMES = [
+  "lobby",
+  "drawing",
+  "clue",
+  "snap-pang",
+  "clocktower",
+  "racing",
+  "ice-brawl",
+  "witness",
+];
 export type GamePrincipal = { identityHash: string; networkHash: string; actor: string | null };
 export function gameRoomService(
   db: Database,
@@ -147,6 +194,8 @@ export function gameRoomService(
     wake?: (id: string) => Promise<void>;
     finalizeDrawing?: FinalizeDrawing;
     drawingAuthority?: (authority: InkAuthority) => Promise<void>;
+    readIceRecord?: ReadIceRecord;
+    foleyAudio?: () => Promise<FoleyAudioStore>;
   } = {},
 ) {
   const clock = options.now ?? (() => new Date());
@@ -198,6 +247,7 @@ export function gameRoomService(
     const roomId = gameRoomId.parse(id);
     let dirty = false;
     let authority: InkAuthority | null = null;
+    let discardRun: string | null = null;
     const view = await db.transaction(async (transaction) => {
       const tx = transaction as unknown as Database;
       await tx.execute(sql`set local statement_timeout = '5s'`);
@@ -209,6 +259,7 @@ export function gameRoomService(
       if (!found) throw new AppError("NOT_FOUND", "게임방을 찾을 수 없어요.");
       const room: Room = found;
       const initialPhase = room.phase;
+      const previousFoley = room.foley?.runId;
       const host = who.actor !== null && who.actor === room.hostId;
       if (who.actor !== null && !host)
         throw new AppError("FORBIDDEN", "이 방의 호스트 계정으로 로그인해주세요.");
@@ -287,6 +338,22 @@ export function gameRoomService(
       if (room.phase === "playing" && room.clue && tickClue(room.clue, now.getTime())) changed();
       if (room.phase === "playing" && room.snapPang && tickSnapPang(room.snapPang, now.getTime()))
         changed();
+      if (
+        room.phase === "playing" &&
+        room.secretMission &&
+        tickSecretMission(room.secretMission, now.getTime())
+      ) {
+        if (room.secretMission.stage === "result") room.phase = "finished";
+        changed();
+      }
+      if (room.phase === "playing" && room.foley && tickFoley(room.foley, now.getTime())) {
+        if (room.foley.stage === "result") room.phase = "finished";
+        changed();
+      }
+      if (room.phase === "playing" && room.witness && tickWitness(room.witness, now.getTime())) {
+        if (room.witness.stage === "result") room.phase = "finished";
+        changed();
+      }
       if (room.phase === "playing" && room.mafia && tickMafia(room.mafia, now.getTime())) {
         if (room.mafia.stage === "result") room.phase = "finished";
         changed();
@@ -329,6 +396,18 @@ export function gameRoomService(
           lobbyDeadline - room.lobbyHostExpiresAt.getTime() >= 5_000);
       if (renewedLobby) {
         room.lobbyHostExpiresAt = new Date(lobbyDeadline);
+      }
+      if (room.phase === "playing" && room.racing && tickRacing(room.racing, now.getTime())) {
+        room.phase = "finished";
+        changed();
+      }
+      if (
+        room.phase === "playing" &&
+        room.iceBrawl &&
+        (await finishIceBrawl(room.iceBrawl, now.getTime(), options.readIceRecord))
+      ) {
+        room.phase = "finished";
+        changed();
       }
       if (
         room.phase === "playing" &&
@@ -425,6 +504,11 @@ export function gameRoomService(
             minPlayers: room.minPlayers,
             snapPang: room.snapPang,
             clocktower: room.clocktower,
+            racing: room.racing,
+            iceBrawl: room.iceBrawl,
+            witness: room.witness,
+            secretMission: room.secretMission,
+            foley: room.foley,
             mafia: room.mafia,
             drawing: room.drawing,
             clue: room.clue,
@@ -448,6 +532,12 @@ export function gameRoomService(
           .set({ lobbyHostExpiresAt: room.lobbyHostExpiresAt })
           .where(eq(gameRooms.id, roomId));
       }
+      if (
+        dirty &&
+        previousFoley &&
+        (previousFoley !== room.foley?.runId || room.phase === "closed" || room.foley?.interrupted)
+      )
+        discardRun = previousFoley;
       const seat = players.find((p) => p.identityHash === who.identityHash);
       const me =
         host && seat?.status !== "admitted" && seat?.status !== "waiting" ? undefined : seat;
@@ -492,6 +582,26 @@ export function gameRoomService(
         clocktower:
           room.clocktower && (host || me?.status === "admitted") && room.phase !== "closed"
             ? clocktowerView(room.clocktower, now.getTime())
+            : null,
+        racing:
+          room.racing && (host || me?.status === "admitted") && room.phase !== "closed"
+            ? racingView(room.racing, now.getTime())
+            : null,
+        foley:
+          room.foley && (host || me?.status === "admitted") && room.phase !== "closed"
+            ? foleyView(room.foley, playerId, now.getTime())
+            : null,
+        secretMission:
+          room.secretMission && (host || me?.status === "admitted") && room.phase !== "closed"
+            ? secretMissionView(room.secretMission, playerId, now.getTime())
+            : null,
+        witness:
+          room.witness && (host || me?.status === "admitted") && room.phase !== "closed"
+            ? witnessView(room.witness, playerId, now.getTime())
+            : null,
+        iceBrawl:
+          room.iceBrawl && (host || me?.status === "admitted") && room.phase !== "closed"
+            ? iceBrawlView(room.iceBrawl, now.getTime())
             : null,
         mafia:
           room.mafia && (host || me?.status === "admitted") && room.phase !== "closed"
@@ -579,6 +689,13 @@ export function gameRoomService(
       } satisfies GameRoomView;
     });
     // Publish only after COMMIT. Hints contain a room UUID, never players or credentials.
+    if (discardRun && options.foleyAudio) {
+      try {
+        await (await options.foleyAudio()).clear(discardRun);
+      } catch {
+        /* The old run is already inaccessible and Redis also enforces a hard expiry. */
+      }
+    }
     if (authority) await options.drawingAuthority?.(authority);
     if (dirty) await options.wake?.(roomId);
     return view;
@@ -613,7 +730,7 @@ export function gameRoomService(
       const hostId = await active(db, actor);
       const value = createGameRoomSchema.parse(input);
       if (
-        !["lobby", "drawing", "clue", "snap-pang", "clocktower"].includes(value.gameType) &&
+        !TWO_PLAYER_GAMES.includes(value.gameType) &&
         (value.minPlayers < 3 || value.capacity < 3)
       )
         throw new AppError("VALIDATION", "이 게임은 최소 3명으로 설정해주세요.");
@@ -630,6 +747,11 @@ export function gameRoomService(
             value.gameType === "snap-pang" ? newSnapPang(snapPangSettingsFrom(value)) : null,
           clocktower:
             value.gameType === "clocktower" ? newClocktower(clocktowerSettingsFrom(value)) : null,
+          racing: value.gameType === "racing" ? newRacing() : null,
+          iceBrawl: value.gameType === "ice-brawl" ? newIceBrawl() : null,
+          witness: value.gameType === "witness" ? newWitness() : null,
+          secretMission: value.gameType === "secret-mission" ? newSecretMission() : null,
+          foley: value.gameType === "foley" ? newFoley(value.foleyFilm) : null,
           mafia: value.gameType === "mafia" ? newMafia(mafiaSettingsFrom(value)) : null,
           drawing: value.gameType === "drawing" ? newDrawing(drawingSettingsFrom(value)) : null,
           clue: value.gameType === "clue" ? newClue(clueSettingsFrom(value)) : null,
@@ -666,6 +788,38 @@ export function gameRoomService(
         })
         .returning({ id: gameRooms.id });
       return { id: room!.id };
+    },
+    async recordFoley(
+      id: string,
+      who: GamePrincipal,
+      runId: string,
+      cueId: number,
+      bytes: Uint8Array,
+    ) {
+      validateRecording(cueId, bytes);
+      return withRoom(id, { who }, async (tx, room, players, now, changed) => {
+        const me = players.find(
+          (p) => p.identityHash === who.identityHash && p.status === "admitted",
+        );
+        if (!me || room.phase !== "playing" || !room.foley)
+          throw new AppError("FORBIDDEN", "이번 게임에 참가한 사람만 녹음할 수 있어요.");
+        await limit(tx, room.id, who.identityHash, 50, now);
+        submitFoley(room.foley, me.id, { runId, cueId }, now.getTime());
+        // Under the room lock, write before publishing. A failed SET rolls
+        // back submission; an uncommitted blob expires without being readable.
+        if (!options.foleyAudio) throw new AppError("INTERNAL", "녹음 저장소를 준비 중이에요.");
+        await (
+          await options.foleyAudio()
+        ).put(runId, cueId, bytes, room.foley.audioExpiresAt - now.getTime());
+        changed();
+      });
+    },
+    async foleyTracks(id: string, who: GamePrincipal, runId: string) {
+      const view = await withRoom(id, { who }, async () => {});
+      if (!options.foleyAudio) throw new AppError("INTERNAL", "녹음 저장소를 준비 중이에요.");
+      if (!view.isHost && !view.foley?.players.some((p) => p.id === view.viewer.id))
+        throw new AppError("FORBIDDEN", "이번 게임에 참가한 사람만 들을 수 있어요.");
+      return readFoleyAudio(view.foley, runId, options.foleyAudio);
     },
     read(id: string, who: GamePrincipal) {
       return withRoom(id, { who }, async () => {});
@@ -755,6 +909,36 @@ export function gameRoomService(
         }
         if (room.phase === "closed") throw new AppError("CONFLICT", "종료된 게임방이에요.");
         await limit(tx, room.id, who.identityHash, 50, now);
+        if (value.action === "foley-vote") {
+          if (room.phase !== "playing" || !room.foley || me.status !== "admitted")
+            throw new AppError("FORBIDDEN", "효과음 제작소 참가자만 투표할 수 있어요.");
+          if (voteFoley(room.foley, me.id, value, now.getTime())) {
+            if (room.foley.stage === "result") room.phase = "finished";
+            changed();
+          }
+          return;
+        }
+        if (value.action === "mission-claim" || value.action === "mission-confirm") {
+          if (room.phase !== "playing" || !room.secretMission || me.status !== "admitted")
+            throw new AppError("FORBIDDEN", "진행 중인 몰래 미션 참가자만 기록할 수 있어요.");
+          if (actSecretMission(room.secretMission, me.id, value, now.getTime())) {
+            if (room.secretMission.stage === "result") room.phase = "finished";
+            changed();
+          }
+          return;
+        }
+        if (value.action === "witness-answer") {
+          if (room.phase !== "playing" || !room.witness || me.status !== "admitted")
+            throw new AppError("FORBIDDEN", "목격자는 10초 참가자만 답할 수 있어요.");
+          if (answerWitness(room.witness, me.id, value, now.getTime())) changed();
+          return;
+        }
+        if (value.action === "racing-finish") {
+          if (!room.racing || me.status !== "admitted")
+            throw new AppError("FORBIDDEN", "코스트 러시 참가자만 기록을 제출할 수 있어요.");
+          if (submitRace(room.racing, me.id, value, now.getTime())) changed();
+          return;
+        }
         if (
           value.action === "snap-color" ||
           value.action === "snap-object" ||
@@ -783,6 +967,7 @@ export function gameRoomService(
           return;
         }
         if (
+          value.action === "drawing-choose" ||
           value.action === "drawing-text" ||
           value.action === "drawing-image" ||
           value.action === "drawing-guess" ||
@@ -1023,7 +1208,7 @@ export function gameRoomService(
             );
           const joined = players.filter((p) => p.status === "admitted").length;
           if (
-            !["lobby", "drawing", "clue", "snap-pang", "clocktower"].includes(config.gameType) &&
+            !TWO_PLAYER_GAMES.includes(config.gameType) &&
             (config.capacity < 3 || config.minPlayers < 3)
           )
             throw new AppError("VALIDATION", "이 게임은 최소 3명으로 설정해주세요.");
@@ -1040,6 +1225,8 @@ export function gameRoomService(
           if (room.snapPang) candidate.snapPang = newSnapPang(snapPangSettingsFrom(config));
           if (room.clocktower) candidate.clocktower = newClocktower(clocktowerSettingsFrom(config));
           if (room.mafia) candidate.mafia = newMafia(mafiaSettingsFrom(config));
+          if (room.foley && config.foleyFilm)
+            candidate.foley = { ...room.foley, filmId: config.foleyFilm };
           if (room.drawing) candidate.drawing = newDrawing(drawingSettingsFrom(config));
           if (room.clue) {
             candidate.clue = newClue(clueSettingsFrom(config));
@@ -1137,6 +1324,23 @@ export function gameRoomService(
         if (room.revision !== value.revision)
           throw new AppError("CONFLICT", "참가 현황이 바뀌었어요. 최신 상태에서 다시 눌러주세요.");
         if (room.phase === "closed") throw new AppError("CONFLICT", "종료된 게임방이에요.");
+        if (value.action === "foley-screen" || value.action === "foley-results") {
+          if (room.phase !== "playing" || !room.foley || room.foley.runId !== value.runId)
+            throw new AppError("CONFLICT", "현재 진행 중인 효과음 제작소가 아니에요.");
+          if (value.action === "foley-screen") startScreening(room.foley, now.getTime());
+          else finishFoleyVote(room.foley, now.getTime());
+          if (room.foley.stage === "result") room.phase = "finished";
+          changed();
+          return;
+        }
+        if (value.action === "mission-review") {
+          if (room.phase !== "playing" || !room.secretMission)
+            throw new AppError("CONFLICT", "진행 중인 몰래 미션이 없어요.");
+          beginMissionReview(room.secretMission, now.getTime());
+          if (room.secretMission.stage === "result") room.phase = "finished";
+          changed();
+          return;
+        }
         if (
           value.action === "temperature-open" ||
           value.action === "temperature-skip" ||
@@ -1255,6 +1459,36 @@ export function gameRoomService(
               joined.map((p) => ({ id: p.id, nickname: p.nickname! })),
               now.getTime(),
             );
+          if (room.foley)
+            startFoley(
+              room.foley,
+              joined.map((p) => ({ id: p.id, nickname: p.nickname! })),
+              now.getTime(),
+            );
+          if (room.secretMission)
+            startSecretMission(
+              room.secretMission,
+              joined.map((p) => ({ id: p.id, nickname: p.nickname! })),
+              now.getTime(),
+            );
+          if (room.witness)
+            startWitness(
+              room.witness,
+              joined.map((p) => ({ id: p.id, nickname: p.nickname! })),
+              now.getTime(),
+            );
+          if (room.iceBrawl)
+            startIceBrawl(
+              room.iceBrawl,
+              joined.map((p) => ({ id: p.id, nickname: p.nickname! })),
+              now.getTime(),
+            );
+          if (room.racing)
+            startRacing(
+              room.racing,
+              joined.map((p) => ({ id: p.id, nickname: p.nickname! })),
+              now.getTime(),
+            );
           if (room.mafia)
             startMafia(
               room.mafia,
@@ -1321,6 +1555,12 @@ export function gameRoomService(
             throw new AppError("CONFLICT", "진행 중인 라운드가 없어요.");
           if (room.snapPang) abortSnapPang(room.snapPang, now.getTime());
           if (room.clocktower) abortClocktower(room.clocktower, now.getTime());
+          if (room.racing) room.racing.stage = "result";
+          if (room.witness) endWitness(room.witness, now.getTime());
+          if (room.secretMission) abortSecretMission(room.secretMission, now.getTime());
+          if (room.foley) abortFoley(room.foley, now.getTime());
+          if (room.iceBrawl)
+            await finishIceBrawl(room.iceBrawl, now.getTime(), options.readIceRecord, true);
           if (room.mafia) abortMafia(room.mafia, now.getTime());
           if (room.drawing) {
             room.drawing.stage = "aborted";
@@ -1346,6 +1586,11 @@ export function gameRoomService(
             throw new AppError("CONFLICT", "라운드를 종료한 후 다음 게임을 준비해주세요.");
           if (room.snapPang) room.snapPang = newSnapPang(room.snapPang.settings);
           if (room.clocktower) room.clocktower = newClocktower(room.clocktower.settings);
+          if (room.racing) room.racing = newRacing();
+          if (room.iceBrawl) room.iceBrawl = newIceBrawl();
+          if (room.witness) room.witness = newWitness();
+          if (room.secretMission) room.secretMission = newSecretMission();
+          if (room.foley) room.foley = newFoley(room.foley.filmId);
           if (room.mafia) room.mafia = newMafia(room.mafia.settings);
           if (room.drawing) room.drawing = newDrawing(room.drawing.settings);
           if (room.clue) room.clue = newClue(room.clue.settings);
@@ -1402,6 +1647,11 @@ export function gameRoomService(
           room.expiresAt = new Date(now.getTime() + GAME_ROOM_TTL_MS);
           room.snapPang = null;
           room.clocktower = null;
+          room.racing = null;
+          room.iceBrawl = null;
+          room.witness = null;
+          room.secretMission = null;
+          room.foley = null;
           room.mafia = null;
           room.drawing = null;
           room.clue = null;
@@ -1416,6 +1666,16 @@ export function gameRoomService(
               ...SWITCH_GAME_DEFAULTS.clocktower,
               customEntries: [...SWITCH_GAME_DEFAULTS.clocktower.customEntries],
             });
+          } else if (value.gameType === "racing") {
+            room.racing = newRacing();
+          } else if (value.gameType === "ice-brawl") {
+            room.iceBrawl = newIceBrawl();
+          } else if (value.gameType === "witness") {
+            room.witness = newWitness();
+          } else if (value.gameType === "secret-mission") {
+            room.secretMission = newSecretMission();
+          } else if (value.gameType === "foley") {
+            room.foley = newFoley(value.foleyFilm);
           } else if (value.gameType === "snap-pang") {
             room.snapPang = newSnapPang({ ...SWITCH_GAME_DEFAULTS.snapPang });
           } else if (value.gameType === "mafia") {
@@ -1423,9 +1683,7 @@ export function gameRoomService(
           } else if (value.gameType === "drawing") {
             room.drawing = newDrawing({
               mode: drawingMode,
-              sets: SWITCH_GAME_DEFAULTS.drawing.sets,
-              seconds: SWITCH_GAME_DEFAULTS.drawing.seconds,
-              scored: SWITCH_GAME_DEFAULTS.drawing.scored,
+              ...SWITCH_GAME_DEFAULTS.drawing,
             });
           } else if (value.gameType === "clue") {
             room.clue = newClue({ ...SWITCH_GAME_DEFAULTS.clue });
@@ -1453,6 +1711,11 @@ export function gameRoomService(
           if (value.startImmediately && compat.canStartImmediately) {
             const roster = joined.map((p) => ({ id: p.id, nickname: p.nickname! }));
             if (room.clocktower) startClocktower(room.clocktower, roster, now.getTime());
+            if (room.racing) startRacing(room.racing, roster, now.getTime());
+            if (room.iceBrawl) startIceBrawl(room.iceBrawl, roster, now.getTime());
+            if (room.witness) startWitness(room.witness, roster, now.getTime());
+            if (room.secretMission) startSecretMission(room.secretMission, roster, now.getTime());
+            if (room.foley) startFoley(room.foley, roster, now.getTime());
             if (room.snapPang) startSnapPang(room.snapPang, roster, now.getTime());
             if (room.mafia) startMafia(room.mafia, roster, now.getTime());
             if (room.drawing) startDrawing(room.drawing, roster, now.getTime());
@@ -1521,6 +1784,12 @@ export function gameRoomService(
             abortSnapPang(room.snapPang, now.getTime());
           if (room.clocktower && room.phase === "playing")
             abortClocktower(room.clocktower, now.getTime());
+          if (room.racing && room.phase === "playing") room.racing.stage = "result";
+          if (room.iceBrawl && room.phase === "playing") room.iceBrawl.stage = "result";
+          if (room.witness && room.phase === "playing") endWitness(room.witness, now.getTime());
+          if (room.foley && room.phase === "playing") abortFoley(room.foley, now.getTime());
+          if (room.secretMission && room.phase === "playing")
+            abortSecretMission(room.secretMission, now.getTime());
           if (room.mafia && room.phase === "playing") abortMafia(room.mafia, now.getTime());
           if (room.temperature && room.phase === "playing") abortTemperature(room.temperature);
           if (room.toast && room.phase === "playing") abortToast(room.toast);

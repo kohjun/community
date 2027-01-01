@@ -1,7 +1,8 @@
 "use client";
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { LoadingSkeleton } from "./ui/loading-skeleton";
 import type { CommunitySnapshot, CommunityDetail } from "@/domain/community";
 import { useCommunity } from "@/lib/use-community";
 import { PostDetailContent } from "./post-detail-content";
@@ -47,10 +48,9 @@ export function PostDetailPage({
         {!eventDetail && (
           <div className="post-page-breadcrumb">
             <Link href={initialDetail.post.kind === "모집" ? "/" : "/stories"}>
-              <ArrowLeft size={15} />{" "}
+              <ArrowLeft size={15} aria-hidden="true" />{" "}
               {initialDetail.post.kind === "모집" ? "홈으로" : "이야기 목록"}
             </Link>
-            <span>Sliper 커뮤니티</span>
           </div>
         )}
         {unavailable ? (
@@ -69,13 +69,13 @@ export function PostDetailPage({
               {content}
             </article>
           )
+        ) : store.loadingPost ? (
+          <LoadingSkeleton label="게시글 불러오는 중" />
         ) : (
-          <section className="post-page-empty" aria-busy={store.loadingPost}>
-            <h1>{store.loadingPost ? "글을 불러오는 중이에요." : "글을 불러오지 못했어요."}</h1>
-            <p>{store.postError || "잠시 후 다시 시도해주세요."}</p>
-            {!store.loadingPost && (
-              <Button onClick={() => store.loadPost(initialDetail.post.id)}>다시 불러오기</Button>
-            )}
+          <section className="post-page-empty">
+            <h1>게시글을 불러오지 못했습니다.</h1>
+            {store.postError && <p role="alert">{store.postError}</p>}
+            <Button onClick={() => store.loadPost(initialDetail.post.id)}>다시 불러오기</Button>
           </section>
         )}
         {store.error && (

@@ -12,8 +12,8 @@ import { PeopleDirectory } from "@/components/people-directory";
 import { ExampleGallery } from "@/components/example-gallery";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "플레이어·크루 — Sliper",
-  description: "함께 놀 플레이어와 다음 이벤트를 만들 크루를 한곳에서 찾아보세요.",
+  title: "플레이어와 크루 — Sliper",
+  description: "역할과 관심 지역으로 플레이어와 크루를 찾아보세요.",
 };
 type Query = Record<string, string | string[] | undefined>;
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
@@ -45,10 +45,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
       <PeopleDirectory tab="players">
         <ExampleGallery kind="player" />
         <section className="participation-card participation-empty">
-          <h2>로그인하고 플레이어를 만나보세요</h2>
-          <p>플레이어의 성향과 공개한 참가 경험을 확인할 수 있어요.</p>
+          <h2>플레이어 목록은 회원만 볼 수 있어요</h2>
           <Link className="participation-primary" href="/login?next=%2Fplayers">
-            로그인하기
+            로그인하고 플레이어 찾기
           </Link>
         </section>
       </PeopleDirectory>

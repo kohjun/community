@@ -1,0 +1,330 @@
+/* Reusable controls for private profile fields, reviews and membership settings. */
+.member-private-fields {
+  display: grid;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+.participation-page .member-choice {
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+  border: none;
+}
+
+.member-choice legend {
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--sl-ink);
+  font-size: var(--ui-label);
+  font-weight: 600;
+}
+
+.member-choice .ui-segments > label {
+  position: relative;
+  flex-direction: row;
+}
+
+.member-private-fields .member-private-note {
+  margin: 0;
+  font-size: var(--ui-caption);
+  color: #536174;
+}
+
+.participation-page button.member-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  gap: 14px;
+  padding: 12px 0;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: #fff;
+  color: #233248;
+  text-align: start;
+  cursor: pointer;
+}
+.participation-page .member-switch-row + .member-switch-row {
+  border-top: 1px solid var(--sl-line);
+}
+.participation-page .member-switch-row:hover:not(:disabled) {
+  background: var(--ui-hover);
+}
+.member-switch-row strong,
+.member-switch-row small {
+  display: block;
+  line-height: 1.5;
+}
+.member-switch-row strong {
+  font-size: var(--ui-label);
+  font-weight: 600;
+}
+.member-switch-row small {
+  margin-top: 4px;
+  color: #536174;
+  font-size: var(--ui-caption);
+  font-weight: 400;
+}
+.member-switch-row .crew-switch {
+  box-sizing: border-box;
+  flex: none;
+  background: #718096;
+  border: none;
+}
+.member-switch-row[aria-checked="true"] .crew-switch {
+  background: var(--ui-focus);
+}
+.member-switch-row .crew-switch > span {
+  display: block;
+  box-shadow: none;
+}
+
+/* Keep the full row linked, with separate actions above its hit area. */
+.participation-page
+  :is(
+    .crew-member-list,
+    .crew-member-row,
+    .crew-member-controls,
+    .crew-inline-form,
+    .crew-inline-form select
+  ) {
+  min-width: 0;
+}
+.participation-page .crew-member-controls {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.participation-page :is(.crew-text-button, .crew-back-link, .player-back) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--ui-control-line);
+  border-radius: var(--ui-control-radius);
+  background: #fff;
+  color: #334155;
+  font-size: var(--ui-label);
+  line-height: 1.4;
+  text-decoration: none;
+  word-break: keep-all;
+  white-space: normal;
+}
+.participation-page :is(.crew-text-button, .crew-back-link, .player-back):hover {
+  background: var(--ui-hover);
+}
+.participation-page .player-back {
+  margin-block-end: 16px;
+}
+.participation-page .crew-form-row {
+  align-items: start;
+}
+.participation-page :is(.crew-form-row select, .crew-form-row input) {
+  min-width: 0;
+  min-height: 44px;
+  font-size: var(--ui-label);
+}
+.participation-page :is(.crew-consent, .onboarding-consent) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  font-size: var(--ui-label);
+  line-height: 1.55;
+  cursor: pointer;
+}
+.participation-page :is(.crew-consent, .onboarding-consent) input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+}
+.crew-my-role,
+.crew-member-copy small,
+.crew-request-copy small,
+.crew-event-row small,
+.crew-form-note,
+.crew-form small {
+  color: #536174;
+  font-size: var(--ui-caption);
+}
+.crew-detail-hero .crew-hero-line {
+  gap: 8px 16px;
+}
+.crew-panel .crew-member-controls form {
+  gap: 8px;
+  min-width: 0;
+}
+.crew-member-controls .ui-segments {
+  --segment-padding: 8px;
+  min-width: 116px;
+}
+.crew-detail-sections .crew-section-heading,
+.crew-panel .crew-section-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.crew-member-row .ui-row-link,
+.crew-request-row .ui-row-link {
+  color: #233248;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.participation-page .member-review-heading {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.member-review-heading > svg {
+  flex-shrink: 0;
+}
+.participation-page .member-review-list .member-review {
+  display: block;
+  padding: 0;
+  border-bottom: 1px solid var(--sl-line);
+}
+.member-review-list .member-review:last-child {
+  border-bottom: 0;
+}
+.member-review > .ui-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding-block: 12px;
+}
+.member-review .ui-row-link {
+  font-size: var(--ui-body);
+  color: var(--sl-ink);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.member-review .ui-row-action {
+  flex-shrink: 0;
+}
+.participation-page .member-review .player-result-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 4px 0 20px;
+  border: none;
+  background: #fff;
+}
+.player-summary-grid,
+.player-role-stats,
+.crew-stats,
+.record-portfolio {
+  font-variant-numeric: tabular-nums;
+}
+.participation-page .record-portfolio .record-stat-grid > div,
+.participation-page .player-role-stats > div {
+  background: #fff;
+}
+.record-portfolio .record-profile-settings form {
+  min-inline-size: 0;
+}
+
+.participation-page .profile-edit-panel .form-grid,
+.my-page .write-fields {
+  min-width: 0;
+}
+.my-page .profile-photo-editor,
+.my-page .push-settings-compact {
+  padding-inline: 0;
+  border: none;
+}
+.my-page .profile-edit-panel .section-heading button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: #fff;
+  border: 1px solid var(--ui-control-line);
+  border-radius: var(--ui-control-radius);
+}
+.my-page .push-settings-compact > summary,
+.my-page .push-settings-body {
+  padding-inline: 0;
+}
+.my-page .profile-edit-panel .field-label,
+.onboarding-optional > .onboarding-field {
+  font-size: var(--ui-label);
+}
+.profile-onboarding .onboarding-optional .member-private-fields {
+  margin-block: 16px;
+}
+.profile-onboarding .onboarding-subtitle + form {
+  margin-top: 20px;
+}
+.participation-page :is(.interest-picker, .onboarding-interest-picker) button {
+  min-height: 40px;
+  padding-inline: 12px;
+  color: #334155;
+  background: #fff;
+  border: 1px solid var(--ui-control-line);
+  border-radius: var(--ui-control-radius);
+}
+.participation-page :is(.interest-picker, .onboarding-interest-picker) button[aria-pressed="true"] {
+  color: var(--ui-focus);
+  background: var(--ui-segment-selected);
+  font-weight: 700;
+}
+@media (max-width: 700px) {
+  .member-choice {
+    --segment-padding: 6px;
+  }
+  .participation-page .crew-member-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .participation-page .crew-member-controls {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+  }
+  .crew-panel .crew-member-controls form {
+    flex: 1;
+  }
+  .crew-member-controls .ui-segments {
+    --segment-padding: 4px;
+    min-width: 100px;
+    flex: 1;
+  }
+  .crew-member-controls .ui-segments > button {
+    font-size: var(--ui-caption);
+  }
+  .crew-panel .crew-member-controls .crew-text-button {
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 390px) {
+  .member-choice {
+    --segment-padding: 4px;
+  }
+  .member-choice .ui-segments > label {
+    font-size: var(--ui-caption);
+  }
+  .participation-page .crew-form .crew-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .crew-panel .crew-event-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-switch-row .crew-switch,
+  .member-switch-row .crew-switch > span {
+    transition: none;
+  }
+}

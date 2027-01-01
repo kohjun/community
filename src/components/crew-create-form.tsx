@@ -1,9 +1,11 @@
 "use client";
+import review from "./community-review.module.css";
+import { Handshake, ArrowLeft } from "lucide-react";
 import { loginHref } from "@/domain/login-return";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Handshake } from "lucide-react";
+import { MemberSwitch } from "./member-choice";
 import { ParticipationShell } from "./participation-shell";
 import { CATEGORIES } from "@/domain/categories";
 import { crewInputSchema, type CrewDetail } from "@/domain/crew";
@@ -47,24 +49,20 @@ export function CrewCreateForm({ canWrite }: { canWrite: boolean }) {
   return (
     <ParticipationShell>
       <Link className="crew-back-link" href="/players?tab=crews">
-        <ArrowLeft size={15} />
-        크루 둘러보기
+        <ArrowLeft size={15} aria-hidden="true" /> 크루 둘러보기
       </Link>
       <section className="crew-hero">
         <div>
-          <span className="crew-eyebrow">
-            <Handshake size={15} />
-            새로운 팀의 시작
-          </span>
-          <h1>우리 크루를 만들어볼까요?</h1>
-          <p>팀을 소개하고 함께할 사람을 모아보세요.</p>
+          <h1 className={review.withIcon}>
+            <Handshake size={15} aria-hidden="true" /> 크루 만들기
+          </h1>
         </div>
       </section>
       {!canWrite ? (
         <section className="crew-panel crew-empty">
-          <h2>로그인하고 크루를 만들어보세요.</h2>
+          <h2>크루를 만들려면 로그인하세요.</h2>
           <Link className="participation-primary" href={loginHref("/crews/new")}>
-            로그인 안내
+            로그인하기
           </Link>
         </section>
       ) : (
@@ -73,7 +71,7 @@ export function CrewCreateForm({ canWrite }: { canWrite: boolean }) {
             크루 이름
             <input
               name="name"
-              placeholder="우리 팀을 부를 이름"
+              placeholder="크루 이름을 입력하세요"
               minLength={2}
               maxLength={40}
               required
@@ -84,14 +82,14 @@ export function CrewCreateForm({ canWrite }: { canWrite: boolean }) {
             크루 소개
             <textarea
               name="description"
-              placeholder="어떤 이벤트를 함께 만들고 싶은지, 어떤 사람을 기다리는지 적어주세요."
+              placeholder="크루 활동과 모집 대상을 적어주세요."
               minLength={10}
               maxLength={2000}
               rows={6}
               required
               disabled={busy}
             />
-            <small>10~2,000자 · 소개와 구성원 닉네임은 커뮤니티에 공개됩니다.</small>
+            <small>10~2,000자. 소개는 공개됩니다.</small>
           </label>
           <div className="crew-form-row">
             <label>
@@ -106,7 +104,7 @@ export function CrewCreateForm({ canWrite }: { canWrite: boolean }) {
             </label>
             <label>
               주 활동 지역
-              <input name="region" placeholder="예: 서울 · 성수" maxLength={80} disabled={busy} />
+              <input name="region" placeholder="서울 성수동" maxLength={80} disabled={busy} />
             </label>
             <label>
               최대 인원
@@ -121,26 +119,17 @@ export function CrewCreateForm({ canWrite }: { canWrite: boolean }) {
               />
             </label>
           </div>
-          <div className="crew-switch-row">
-            <div>
-              <strong>새 멤버 모집</strong>
-              <small>끄면 새로운 가입 신청을 받지 않아요.</small>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={recruiting}
-              aria-label="새 멤버 모집"
-              className={"crew-switch " + (recruiting ? "is-on" : "")}
-              onClick={() => setRecruiting((v) => !v)}
-              disabled={busy}
-            >
-              <span />
-            </button>
-          </div>
+          <MemberSwitch
+            label="새 멤버 모집"
+            title="새 멤버 모집"
+            hint="끄면 가입 신청을 받지 않아요."
+            checked={recruiting}
+            disabled={busy}
+            onChange={setRecruiting}
+          />
           <p className="crew-form-note">
-            크루를 만들면 내가 리더가 됩니다. 내 닉네임과 프로필 아이콘이 구성원 목록에 공개되고,
-            연락처는 공개되지 않아요.
+            만든 사람은 리더가 됩니다. 멤버 닉네임과 프로필 아이콘은 공개되며 연락처는 공개되지
+            않아요.
           </p>
           {error && (
             <p role="alert" className="crew-alert">

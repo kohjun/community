@@ -1,4 +1,6 @@
 "use client";
+import { LoadingSkeleton } from "./ui/loading-skeleton";
+import { formatDateTime } from "@/lib/ui-format";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CalendarDays, ChevronRight, Info, RefreshCw } from "lucide-react";
 import type { EventLifecycleView, EventChangeView } from "@/domain/event-lifecycle";
@@ -12,17 +14,7 @@ const parseInput = (value: string) => {
     return null;
   }
 };
-const when = (value: string | null) =>
-  value
-    ? new Date(value).toLocaleString("ko-KR", {
-        timeZone: "Asia/Seoul",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "일정 미정";
+const when = (value: string | null) => (value ? formatDateTime(value) : "일정 미정");
 function ScheduleChange({ change }: { change: EventChangeView }) {
   return (
     <article className="lifecycle-change">
@@ -138,7 +130,7 @@ export function EventLifecyclePanel({
     if (gate.current || !data || !checked) return;
     const cleaned = reason.trim();
     if (cleaned.length < 5) {
-      setError("변경·취소 사유를 5자 이상 적어주세요.");
+      setError("변경 또는 취소 사유를 5자 이상 적어주세요.");
       return;
     }
     const nextStart = kind === "reschedule" ? parseInput(startsAt) : null;
@@ -151,7 +143,7 @@ export function EventLifecyclePanel({
         new Date(nextEnd) <= new Date(nextStart))
     ) {
       setError(
-        "새 시작·종료 일시를 확인해주세요. 시작은 현재보다 이후, 종료는 시작보다 이후여야 해요.",
+        "새 시작 및 종료 일시를 확인해주세요. 시작은 현재보다 이후, 종료는 시작보다 이후여야 해요.",
       );
       return;
     }
@@ -195,7 +187,7 @@ export function EventLifecyclePanel({
     }
   }
   if (!data && !error)
-    return <p className="lifecycle-loading">행사 일정 안내를 확인하고 있어요.</p>;
+    return <LoadingSkeleton rows={2} label="행사 일정 안내를 확인하고 있어요." />;
   const Editor = inDialog ? "div" : "details";
   return (
     <section
@@ -205,7 +197,7 @@ export function EventLifecyclePanel({
         <div>
           {!inDialog && (
             <h2>
-              <CalendarDays size={18} />
+              <CalendarDays aria-hidden="true" size={18} />
               {data?.cancelledAt ? "취소된 행사" : "행사 일정과 변경 안내"}
             </h2>
           )}
@@ -222,7 +214,7 @@ export function EventLifecyclePanel({
           disabled={busy}
           onClick={() => void load()}
         >
-          <RefreshCw size={14} />
+          <RefreshCw aria-hidden="true" size={14} />
           <span>새로고침</span>
         </button>
       </div>
@@ -238,17 +230,17 @@ export function EventLifecyclePanel({
       )}
       {data && (data.cancelledAt || data.revision > 0) && (
         <p className="lifecycle-information">
-          <Info size={16} />
+          <Info aria-hidden="true" size={16} />
           <span>
             {data.cancelledAt
-              ? "주최자 취소에 따른 취소·환불은 기존 차감 규칙 없이 전액 요청할 수 있어요. 아래 취소·환불 요청에서 접수해주세요."
-              : "기존 참가 신청은 유지돼요. 변경된 일정에 참여하기 어렵다면 행사 시작 전까지 아래에서 전액 취소·환불을 요청할 수 있어요."}
+              ? "주최자 취소에 따른 취소 및 환불은 기존 차감 규칙 없이 전액 요청할 수 있어요. 아래 취소 및 환불 요청에서 접수해주세요."
+              : "기존 참가 신청은 유지돼요. 변경된 일정에 참여하기 어렵다면 행사 시작 전까지 아래에서 전액 취소 및 환불을 요청할 수 있어요."}
           </span>
         </p>
       )}
       {data?.changes.length ? (
         <details className="lifecycle-history" open={!!data.cancelledAt}>
-          <summary>변경·취소 사유와 기록 확인</summary>
+          <summary>변경 또는 취소 사유와 기록 확인</summary>
           {data.changes.map((change) => (
             <ScheduleChange key={change.id} change={change} />
           ))}
@@ -277,7 +269,7 @@ export function EventLifecyclePanel({
       ) : null}
       {data?.canManage && !data.cancelledAt && (
         <Editor className="lifecycle-editor">
-          {!inDialog && <summary>주최자 일정 변경·행사 취소</summary>}
+          {!inDialog && <summary>주최자 일정 변경 또는 행사 취소</summary>}
           <p className="lifecycle-help">
             행사 시작 전, 입장 확인된 참가자가 없을 때 변경할 수 있어요. 참가자에게 사유와 변경
             안내가 전달됩니다.
@@ -294,14 +286,14 @@ export function EventLifecyclePanel({
                     setNotice("");
                   }}
                 >
-                  <option value="reschedule">일정 변경 · 참가 유지</option>
-                  <option value="cancel">행사 취소 · 전액 취소 요청 허용</option>
+                  <option value="reschedule">일정 변경 (참가 유지)</option>
+                  <option value="cancel">행사 취소 (전액 취소 요청 허용)</option>
                 </select>
               </label>
               {kind === "reschedule" && (
                 <div className="lifecycle-date-fields">
                   <label>
-                    새 시작 일시 · 한국 시간
+                    새 시작 일시 (한국 시간)
                     <input
                       type="datetime-local"
                       required
@@ -310,7 +302,7 @@ export function EventLifecyclePanel({
                     />
                   </label>
                   <label>
-                    새 종료 일시 · 한국 시간
+                    새 종료 일시 (한국 시간)
                     <input
                       type="datetime-local"
                       required
@@ -333,11 +325,11 @@ export function EventLifecyclePanel({
                 />
               </label>
               <p className="lifecycle-information">
-                <Info size={16} />
+                <Info aria-hidden="true" size={16} />
                 <span>
                   {kind === "cancel"
                     ? "취소하면 접수와 QR 입장이 중단되고 되돌릴 수 없어요. 외부 플랫폼의 접수 종료와 환불은 별도로 처리해주세요."
-                    : "참가와 공지방은 유지하고 기존 입장권은 무효화해요. 변경에 동의하지 않는 참가자는 전액 취소·환불을 요청할 수 있어요."}
+                    : "참가와 공지방은 유지하고 기존 입장권은 무효화해요. 변경에 동의하지 않는 참가자는 전액 취소 및 환불을 요청할 수 있어요."}
                 </span>
               </p>
               <label className="participation-checkbox lifecycle-acknowledgement">
@@ -348,7 +340,7 @@ export function EventLifecyclePanel({
                   onChange={(event) => setChecked(event.target.checked)}
                 />
                 <span>
-                  참가자에게 안내하고, 주최자 변경에 따른 전액 취소·환불 요청을 받는 내용을
+                  참가자에게 안내하고, 주최자 변경에 따른 전액 취소 및 환불 요청을 받는 내용을
                   확인했어요.
                 </span>
               </label>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ParticipationShell } from "@/components/participation-shell";
+import { PolicyNavigation } from "@/components/detail-navigation";
 import { OperatorContact } from "@/components/operator-contact";
 import { readSiteOperations } from "@/domain/site-operations";
 import { publicPageMetadata } from "@/domain/search-visibility";
@@ -14,11 +15,13 @@ export default function Page() {
       <article className="safety-page policy-content">
         <header className="safety-heading">
           <div>
-            <p className="safety-eyebrow">2026년 10월 29일 안내</p>
             <h1>서비스 이용약관</h1>
-            <p>함께 만들고 참여하는 Sliper의 기본 이용 기준이에요.</p>
+            <p>
+              안내일 <time dateTime="2026-10-29">2026. 10. 29.</time>
+            </p>
           </div>
         </header>
+        <PolicyNavigation active="terms" />
         <section className="safety-card">
           <h2>1. 서비스와 운영자</h2>
           <p>

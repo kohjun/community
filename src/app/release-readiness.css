@@ -1,5 +1,4 @@
 .release-readiness {
-  max-width: 960px;
   margin: 0 auto;
   padding: 24px 0 48px;
   color: #17212d;
@@ -11,23 +10,20 @@
   flex-wrap: wrap;
   gap: 12px 20px;
   margin-bottom: 24px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .release-readiness-nav a {
   color: #396084;
 }
-.release-readiness-nav form {
-  margin-left: auto;
-}
 .release-readiness-heading h1 {
   margin: 8px 0 10px;
-  font-size: 26px;
+  font-size: 28px;
   letter-spacing: -0.04em;
 }
 .release-readiness-heading p {
   margin: 0;
   color: #596c7f;
-  font-size: 14px;
+  font-size: var(--ui-label);
   line-height: 1.7;
 }
 .release-readiness-heading small {
@@ -35,11 +31,6 @@
   margin-top: 10px;
   color: #758394;
   font-size: 12px;
-}
-.release-readiness-eyebrow {
-  color: #0a74d9;
-  font-size: 12px;
-  font-weight: 650;
 }
 .release-readiness-summary {
   display: grid;
@@ -49,9 +40,9 @@
 }
 .release-readiness-summary > div {
   padding: 15px 18px;
-  border: 1px solid #e4eaf1;
+  border: 1px solid var(--ui-control-line);
   border-radius: 12px;
-  background: var(--sl-paper);
+  background: white;
 }
 .release-readiness-summary dt {
   color: #53677a;
@@ -59,7 +50,7 @@
 }
 .release-readiness-summary dd {
   margin: 7px 0 0;
-  font-size: 25px;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1.1;
 }
@@ -70,7 +61,7 @@
   color: #718091;
 }
 .release-readiness-summary-pass dd {
-  color: #0a74d9;
+  color: var(--sl-ink);
 }
 .release-readiness-summary-warn dd {
   color: #53677a;
@@ -80,12 +71,12 @@
 }
 .release-readiness-scope {
   padding: 16px 18px;
-  border: 1px solid #dbe9fa;
-  background: var(--sl-paper);
+  border: 0;
+  background: white;
   border-radius: 12px;
 }
 .release-readiness-scope strong {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #245b91;
 }
 .release-readiness-scope p {
@@ -102,14 +93,14 @@
 .release-readiness-group h2,
 .release-readiness-next h2 {
   margin: 0 0 12px;
-  font-size: 16px;
+  font-size: var(--ui-body);
   letter-spacing: -0.02em;
 }
 .release-readiness-group ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid #e4eaf1;
+  border: 1px solid var(--ui-control-line);
   border-radius: 12px;
   overflow: hidden;
   background: #fff;
@@ -128,19 +119,19 @@
 }
 .release-readiness-check-heading h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 650;
 }
 .release-readiness-status {
   flex: none;
   border-radius: 5px;
   padding: 4px 7px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .release-readiness-status-pass {
   color: #1768b7;
-  background: #edf5ff;
+  background: #fff;
 }
 .release-readiness-status-warn {
   color: #607388;
@@ -160,9 +151,9 @@
 .release-readiness-next {
   margin-top: 28px;
   padding: 20px;
-  border: 1px solid #e4eaf1;
+  border: 1px solid var(--ui-control-line);
   border-radius: 12px;
-  background: #fbfcfe;
+  background: #fff;
 }
 .release-readiness-next ol {
   padding-left: 20px;
@@ -176,7 +167,7 @@
   margin-top: 15px;
 }
 .release-readiness-next strong {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #334d65;
 }
 .release-readiness-next li p {
@@ -198,7 +189,7 @@
     padding-top: 14px;
   }
   .release-readiness-heading h1 {
-    font-size: 23px;
+    font-size: 24px;
   }
   .release-readiness-nav {
     gap: 12px;
@@ -215,10 +206,10 @@
     padding: 13px 12px;
   }
   .release-readiness-summary dt {
-    font-size: 11px;
+    font-size: 12px;
   }
   .release-readiness-summary dd {
-    font-size: 23px;
+    font-size: 24px;
   }
   .release-readiness-scope,
   .release-readiness-group li {

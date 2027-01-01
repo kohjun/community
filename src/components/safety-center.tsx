@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/lib/ui-format";
 import { HandlingStatus } from "./handling-status";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -12,6 +13,9 @@ import {
   type BlockView,
 } from "@/domain/safety";
 import { ParticipationShell } from "./participation-shell";
+import { OperatorContact } from "./operator-contact";
+import { AccountNavigation } from "./detail-navigation";
+import { EventOptions } from "./event-options";
 import { AppealActionSummary } from "./appeals-center";
 type Page<T> = { items: T[]; hasMore: boolean; page: number };
 type AuditView = {
@@ -22,10 +26,10 @@ type AuditView = {
   reason: string;
   createdAt: string;
 };
-const date = (value: string) => new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });
+const date = (value: string) => formatDateTime(value);
 const status = (value: string) =>
   ({
-    open: "접수·검토 중",
+    open: "검토 중",
     actioned: "조치 완료",
     dismissed: "검토 완료",
     answered: "답변 완료",
@@ -64,11 +68,11 @@ export function ReportOriginalLink({
     <div>
       <div className="safety-links">
         <Link href={href} target="_blank" rel="noopener noreferrer">
-          원문에서 사진·영상 확인
+          원문에서 사진과 영상 확인
         </Link>
       </div>
       <p className="form-note">
-        현재 공개된 원문을 확인해요. 삭제·숨김·비공개 상태라면 열리지 않을 수 있어요.
+        현재 공개된 원문을 확인해요. 삭제, 숨김, 비공개 상태라면 열리지 않을 수 있어요.
       </p>
     </div>
   );
@@ -102,7 +106,7 @@ export function SupportReplyPanel({
             <option value="yes">처리 완료</option>
           </select>
         </label>
-        <button type="submit" className="safety-primary">
+        <button type="submit" className="participation-secondary">
           답변 저장
         </button>
       </fieldset>
@@ -179,7 +183,17 @@ export function SafetyCenter({
       await work();
     } catch (cause) {
       if (!controller.signal.aborted && activeRequest.current === controller) {
-        setError(cause instanceof Error ? cause.message : "처리하지 못했어요.");
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : tab === "support"
+              ? "문의 내역을 확인하지 못했어요."
+              : tab === "audit"
+                ? "운영 이력을 불러오지 못했어요."
+                : tab === "account"
+                  ? "계정 정보를 확인하지 못했어요."
+                  : "신고 내역을 확인하지 못했어요.",
+        );
         if (
           focusId ||
           (cause instanceof RequestError &&
@@ -264,47 +278,34 @@ export function SafetyCenter({
   }
   return (
     <ParticipationShell>
-      {kind === "admin" && account?.role === "admin" && (
-        <Link className="record-backlink" href="/admin/metrics">
-          커뮤니티 이용 현황 →
-        </Link>
-      )}
-      <div className="safety-page">
+      <div className="safety-page safety-center">
+        <header className="safety-heading">
+          <h1>
+            {kind === "admin"
+              ? "커뮤니티 운영"
+              : kind === "support"
+                ? "문의와 도움"
+                : "계정 및 안전 설정"}
+          </h1>
+          <Link href="/help">이용 안내</Link>
+        </header>
+        {kind !== "admin" && (
+          <AccountNavigation active={kind} closed={account?.status === "closed"} />
+        )}
         {kind === "admin" && (
           <nav className="operations-links" aria-label="운영 도구">
             <Link href="/admin/operations">통합 처리함</Link>
             {account?.role === "admin" && (
               <>
+                <Link href="/admin/metrics">커뮤니티 이용 현황</Link>
                 <Link href="/admin/health">운영 점검</Link>
                 <Link href="/admin/readiness">실서비스 연결 점검</Link>
               </>
             )}
           </nav>
         )}
-        <div className="safety-heading">
-          <div>
-            <p className="safety-eyebrow">
-              {kind === "admin" ? "운영 공간" : "함께 지키는 슬리퍼"}
-            </p>
-            <h1>
-              {kind === "admin"
-                ? "커뮤니티 운영"
-                : kind === "support"
-                  ? "문의와 도움"
-                  : "계정·안전 설정"}
-            </h1>
-            <p>
-              {kind === "admin"
-                ? "신고와 문의를 살피고, 모든 조치에 이유를 남겨요."
-                : kind === "support"
-                  ? "결제·환불부터 계정 이용까지, 필요한 도움을 요청하세요."
-                  : "계정 상태와 신고 진행 상황, 차단한 사용자를 확인하세요."}
-            </p>
-          </div>
-          <Link href="/help">이용 안내 →</Link>
-        </div>
         {kind === "admin" && (
-          <nav className="safety-tabs" aria-label="운영 항목">
+          <nav className="safety-tabs ui-segments" aria-label="운영 항목">
             {(
               [
                 ["reports", "신고함"],
@@ -336,35 +337,31 @@ export function SafetyCenter({
         {kind === "account" && account && (
           <>
             <section className="safety-card">
-              <h2>내 계정</h2>
-              <p className="safety-badge">
-                {account.status === "active"
-                  ? "정상 이용 중"
-                  : account.status === "closed"
-                    ? "탈퇴한 계정"
-                    : "이용 제한 중"}
-              </p>
-              {account.reason && account.status !== "closed" && (
-                <p>
-                  적용된 조치의 공개 요약과 검토 요청 내역은 ‘내 조치 확인·이의신청’에서
-                  확인해주세요.
+              <div className="safety-account-status">
+                <h2>내 계정</h2>
+                <p className={account.status === "active" ? undefined : "safety-badge"}>
+                  {account.status === "active"
+                    ? "정상 이용 중"
+                    : account.status === "closed"
+                      ? "탈퇴한 계정"
+                      : "이용 제한 중"}
                 </p>
+              </div>
+              {account.reason && account.status !== "closed" && (
+                <p>조치 사유와 검토 요청 내역은 이의신청에서 확인하세요.</p>
               )}
               {account.suspendedUntil && account.status === "suspended" && (
                 <p>이용 제한 종료: {date(account.suspendedUntil)}</p>
               )}
               <div className="safety-links">
-                <Link href="/mypage">프로필·알림 설정</Link>
-                <Link href="/support">문의·도움</Link>
-                {account.status !== "closed" && (
-                  <Link href="/settings/appeals">내 조치 확인·이의신청</Link>
-                )}
+                <Link href="/mypage">프로필 및 알림 설정</Link>
+                <Link href="/support">문의와 도움</Link>
                 {account.role && <Link href="/admin">운영자 화면</Link>}
               </div>
             </section>
             <section className="safety-card">
               <h2>
-                차단한 사용자 <span>{blocks.length}</span>
+                차단한 사용자 <span>{blocks.length.toLocaleString("ko-KR")}명</span>
               </h2>
               {!blocks.length ? (
                 <p>차단한 사용자가 없어요.</p>
@@ -378,7 +375,6 @@ export function SafetyCenter({
                         run(async () => {
                           await request("/api/safety/blocks/" + block.id, "DELETE");
                           setBlocks((current) => current.filter((item) => item.id !== block.id));
-                          setNotice("차단을 해제했어요.");
                         })
                       }
                     >
@@ -391,30 +387,20 @@ export function SafetyCenter({
           </>
         )}
         {kind === "support" && (
-          <nav className="appeals-links" aria-label="문의와 이의신청">
-            <Link href="/settings/account">계정·안전 설정</Link>
-            <Link href="/settings/appeals">내 조치 확인·이의신청</Link>
-          </nav>
-        )}
-        {kind === "support" && (
-          <section className="safety-card">
-            <h2>새 문의 보내기</h2>
+          <section className="safety-card support-compose">
+            <h2>새 문의</h2>
             <p>
-              비밀번호·결제카드 정보는 적지 마세요. 결제 관련 문의에는 행사 이름과 외부 플랫폼의
+              비밀번호나 결제카드 정보는 적지 마세요. 결제 관련 문의에는 행사 이름과 외부 플랫폼의
               주문번호를 적어주세요.
             </p>
             <form onSubmit={submitTicket}>
               <fieldset disabled={busy}>
-                <label>
-                  문의 종류
-                  <select name="category">
-                    {Object.entries(SUPPORT_CATEGORIES).map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <EventOptions
+                  label="문의 종류"
+                  name="category"
+                  options={Object.entries(SUPPORT_CATEGORIES)}
+                  value="account"
+                />
                 <label>
                   제목
                   <input
@@ -427,7 +413,14 @@ export function SafetyCenter({
                 </label>
                 <label>
                   내용
-                  <textarea name="body" minLength={10} maxLength={3000} required rows={5} />
+                  <textarea
+                    name="body"
+                    minLength={10}
+                    maxLength={3000}
+                    required
+                    rows={5}
+                    placeholder="10자 이상 입력하세요."
+                  />
                 </label>
                 <button type="submit" className="safety-primary">
                   {busy ? "접수 중…" : "문의 접수"}
@@ -486,7 +479,7 @@ export function SafetyCenter({
           {data.items.map((item) =>
             "action" in item ? (
               <article className="safety-entry" id={"safety-entry-" + item.id} key={item.id}>
-                <p className="safety-badge">{item.action}</p>
+                <strong>{item.action}</strong>
                 <p>{item.reason}</p>
                 <small>{date(item.createdAt)}</small>
               </article>
@@ -497,7 +490,7 @@ export function SafetyCenter({
                   <span className="safety-badge">{status(item.status)}</span>
                 </div>
                 <small>
-                  {SUPPORT_CATEGORIES[item.category as keyof typeof SUPPORT_CATEGORIES]} ·{" "}
+                  {SUPPORT_CATEGORIES[item.category as keyof typeof SUPPORT_CATEGORIES]}{" "}
                   {date(item.createdAt)}
                 </small>
                 {item.originalAction && (
@@ -520,7 +513,6 @@ export function SafetyCenter({
                         조치 유형을 안내하는 요약이며 신고 원문과 상세 운영 메모는 공개하지 않아요.
                       </p>
                     )}
-                    <p>처리 요청 상태 · {status(item.status)}</p>
                   </section>
                 )}
                 {kind !== "admin" && (
@@ -595,7 +587,7 @@ export function SafetyCenter({
                         >
                           {item.status === "open" ? (
                             <>
-                              <option value="dismiss">위반 없음 · 검토 완료</option>
+                              <option value="dismiss">검토 완료 (위반 없음)</option>
                               {item.targetType !== "player" && (
                                 <option value="hide">콘텐츠 숨기기</option>
                               )}
@@ -633,7 +625,7 @@ export function SafetyCenter({
                       </label>
                       <button
                         type="submit"
-                        className="safety-primary"
+                        className="participation-secondary"
                         disabled={
                           item.status !== "open" &&
                           item.targetType === "player" &&
@@ -660,6 +652,7 @@ export function SafetyCenter({
             </nav>
           )}
         </section>
+        {kind === "support" && <OperatorContact />}
         {kind === "admin" && account?.role === "admin" && (
           <section className="safety-card">
             <h2>이용 제한 해제</h2>
@@ -688,7 +681,7 @@ export function SafetyCenter({
                   해제 사유
                   <input name="reason" minLength={5} maxLength={1000} required />
                 </label>
-                <button className="safety-primary" type="submit">
+                <button className="participation-secondary" type="submit">
                   제한 해제
                 </button>
               </fieldset>
@@ -701,7 +694,7 @@ export function SafetyCenter({
             <p>
               프로필과 연락처를 지우고 로그인을 제한합니다. 과거 신청 답변과 결제 처리 기록은
               유지됩니다. 작성한 글과 댓글은 남으므로 공개를 원하지 않는 글은 먼저 삭제해주세요.
-              진행 중인 신청·환불·모집은 먼저 정리해야 합니다.
+              진행 중인 신청, 환불, 모집은 먼저 정리해야 합니다.
             </p>
             {!withdraw ? (
               <button type="button" disabled={busy} onClick={() => setWithdraw(true)}>

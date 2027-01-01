@@ -5,11 +5,11 @@ import { HOSTED_EVENTS_HREF } from "./workspace-navigation";
 export const SITE_NAVIGATION = [
   { id: "home", label: "홈", href: "/", primary: true },
   { id: "stories", label: "이야기", href: "/stories", primary: true },
-  { id: "lightning", label: "번개·모임", href: "/lightning", primary: true },
+  { id: "lightning", label: "번개 모임", href: "/lightning", primary: true },
   { id: "map", label: "이벤트 맵", href: "/map", primary: false },
   { id: "archive", label: "아카이브", href: "/archive", primary: false },
   { id: "games", label: "웹 게임", href: "/games", primary: true },
-  { id: "players", label: "플레이어·크루", href: "/players", primary: false },
+  { id: "players", label: "플레이어와 크루", href: "/players", primary: false },
 ] as const;
 
 export type NavigationSection = (typeof SITE_NAVIGATION)[number]["id"];
@@ -20,12 +20,17 @@ export type ActiveNavigationSection = NavigationSection | SiteNavigationOverride
 // Viewing mode changes presentation; authorization remains on the server.
 export const AUDIENCE_SWITCH_ENABLED = false;
 
+export const MEETUP_NAV_LABELS = {
+  event: "이벤트·행사",
+  lightning: "번개·모임",
+} as const;
+
 export const AUDIENCE_NAVIGATION = {
   participant: {
     primary: [
       { id: "stories", label: "이야기", href: "/stories" },
-      { id: "events", label: "이벤트·행사", href: EVENT_RECRUITMENTS_HREF },
-      { id: "lightning", label: "번개·모임", href: "/lightning" },
+      { id: "events", label: MEETUP_NAV_LABELS.event, href: EVENT_RECRUITMENTS_HREF },
+      { id: "lightning", label: MEETUP_NAV_LABELS.lightning, href: "/lightning" },
       { id: "games", label: "웹게임", href: "/games" },
     ],
     more: [

@@ -22,6 +22,7 @@ const PARTICIPANT_QUICK = [
     href: "/stories",
     title: "이야기·질문",
     subtitle: "모임 후기·노하우·질문 나누기",
+    compact: "후기와 질문 나누기",
     icon: MessageCircle,
     tone: "teal",
   },
@@ -29,6 +30,7 @@ const PARTICIPANT_QUICK = [
     href: EVENT_RECRUITMENTS_HREF,
     title: "이벤트·행사 찾기",
     subtitle: "미션 레이스·추리 모임 한눈에",
+    compact: "레이스와 추리 모임",
     icon: CalendarHeart,
     tone: "blue",
   },
@@ -36,6 +38,7 @@ const PARTICIPANT_QUICK = [
     href: "/lightning",
     title: "오늘의 번개·모임",
     subtitle: "2~12명 가볍게 만나는 소규모 모임",
+    compact: "2~12명 소규모 모임",
     icon: Zap,
     tone: "amber",
   },
@@ -43,6 +46,7 @@ const PARTICIPANT_QUICK = [
     href: "/games",
     title: "웹게임",
     subtitle: "설치 없이 QR로 바로 한 판",
+    compact: "QR로 바로 한 판",
     icon: Gamepad2,
     tone: "violet",
   },
@@ -126,7 +130,7 @@ export function HomeHero({ audience, onHost }: { audience: Audience; onHost: () 
               ))}
             </>
           ) : (
-            PARTICIPANT_QUICK.map(({ href, title, subtitle, icon: Icon, tone }) => (
+            PARTICIPANT_QUICK.map(({ href, title, subtitle, compact, icon: Icon, tone }) => (
               <Link
                 key={href}
                 href={href}
@@ -144,7 +148,10 @@ export function HomeHero({ audience, onHost }: { audience: Audience; onHost: () 
                 </span>
                 <span className="sl-hero-quick__copy">
                   <strong>{title}</strong>
-                  <small>{subtitle}</small>
+                  <small>
+                    <span>{subtitle}</span>
+                    <span>{compact}</span>
+                  </small>
                 </span>
               </Link>
             ))

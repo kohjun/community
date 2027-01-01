@@ -84,7 +84,7 @@ test("rulebooks and templates share one archive navigation destination", () => {
 test("individual players and teams share one people navigation destination", () => {
   const people = SITE_NAVIGATION.filter((item) => item.href === "/players");
   assert.equal(people.length, 1);
-  assert.equal(people[0]?.label, "플레이어·크루");
+  assert.equal(people[0]?.label, "플레이어와 크루");
   assert.ok(SITE_NAVIGATION.every((item) => !item.href.startsWith("/crews")));
   assert.equal(activeNavigationSection("/crews/example", "stories"), "players");
 });

@@ -73,7 +73,7 @@ export function ClueQuestionPreparation({
     if (!file || (!quiz && !point)) {
       setError(
         !file
-          ? "먼저 사진 또는 소리·영상을 선택해주세요."
+          ? "사진, 소리, 영상 중 하나를 선택해주세요."
           : "지도에서 정답 위치를 먼저 선택해주세요.",
       );
       requestAnimationFrame(() => errorRef.current?.focus());
@@ -96,7 +96,7 @@ export function ClueQuestionPreparation({
         setError(
           asset.status === "failed"
             ? "자료 처리에 실패했어요. 다른 파일을 선택해주세요."
-            : "소리·영상을 압축하고 있어요. 준비 완료 후 문제 등록을 눌러주세요.",
+            : "압축이 끝나면 문제를 등록할 수 있어요.",
         );
         return;
       }
@@ -127,8 +127,7 @@ export function ClueQuestionPreparation({
     <section className={styles.stage} aria-label="단서각 문제 준비">
       <div className={styles.heading}>
         <div>
-          <span className={styles.eyebrow}>BEFORE WE PLAY</span>
-          <h2>{member ? "내 사진 한 장으로 시작해요" : "호스트 직접 출제"}</h2>
+          <h2>{member ? "사진 문제 등록" : "방장 문제 등록"}</h2>
         </div>
         <span className={styles.progress}>
           {game.preparedCount}
@@ -137,8 +136,8 @@ export function ClueQuestionPreparation({
       </div>
       <p className={styles.muted}>
         {member
-          ? "사진과 정답 위치는 결과 공개까지 나만 볼 수 있어요. 직접 찍거나 사용할 권리가 있는 사진을 골라주세요."
-          : "자료와 정답을 함께 등록해요. 직접 만든 문제에서는 채점 대상에서 제외돼요."}
+          ? "직접 찍었거나 사용할 권리가 있는 사진을 골라주세요. 사진과 정답 위치는 결과가 나올 때까지 나만 볼 수 있어요."
+          : "직접 낸 문제는 내 점수에 반영되지 않아요."}
       </p>
       <form
         method="post"
@@ -150,7 +149,7 @@ export function ClueQuestionPreparation({
         }}
       >
         <label>
-          {quiz ? "소리 30초·5MB / 영상 15초·20MB 이하" : "사진 10MB 이하"}
+          {quiz ? "소리 30초 이내(5MB 이하), 영상 15초 이내(20MB 이하)" : "사진 10MB 이하"}
           <input
             type="file"
             name="media"
@@ -202,7 +201,7 @@ export function ClueQuestionPreparation({
               <select value={correct} onChange={(e) => setCorrect(Number(e.target.value))}>
                 {choices.map((v, i) => (
                   <option value={i} key={i}>
-                    보기 {i + 1} · {v || "내용을 적어주세요"}
+                    보기 {i + 1} {v || "내용을 적어주세요"}
                   </option>
                 ))}
               </select>
@@ -246,17 +245,17 @@ export function ClueQuestionPreparation({
         {pending && (
           <p className={styles.status}>
             {pending.status === "ready"
-              ? "자료 준비 완료 · 아래에서 문제를 등록해주세요"
+              ? "등록할 수 있어요."
               : pending.status === "failed"
-                ? "자료 처리 실패 · 다른 파일을 선택해주세요"
-                : "소리·영상을 압축하고 있어요…"}
+                ? "파일을 처리하지 못했어요. 다른 파일을 선택해주세요."
+                : "파일 압축 중…"}
           </p>
         )}
         <button
-          className={styles.button}
+          className={styles.secondary}
           disabled={busy || working || !!(pending && pending.status !== "ready")}
         >
-          {working ? "자료를 올리고 있어요…" : member ? "내 사진·정답 등록" : "문제 등록"}
+          {working ? "자료를 올리고 있어요…" : member ? "사진과 정답 등록" : "문제 등록"}
         </button>
       </form>
       {game.myPrepared.map((q) => (

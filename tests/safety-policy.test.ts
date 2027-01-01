@@ -46,7 +46,7 @@ test("review links stay staff-only, use validated internal routes and never inve
     const markup = original(targetType!, true);
     assert.ok(markup.includes(`href="${path}"`));
     assert.match(markup, /noopener noreferrer/);
-    assert.match(markup, /숨김·비공개/);
+    assert.match(markup, /숨김, 비공개/);
     assert.equal(original(targetType!, false), "");
   }
   assert.equal(original("comment", true), "");

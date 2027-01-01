@@ -1,3 +1,4 @@
+import { managementQuerySchema } from "@/domain/participation";
 import Link from "next/link";
 import { getDatabase } from "@/db/client";
 import { currentActor } from "@/server/identity";
@@ -6,15 +7,24 @@ import { AppError } from "@/server/errors";
 import { ParticipationLogin, ParticipationShell } from "@/components/participation-shell";
 import { EventManagementDashboard } from "@/components/event-dashboard";
 export const dynamic = "force-dynamic";
-export default async function Page({ params }: { params: Promise<{ postId: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ postId: string }>;
+  searchParams: Promise<{ status?: string | string[] }>;
+}) {
   const actor = await currentActor();
   if (!actor) return <ParticipationLogin />;
   const { postId } = await params;
+  const status = managementQuerySchema.shape.status.safeParse((await searchParams).status);
   try {
     return (
       <EventManagementDashboard
         key={postId}
-        initial={await participationService(getDatabase()).dashboard(actor, postId)}
+        initial={await participationService(getDatabase()).dashboard(actor, postId, {
+          status: status.success ? status.data : "all",
+        })}
       />
     );
   } catch (e) {

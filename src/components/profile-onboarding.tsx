@@ -1,9 +1,11 @@
 "use client";
+import { ArrowRight, Check, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Check, ShieldCheck, UserRound, ArrowRight } from "lucide-react";
-import type { MyProfile, ProfileAgeBand, ProfileGender } from "@/domain/profile";
+import { ShieldCheck } from "lucide-react";
+import { ProfilePrivateFields } from "./member-choice";
+import type { MyProfile } from "@/domain/profile";
 import { isProfileReadyForApplication, safeProfileReturnTo } from "@/domain/profile";
 import { onboardingInputSchema } from "@/domain/validation";
 import { CATEGORIES } from "@/domain/categories";
@@ -82,26 +84,16 @@ export function ProfileOnboarding({
   return (
     <ParticipationShell advertising={false}>
       <section className="profile-onboarding" aria-labelledby="onboarding-title">
-        <div className="onboarding-brand">
-          <UserRound size={19} />
-          <span>나의 슬리퍼 프로필</span>
-        </div>
         <h1 id="onboarding-title">
-          {ready ? "내 기본정보를 확인해요" : "반가워요. 나를 소개해주세요"}
+          <UserRound size={19} aria-hidden="true" /> {ready ? "프로필 수정" : "프로필 등록"}
         </h1>
         <p className="onboarding-subtitle">
-          한 번 저장하면 모임을 신청할 때 다시 입력할 필요 없어요.
+          <Check size={14} aria-hidden="true" /> {ready ? "등록된 정보" : "로그인 완료"}{" "}
+          <ArrowRight size={13} aria-hidden="true" />{" "}
+          {ready
+            ? "모임 신청에 쓰는 닉네임과 연락처를 수정하세요."
+            : "닉네임과 연락처를 등록하면 모임을 신청할 수 있습니다."}
         </p>
-        <div className="onboarding-steps" aria-label="회원 이용 준비">
-          <span>
-            <Check size={14} />
-            로그인
-          </span>
-          <b>2</b>
-          <span>기본정보</span>
-          <ArrowRight size={13} />
-          <span>모임 참여</span>
-        </div>
         <form onSubmit={submit} aria-busy={busy}>
           <fieldset disabled={busy}>
             <div className="onboarding-required-heading">
@@ -139,7 +131,7 @@ export function ProfileOnboarding({
               <small>모임 신청 시 연락처로 사용돼요. 공개 프로필에는 표시되지 않아요.</small>
             </label>
             <p className="onboarding-verification">
-              <ShieldCheck size={16} />
+              <ShieldCheck size={16} aria-hidden="true" />
               {initial.phoneVerifiedAt && draft.phoneNumber === initial.phoneNumber
                 ? "휴대폰 번호 인증 완료"
                 : "현재는 번호 형식만 확인해요. 문자 인증은 준비 중입니다."}
@@ -159,54 +151,20 @@ export function ProfileOnboarding({
                   id="onboarding-region"
                   maxLength={80}
                   value={draft.region}
-                  placeholder="서울 · 성수"
+                  placeholder="서울 성수"
                   onChange={(e) => setDraft((current) => ({ ...current, region: e.target.value }))}
                 />
               </label>
-              <div className="onboarding-select-grid">
-                <label className="onboarding-field" htmlFor="onboarding-age">
-                  연령대
-                  <select
-                    id="onboarding-age"
-                    value={draft.ageBand ?? ""}
-                    onChange={(e) =>
-                      setDraft((current) => ({
-                        ...current,
-                        ageBand: (e.target.value || null) as ProfileAgeBand | null,
-                      }))
-                    }
-                  >
-                    <option value="">선택 안 함</option>
-                    <option value="20s">20대</option>
-                    <option value="30s">30대</option>
-                    <option value="40s">40대</option>
-                    <option value="50plus">50대 이상</option>
-                  </select>
-                </label>
-                <label className="onboarding-field" htmlFor="onboarding-gender">
-                  성별
-                  <select
-                    id="onboarding-gender"
-                    value={draft.gender ?? ""}
-                    onChange={(e) =>
-                      setDraft((current) => ({
-                        ...current,
-                        gender: (e.target.value || null) as ProfileGender | null,
-                      }))
-                    }
-                  >
-                    <option value="">선택 안 함</option>
-                    <option value="female">여성</option>
-                    <option value="male">남성</option>
-                    <option value="other">그 외</option>
-                  </select>
-                </label>
-              </div>
-              <p className="onboarding-privacy-note">
-                연령대와 성별은 공개 프로필에 표시되지 않아요.
-              </p>
+              <ProfilePrivateFields
+                value={draft}
+                onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+              />
               <span className="onboarding-field">관심 있는 콘텐츠</span>
-              <div className="onboarding-interest-picker">
+              <div
+                className="onboarding-interest-picker"
+                role="group"
+                aria-label="관심 있는 콘텐츠"
+              >
                 {CATEGORIES.filter(
                   (category) => !["knowledge", "lab", "crew"].includes(category.slug),
                 ).map((category) => (
@@ -247,8 +205,7 @@ export function ProfileOnboarding({
               </p>
             )}
             <Button type="submit" className="onboarding-submit">
-              {busy ? "저장 중…" : "저장하고 계속하기"}
-              <ArrowRight size={16} />
+              {busy ? "저장 중…" : "저장하고 계속하기"} <ArrowRight size={16} aria-hidden="true" />
             </Button>
           </fieldset>
         </form>

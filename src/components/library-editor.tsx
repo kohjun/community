@@ -92,7 +92,7 @@ export function LibraryEditor({
     setAllowCommercialUse(false);
     setPublicContentConsent(false);
     setError("");
-    setMessage("코엑스 점령전 예시를 불러왔어요. 인원·장소·이용 조건을 검토한 뒤 저장해주세요.");
+    setMessage("코엑스 점령전 예시를 불러왔어요. 인원, 장소, 이용 조건을 검토한 뒤 저장해주세요.");
     setExampleConfirm(false);
     setFormRevision((v) => v + 1);
   }
@@ -151,7 +151,7 @@ export function LibraryEditor({
         environment: "진행 환경",
         requiredStaff: "추가 스태프 인원",
         reference: "이벤트 개요",
-        organizer: "기획·진행자",
+        organizer: "기획과 진행자",
         date: "날짜",
         startTime: "시작 시간",
         endTime: "종료 시간",
@@ -172,7 +172,7 @@ export function LibraryEditor({
         summary: "소개",
         rules: "규칙",
         facilitatorNotes: "진행 포인트",
-        scoring: "점수·성공 조건",
+        scoring: "점수와 성공 조건",
         durationMinutes: "진행 시간",
         timeline: "큐시트",
         time: "진행 시점",
@@ -203,7 +203,7 @@ export function LibraryEditor({
         .map((key) =>
           typeof key === "number" ? key + 1 + "번째" : (labels[String(key)] ?? String(key)),
         )
-        .join(" → ");
+        .join(" ");
       setError(
         (location ? location + ": " : "") +
           (issue && /[가-힣]/.test(issue.message)
@@ -260,26 +260,23 @@ export function LibraryEditor({
   }
   return (
     <ParticipationShell>
-      <div className="marketplace-heading">
+      <div className="marketplace-heading archive-detail-heading">
         <div>
-          <span className="marketplace-kicker">SHARE YOUR PLAYBOOK</span>
-          <h1>{savedEntry ? "자료 초안 편집" : "아카이브에 자료 올리기"}</h1>
-          <p>
-            초안을 다듬고 버전으로 발행해요. 이전 발행본과 행사 진행 가이드는 그대로 보존됩니다.
-          </p>
+          <h1>{savedEntry ? "자료 초안 편집" : "자료 올리기"}</h1>
+          <p>새 버전을 발행해도 이전 발행본과 행사 진행 가이드는 보존돼요.</p>
         </div>
         <Link
           href={savedEntry ? `${base}/${savedEntry.id}` : base}
           className="participation-secondary"
         >
-          돌아가기
+          {savedEntry ? "자료로 돌아가기" : "아카이브로 돌아가기"}
         </Link>
       </div>
       {!savedEntry && (
         <aside className="playbook-example-banner">
           <div>
-            <strong>어떻게 나누어 쓸지 고민되나요?</strong>
-            <p>코엑스 점령전의 13개 미션·큐시트·예산 예시로 시작해보세요.</p>
+            <strong>코엑스 점령전 예시</strong>
+            <p>미션, 큐시트, 예산</p>
           </div>
           <button
             type="button"
@@ -297,7 +294,7 @@ export function LibraryEditor({
               </p>
               <button
                 type="button"
-                className="participation-primary"
+                className="participation-secondary"
                 disabled={busy}
                 onClick={loadExample}
               >
@@ -332,7 +329,12 @@ export function LibraryEditor({
               </p>
             ) : (
               <>
-                <div className="archive-kind-options" role="group" aria-label="등록할 자료 유형">
+                <div
+                  className="archive-kind-options ui-segments"
+                  data-segment-layout="grid"
+                  role="group"
+                  aria-label="등록할 자료 유형"
+                >
                   <button
                     type="button"
                     disabled={busy}
@@ -355,12 +357,12 @@ export function LibraryEditor({
                     <span>다른 호스트가 일정과 참가비를 더해 모임을 열 수 있어요.</span>
                   </button>
                 </div>
-                <small>두 유형 모두 시나리오, 규칙, 준비물과 라운드 타이머를 담을 수 있어요.</small>
+                <small>두 유형 모두 시나리오, 규칙, 준비물과 타이머를 지원해요.</small>
               </>
             )}
           </section>
           <section className="marketplace-section">
-            <h2>어떤 게임인가요?</h2>
+            <h2>기본 정보</h2>
             <div className="marketplace-form-grid">
               <label className="marketplace-field">
                 제목
@@ -450,25 +452,19 @@ export function LibraryEditor({
               </label>
             </div>
           </section>
+          <TopicTagPicker
+            variant="archive"
+            tags={selectedTags}
+            onAddTag={addTopicTag}
+            disabled={busy}
+            maxTags={5}
+          />
           <section className="marketplace-section">
-            <h2>같은 취향의 이야기와 모임에 연결하기</h2>
-            <p>
-              카테고리만으로 연결되지 않아요. 추천 태그를 직접 추가하면 해당 주제에서 이 자료를 함께
-              찾을 수 있어요.
-            </p>
-            <TopicTagPicker
-              tags={selectedTags}
-              onAddTag={addTopicTag}
-              disabled={busy}
-              maxTags={5}
-            />
-          </section>
-          <section className="marketplace-section">
-            <h2>찾기 쉬운 공개 운영 조건</h2>
+            <h2>공개할 운영 조건</h2>
             <div className={styles.publicMetadataNote}>
               <Globe2 size={16} aria-hidden="true" />
               <span>
-                선택한 난이도·환경·스태프 인원은 유료 자료도 목록과 검색에 공개돼요. 운영 계획에서
+                선택한 난이도, 환경, 스태프 인원은 유료 자료도 목록과 검색에 공개돼요. 운영 계획에서
                 자동으로 가져오지 않으며, 비워두면 ‘미입력’으로 표시됩니다.
               </span>
             </div>
@@ -481,8 +477,8 @@ export function LibraryEditor({
                 >
                   <option value="">미입력</option>
                   <option value="easy">쉬움 — 준비가 간단해요</option>
-                  <option value="standard">보통 — 소품·사전 준비가 필요해요</option>
-                  <option value="advanced">높음 — 전문 준비·리허설이 필요해요</option>
+                  <option value="standard">보통 — 소품, 사전 준비가 필요해요</option>
+                  <option value="advanced">높음 — 전문 준비, 리허설이 필요해요</option>
                 </select>
               </label>
               <label className="marketplace-field">
@@ -491,7 +487,7 @@ export function LibraryEditor({
                   <option value="">미입력</option>
                   <option value="indoor">실내</option>
                   <option value="outdoor">실외</option>
-                  <option value="mixed">실내·외 혼합</option>
+                  <option value="mixed">실내외 혼합</option>
                 </select>
               </label>
               <label className="marketplace-field">
@@ -515,7 +511,7 @@ export function LibraryEditor({
             <h2>소개와 공통 운영 가이드</h2>
             <p>마크다운으로 작성할 수 있어요. 유료 자료는 구매 확인 후 공개돼요.</p>
             <label className="marketplace-field">
-              행사 소개·전체 시나리오
+              행사 소개와 시나리오
               <textarea
                 name="scenario"
                 required
@@ -527,7 +523,7 @@ export function LibraryEditor({
               />
             </label>
             <label className="marketplace-field">
-              공통 규칙·점수·승리 조건
+              공통 규칙, 점수, 승리 조건
               <textarea
                 name="rules"
                 required
@@ -548,7 +544,7 @@ export function LibraryEditor({
               />
             </label>
             <label className="marketplace-field">
-              진행자 멘트 · 운영 가이드
+              진행자 멘트 운영 가이드
               <textarea
                 name="hostGuide"
                 required
@@ -588,10 +584,11 @@ export function LibraryEditor({
           )}
           <section className="marketplace-section">
             <h2>배포 방식</h2>
-            <div className="marketplace-actions">
+            <div className="archive-distribution ui-segments" role="group" aria-label="배포 방식">
               <label>
                 <input
                   type="radio"
+                  className="sl-sr-only"
                   checked={!paid}
                   onChange={() => setPaid(false)}
                   name="distribution"
@@ -601,6 +598,7 @@ export function LibraryEditor({
               <label>
                 <input
                   type="radio"
+                  className="sl-sr-only"
                   checked={paid}
                   onChange={() => setPaid(true)}
                   name="distribution"
@@ -659,11 +657,11 @@ export function LibraryEditor({
                   initial?.usageTerms ??
                   "출처와 원저작자를 표시해주세요. 허용 범위를 벗어난 재배포는 작성자에게 문의해주세요."
                 }
-                placeholder="출처 표기, 수정·재배포 범위와 행사 이용 조건을 적어주세요."
+                placeholder="출처 표기, 수정, 재배포 범위와 행사 이용 조건을 적어주세요."
               />
             </label>
             <div className="record-switch-line">
-              <span>다른 회원이 이 자료로 파생 자료를 만들 수 있어요</span>
+              <span>다른 회원의 파생 자료 제작 허용</span>
               <button
                 type="button"
                 role="switch"
@@ -674,7 +672,7 @@ export function LibraryEditor({
               />
             </div>
             <div className="record-switch-line">
-              <span>참가비를 받는 행사 등 상업적인 운영을 허용해요</span>
+              <span>유료 행사 등 상업적 이용 허용</span>
               <button
                 type="button"
                 role="switch"
@@ -707,8 +705,8 @@ export function LibraryEditor({
               </span>
             </label>
             <p>
-              회원 전용 회고에서 가져온 내용도 자료로 발행하면 공개 범위가 달라질 수 있어요.
-              사진·영상과 참가자 정보는 자동으로 복사하지 않습니다.
+              회원 전용 회고에서 가져온 내용도 자료로 발행하면 공개 범위가 달라질 수 있어요. 사진과
+              영상과 참가자 정보는 자동으로 복사하지 않습니다.
             </p>
             {savedEntry?.sourceRecordPostId && (
               <Link
@@ -747,7 +745,7 @@ export function LibraryEditor({
               disabled={busy}
             >
               {savingIntent === "publish"
-                ? "저장·발행 중…"
+                ? "발행 중…"
                 : savedEntry?.publishedVersion
                   ? "새 버전 발행"
                   : "첫 버전 발행"}

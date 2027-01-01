@@ -3,7 +3,7 @@ const guides = [
   {
     file: "first-meeting-checklist.md",
     title: "첫 모임 체크리스트",
-    detail: "모집 전부터 현장·마무리까지 확인할 항목",
+    detail: "모집부터 마무리까지 확인할 항목",
   },
   {
     file: "mc-opening-cues.md",
@@ -13,28 +13,23 @@ const guides = [
   {
     file: "event-retrospective.md",
     title: "다음 회차 회고 양식",
-    detail: "질문·후기·운영 변경을 다음 모임에 연결",
+    detail: "참가자 의견과 개선할 점 기록",
   },
 ];
 export function ArchiveStarterKit() {
   return (
     <section className="maturity-panel" aria-labelledby="starter-kit-title">
-      <p className="safety-eyebrow">Team sliper · 무료 운영 도구</p>
-      <h2 id="starter-kit-title">첫 진행에 바로 써보세요</h2>
-      <p>
-        운영자가 새로 작성한 기본 양식이에요. 실제 행사 실적이나 검증된 게임 룰북은 아니며, 현장에
-        맞게 수정할 수 있어요.
-      </p>
+      <h2 id="starter-kit-title">무료 모임 진행 양식</h2>
       <div className="starter-kit-grid">
         {guides.map((item) => (
-          <a key={item.file} href={"/guides/" + item.file} download>
+          <a className="ui-row" key={item.file} href={"/guides/" + item.file} download>
             <strong>{item.title}</strong>
             <span>{item.detail}</span>
-            <small>무료 · Markdown 내려받기 ↗</small>
+            <small>Markdown 내려받기</small>
           </a>
         ))}
       </div>
-      <Link href="/hosting-guide">4주 운영 계획과 함께 활용하기 →</Link>
+      <Link href="/hosting-guide">첫 모임 4주 운영 계획 보기</Link>
     </section>
   );
 }

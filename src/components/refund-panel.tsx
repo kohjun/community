@@ -12,9 +12,9 @@ import { participationRequest as request } from "@/lib/participation-client";
 import { RequestError } from "@/lib/api-client";
 const causeLabel = (cause?: RefundCause) =>
   cause === "host_cancel"
-    ? "주최자 행사 취소 · 전액 기준"
+    ? "주최자 행사 취소, 전액 기준"
     : cause === "schedule_change"
-      ? "일정 변경 미동의 · 전액 기준"
+      ? "일정 변경 미동의, 전액 기준"
       : "참가자 사정 취소";
 export function RefundPolicy({
   startsAt,
@@ -26,12 +26,12 @@ export function RefundPolicy({
   const hostChange = cause === "host_cancel" || cause === "schedule_change";
   return (
     <section className="participation-card refund-policy">
-      <h2>{hostChange ? "주최자 변경에 따른 취소·환불" : "참가자 사정 취소·환불 기준"}</h2>
+      <h2>{hostChange ? "주최자 변경에 따른 취소 및 환불" : "참가자 사정 취소 및 환불 기준"}</h2>
       <p>
         {hostChange
           ? cause === "host_cancel"
-            ? "주최자가 취소한 행사에는 기존 날짜별 차감 규칙을 적용하지 않습니다. 결제 금액 전액으로 취소·환불을 요청할 수 있어요."
-            : "주최자가 일정을 변경하여 참여하기 어려우면, 변경된 행사 시작 전까지 날짜별 차감 없이 전액 취소·환불을 요청할 수 있어요."
+            ? "주최자가 취소한 행사에는 기존 날짜별 차감 규칙을 적용하지 않습니다. 결제 금액 전액으로 취소 및 환불을 요청할 수 있어요."
+            : "주최자가 일정을 변경하여 참여하기 어려우면, 변경된 행사 시작 전까지 날짜별 차감 없이 전액 취소 및 환불을 요청할 수 있어요."
           : "한국 시간의 달력 날짜 기준으로 행사 5일 전까지 전액 환불, 이후 하루마다 20%씩 차감합니다."}
       </p>
       {!hostChange && (
@@ -51,7 +51,7 @@ export function RefundPolicy({
       )}
       <small>
         {startsAt
-          ? `행사 시작: ${formatKoreanDateTime(startsAt)} · 원 단위 미만은 버립니다.`
+          ? `행사 시작: ${formatKoreanDateTime(startsAt)}, 원 단위 미만은 버립니다.`
           : "시작일이 지정되지 않은 기존 행사는 담당자에게 환불 기준을 문의해주세요."}
       </small>
       <p className="participation-muted">
@@ -186,7 +186,7 @@ export function RefundPanel({
       {data && (
         <section className="participation-card">
           <div className="dashboard-section-heading">
-            <h2>{manage ? "취소·환불 요청 관리" : "나의 취소·환불 요청"}</h2>
+            <h2>{manage ? "취소 및 환불 요청 관리" : "나의 취소 및 환불 요청"}</h2>
             <button
               className="participation-secondary"
               disabled={busy}
@@ -225,27 +225,27 @@ export function RefundPanel({
                 />
               </label>
               <p>
-                요청만으로 결제·참가가 취소되지 않습니다. 담당자가 외부 플랫폼에서 처리한 후
+                요청만으로 결제, 참가가 취소되지 않습니다. 담당자가 외부 플랫폼에서 처리한 후
                 완료돼요.
               </p>
               <button disabled={busy} className="participation-secondary">
-                취소·환불 요청
+                취소 및 환불 요청
               </button>
             </form>
           )}
           {data.requests.map((item) => (
             <article className="marketplace-request" key={item.id}>
               <strong>
-                {manage ? item.attendeeName : "나의 요청"} ·{" "}
+                {manage ? item.attendeeName : "나의 요청"}{" "}
                 {item.state === "pending"
                   ? "처리 대기"
                   : item.state === "completed"
-                    ? "취소·환불 처리 완료"
+                    ? "취소 및 환불 처리 완료"
                     : "담당자 확인 필요"}
               </strong>
               <span className="refund-cause">{causeLabel(item.cause)}</span>
               <p>
-                요청일 {formatKoreanDateTime(item.requestedAt)} · 기준 {item.rate}% ·{" "}
+                요청일 {formatKoreanDateTime(item.requestedAt)}, 기준 {item.rate}%{" "}
                 {item.refundableKRW.toLocaleString("ko-KR")}원
               </p>
               {item.actualRefundKRW !== null && (
@@ -269,7 +269,7 @@ export function RefundPanel({
             </article>
           ))}
           {!data.requests.length && (
-            <p className="participation-muted">접수된 취소·환불 요청이 없어요.</p>
+            <p className="participation-muted">접수된 취소 및 환불 요청이 없어요.</p>
           )}
           {data.nextCursor && (
             <button
@@ -298,10 +298,10 @@ export function RefundPanel({
                   checked={checked}
                   onChange={(e) => setChecked(e.target.checked)}
                 />
-                외부 플랫폼에서 위 금액으로 취소·환불 처리를 완료했어요
+                외부 플랫폼에서 위 금액으로 취소 및 환불 처리를 완료했어요
               </label>
               <label>
-                처리 메모·반려 사유
+                처리 메모, 반려 사유
                 <textarea maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
               </label>
               <div className="marketplace-actions">

@@ -4,6 +4,11 @@ import type { MapPoint } from "../lib/naver-maps";
 
 /** One step of a 낙서톡 mode, used by the mode picker, the tutorial and the in-game step bar. */
 export type DrawingModeStep = { title: string; detail: string; action: string };
+export const DRAWING_GUESS_LIMIT = 20;
+export const DRAWING_GUESS_INTERVAL_MS = 1000;
+export const DRAWING_CHOICE_SECONDS = 10;
+export const DEFAULT_DRAWING_CHOICES = 3;
+export const DEFAULT_DRAWING_HINTS = 2;
 
 const WRITE_STEP: DrawingModeStep = {
   title: "문장 쓰기",
@@ -58,13 +63,13 @@ export const DRAWING_MODES = {
     steps: [
       {
         title: "그리기",
-        detail:
-          "내 차례가 되면 화면에 나온 제시어를 그려요. 그리는 모습이 모두에게 실시간으로 보여요.",
-        action: "제시어를 보고 그림판에 그리기",
+        detail: `후보가 여러 개면 ${DRAWING_CHOICE_SECONDS}초 안에 그릴 단어를 골라요. 시간이 지나면 첫 단어로 시작해요. 그림은 모두에게 실시간으로 보여요.`,
+        action: "제시어를 확인하고 그림판에 그리기",
       },
       {
         title: "맞히기",
-        detail: "다른 사람이 그리는 동안 정답을 입력해요. 여러 번 입력해도 되고, 먼저 맞히면 2점!",
+        detail:
+          "방 설정에 따라 글자 수와 초성이 차례로 열려요. 같은 뜻의 답은 그린 사람이 인정할 수 있어요.",
         action: "정답을 입력하고 ‘맞히기’",
       },
       {
@@ -121,11 +126,12 @@ export function drawingPlayMinutes(
   players: number,
   seconds: number,
   sets: number,
+  choices = DEFAULT_DRAWING_CHOICES,
 ) {
   const n = Math.max(DRAWING_MODES[mode].minimum, players);
   const perSet =
     mode === "live"
-      ? n * (seconds + 10 + 15)
+      ? n * (seconds + 10 + 15 + (choices > 1 ? DRAWING_CHOICE_SECONDS : 0))
       : mode === "mix"
         ? 30 + seconds + 30 + n * (seconds + 10 + 15)
         : 30 + seconds + 30 + n * 15 + 30;
@@ -248,7 +254,15 @@ export const CLUE_BASIC_LIMITS = { photo: 20, zoom: 20, quiz: 20 } as const;
 export type DrawingMode = keyof typeof DRAWING_MODES;
 export type ClueMode = keyof typeof CLUE_MODES;
 export type CreativePlayer = { id: string; nickname: string; score: number };
-export type DrawingSettings = { mode: DrawingMode; sets: number; seconds: number; scored: boolean };
+export type DrawingSettings = {
+  mode: DrawingMode;
+  sets: number;
+  seconds: number;
+  scored: boolean;
+  /** Older games start immediately and have no hints. */
+  choices?: number;
+  hints?: number;
+};
 export type ClueSettings = {
   mode: ClueMode;
   rounds: number;
@@ -273,6 +287,8 @@ export const creativeSettingsFields = {
   drawingSets: z.number().int().min(1).max(3).default(1),
   drawingSeconds: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90)]).default(45),
   drawingScored: z.boolean().default(true),
+  drawingChoices: z.number().int().min(1).max(5).default(DEFAULT_DRAWING_CHOICES),
+  drawingHints: z.number().int().min(0).max(2).default(DEFAULT_DRAWING_HINTS),
   clueMode: z.enum(["photo", "zoom", "quiz", "member"]).default("photo"),
   clueRounds: z.number().int().min(1).max(20).default(5),
   clueSeconds: z.union([z.literal(30), z.literal(60), z.literal(90)]).default(60),
@@ -321,6 +337,11 @@ export const creativePlayerActions = [
     choices: z.array(creativeText).length(4).optional(),
     correctChoice: z.number().int().min(0).max(3).optional(),
   }),
+  z.strictObject({
+    action: z.literal("drawing-choose"),
+    ...creativeSubmissionFields,
+    choice: z.number().int().min(0).max(4),
+  }),
 ] as const;
 export type CreativePlayerAction = z.infer<(typeof creativePlayerActions)[number]>;
 export type DrawingChain = {
@@ -350,6 +371,7 @@ export type DrawingState = {
     | "prompt"
     | "draw"
     | "interpret"
+    | "choose"
     | "live"
     | "judging"
     | "review"
@@ -362,6 +384,7 @@ export type DrawingState = {
   roster: CreativePlayer[];
   chains: DrawingChain[];
   history: DrawingChain[];
+  wordDeck?: string[];
   finishedAt: number | null;
   set: number;
   index: number;
@@ -373,7 +396,7 @@ export type DrawingState = {
 };
 export type DrawingView = Omit<
   DrawingState,
-  "chains" | "history" | "guesses" | "votes" | "tallies" | "paused"
+  "chains" | "history" | "wordDeck" | "guesses" | "votes" | "tallies" | "paused"
 > & {
   serverNow: number;
   paused: boolean;
@@ -384,11 +407,14 @@ export type DrawingView = Omit<
     image: string | null;
   } | null;
   liveCanvasId: string | null;
+  wordChoices: string[];
+  hint: { length: number; initials: string | null } | null;
+  nextHintAt: number | null;
   artistId: string | null;
   judgeId: string | null;
   canGuess: boolean;
   canJudge: boolean;
-  guesses: DrawingGuess[];
+  guesses: (DrawingGuess & { near?: boolean })[];
   revealed: DrawingChain[];
   submitted: boolean;
   submittedCount: number;
@@ -484,6 +510,8 @@ export const drawingSettingsFrom = (
   sets: s.drawingSets,
   seconds: s.drawingSeconds,
   scored: s.drawingScored,
+  choices: s.drawingChoices,
+  hints: s.drawingHints,
 });
 export const clueSettingsFrom = (
   s: z.output<z.ZodObject<typeof creativeSettingsFields>>,

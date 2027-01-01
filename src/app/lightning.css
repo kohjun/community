@@ -1,51 +1,60 @@
 .lightning-hero {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 24px;
-  padding: 24px 0 30px;
-}
-.lightning-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #0964bd;
-  font-size: 13px;
-  font-weight: 700;
+  gap: 12px;
+  margin-block: 8px;
 }
 .lightning-hero h1 {
-  margin: 12px 0 10px;
-  font-size: clamp(27px, 3vw, 38px);
-  letter-spacing: -1.1px;
-  color: #17191d;
-}
-.lightning-hero p {
   margin: 0;
-  color: #626873;
-  line-height: 1.7;
+  font-size: var(--ui-heading);
+  line-height: 1.35;
+  font-weight: 750;
+  color: var(--sl-ink);
 }
-.lightning-intro {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px 24px;
-  padding: 20px 24px;
-  border: 1px solid #e5e9ef;
-  border-radius: 16px;
-  background: #fff;
-  color: #626873;
-  font-size: 13px;
-}
-.lightning-intro span,
-.lightning-intro a {
+.lightning-hero h1,
+.lightning-list-heading h2,
+.lightning-intro > span,
+.lightning-conditions > span {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
 }
-.lightning-intro a {
-  margin-left: auto;
-  color: #0964bd;
+.lightning-hero h1 > svg,
+.lightning-list-heading h2 > svg {
+  color: var(--sl-signature);
+}
+.lightning-intro,
+.lightning-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.lightning-intro {
+  margin: 0;
+  color: var(--sl-ink-3);
+  font-size: var(--ui-label);
+  line-height: 1.6;
+}
+.lightning-links {
+  display: flex;
+  align-items: center;
+  gap: 0 20px;
+  flex-wrap: wrap;
+  margin-block: 4px 12px;
+}
+.lightning-links a {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--sl-signature);
+  font-size: var(--ui-label);
   font-weight: 600;
+}
+.lightning-links a:hover {
+  text-decoration: underline;
 }
 .lightning-success {
   display: flex;
@@ -53,7 +62,7 @@
   gap: 16px;
   margin-top: 20px;
   padding: 20px 24px;
-  background: #edf7ff;
+  background: #fff;
   border: 1px solid #c9e6ff;
   border-radius: 16px;
   color: #145080;
@@ -63,49 +72,24 @@
 }
 .lightning-success p {
   margin: 5px 0 0;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.6;
 }
 .lightning-list-heading {
   display: flex;
   align-items: baseline;
   gap: 12px;
-  margin: 38px 0 16px;
+  margin: 24px 0 12px;
 }
 .lightning-list-heading h2 {
   margin: 0;
-  font-size: 21px;
+  font-size: var(--ui-title);
   letter-spacing: -0.5px;
 }
 .lightning-list-heading small {
   margin-left: auto;
   color: #787e88;
   font-size: 12px;
-}
-.lightning-categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 22px;
-}
-.lightning-categories button {
-  padding: 9px 16px;
-  border: 1px solid #e5e9ef;
-  border-radius: 999px;
-  background: #fff;
-  color: #5b6470;
-  font-size: 13px;
-  cursor: pointer;
-}
-.lightning-categories button.active {
-  border-color: #cae5ff;
-  background: #edf7ff;
-  color: #0964bd;
-  font-weight: 700;
-}
-.lightning-categories button:disabled {
-  cursor: wait;
-  opacity: 0.6;
 }
 .lightning-grid {
   display: grid;
@@ -128,7 +112,7 @@
 }
 .lightning-card:hover {
   border-color: #a9d1f5;
-  box-shadow: 0 8px 24px #12365d0a;
+  background-color: var(--ui-hover);
 }
 .lightning-card-top {
   display: flex;
@@ -145,15 +129,16 @@
   font-weight: 650;
 }
 .lightning-card h3 {
-  margin: 17px 0 10px;
-  font-size: 19px;
+  margin: 0;
+  font-size: var(--ui-title);
+  font-weight: 700;
   line-height: 1.45;
   letter-spacing: -0.5px;
   overflow-wrap: anywhere;
 }
 .lightning-excerpt {
   margin: 0 0 22px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.7;
   color: #707782;
   display: -webkit-box;
@@ -220,11 +205,11 @@
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  background: #f5f6f8;
+  background: #fff;
   color: #6a717d;
 }
 .lightning-dialog .dialog-close:hover {
-  background: #e9edf2;
+  background: var(--ui-hover);
   color: #20242c;
 }
 .lightning-dialog-heading {
@@ -246,7 +231,7 @@
   height: 52px;
   border: 1px solid #dcecff;
   border-radius: 16px;
-  background: #edf6ff;
+  background: #fff;
   color: #0a84fe;
 }
 .lightning-dialog-eyebrow {
@@ -257,14 +242,14 @@
 .lightning-dialog-heading h2 {
   margin: 3px 0 0;
   outline: none;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 750;
   line-height: 1.4;
   letter-spacing: -0.9px;
 }
 .lightning-dialog-heading > p {
   margin: 15px 0 0;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.6;
   color: #647283;
 }
@@ -280,13 +265,13 @@
   gap: 5px;
   padding: 5px 9px;
   border-radius: 7px;
-  background: #f5f7fa;
+  background: #fff;
   color: #647283;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
 }
 .lightning-dialog-badges > span:first-child {
-  background: #edf6ff;
+  background: #fff;
   color: #0964bd;
 }
 .lightning-form {
@@ -301,7 +286,6 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   scrollbar-color: #d8dfe8 transparent;
   scroll-padding-block: 24px;
   padding: 26px 32px 30px;
@@ -338,15 +322,15 @@
   width: 26px;
   height: 26px;
   border-radius: 8px;
-  background: #edf6ff;
+  background: #fff;
   color: #0964bd;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .lightning-section-heading h3 {
   margin: 0;
   color: #272c34;
-  font-size: 15px;
+  font-size: var(--ui-body);
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: -0.3px;
@@ -358,7 +342,7 @@
   min-width: 0;
   margin: 0;
   color: #434b56;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 600;
 }
 .lightning-field-heading {
@@ -398,7 +382,7 @@
   background: #fff;
   color: #252b35;
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--ui-label);
   font-weight: 400;
   line-height: 1.5;
   outline: none;
@@ -441,13 +425,13 @@
 .lightning-dialog input:disabled,
 .lightning-dialog select:disabled,
 .lightning-dialog textarea:disabled {
-  background-color: #f5f7fa;
+  background-color: #fff;
   opacity: 0.7;
 }
 .lightning-topic-field legend {
   margin-bottom: 9px;
   color: #434b56;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 600;
 }
 .lightning-topic-options {
@@ -488,11 +472,11 @@
     border-color 0.15s;
 }
 .lightning-topic-option:hover > span {
-  background: #f7f9fc;
+  background: var(--ui-hover);
 }
 .lightning-topic-option input:checked + span {
   border-color: #0a84fe;
-  background: #edf6ff;
+  background: #fff;
   color: #0964bd;
   font-weight: 650;
 }
@@ -524,14 +508,14 @@
   padding: 7px 11px;
   border: 1px solid #e7ebf0;
   border-radius: 8px;
-  background: #f8f9fb;
+  background: #fff;
   color: #606b79;
   font-size: 12px;
   font-weight: 500;
 }
 .lightning-quick-time button:hover {
   border-color: #c8dff7;
-  background: #edf6ff;
+  background: var(--ui-hover);
   color: #0964bd;
 }
 .lightning-quick-time small {
@@ -545,11 +529,11 @@
   padding: 14px 16px;
   border: 1px solid #e8edf3;
   border-radius: 12px;
-  background: #f8fafc;
+  background: #fff;
 }
 .lightning-capacity-row label {
   color: #434b56;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 600;
 }
 .lightning-capacity-row p {
@@ -584,7 +568,7 @@
   align-items: center;
   gap: 2px;
   color: #4d5663;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .lightning-dialog .lightning-capacity-control input {
   width: 36px;
@@ -593,7 +577,7 @@
   border: 0;
   border-radius: 5px;
   background: transparent;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
   text-align: center;
   appearance: textfield;
@@ -608,7 +592,7 @@
   padding: 16px;
   border: 1px solid #e8edf3;
   border-radius: 12px;
-  background: #f8fafc;
+  background: #fff;
 }
 .lightning-venue-heading {
   display: flex;
@@ -632,13 +616,13 @@
   gap: 3px;
   padding: 3px 6px;
   border-radius: 5px;
-  background: #e9edf2;
+  background: #fff;
   color: #647283;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
 }
 .lightning-venue-status.is-set {
-  background: #e9f4ff;
+  background: #fff;
   color: #0964bd;
 }
 .lightning-dialog .location-field-actions {
@@ -679,7 +663,7 @@
   line-height: 1.5;
 }
 .lightning-dialog .location-selected > span {
-  font-size: 11px;
+  font-size: 12px;
 }
 .lightning-dialog .location-manual-fields {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
@@ -690,7 +674,7 @@
   font-size: 12px;
 }
 .lightning-dialog .location-manual-fields small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .lightning-dialog .event-location-field .form-error {
   color: #c34040;
@@ -711,19 +695,19 @@
 }
 .lightning-footer-note strong {
   color: #647283;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 500;
 }
 .lightning-footer-note strong > span {
   margin-left: 5px;
   color: #212936;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 750;
 }
 .lightning-footer-note p {
   margin: 5px 0 0;
   color: #647283;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .lightning-footer-actions {
@@ -744,12 +728,12 @@
   border-radius: 11px;
   background: #fff;
   color: #778190;
-  font-size: 14px;
+  font-size: var(--ui-label);
   font-weight: 600;
   white-space: nowrap;
 }
 .lightning-cancel:hover {
-  background: #f6f8fb;
+  background: var(--ui-hover);
 }
 .lightning-submit {
   min-width: 146px;
@@ -791,31 +775,14 @@
   .lightning-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .lightning-intro a {
-    margin-left: 0;
-  }
 }
 @media (max-width: 640px) {
-  .lightning-hero {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
-    padding-top: 10px;
-  }
-  .lightning-hero > button,
-  .lightning-hero > a {
-    width: 100%;
-    justify-content: center;
+  .lightning-links {
+    gap: 0 16px;
   }
   .lightning-grid {
     grid-template-columns: 1fr;
     gap: 14px;
-  }
-  .lightning-intro {
-    padding: 18px;
-    gap: 13px;
-    flex-direction: column;
-    align-items: flex-start;
   }
   .lightning-success {
     flex-wrap: wrap;
@@ -857,7 +824,7 @@
     right: 20px;
   }
   .lightning-dialog-heading h2 {
-    font-size: 23px;
+    font-size: 24px;
   }
   .lightning-dialog-icon {
     width: 46px;
@@ -877,7 +844,7 @@
   .lightning-dialog input:not([type="radio"]),
   .lightning-dialog select,
   .lightning-dialog textarea {
-    font-size: 16px;
+    font-size: var(--ui-body);
   }
   .lightning-dialog-footer {
     padding: 16px 22px max(18px, env(safe-area-inset-bottom));
@@ -910,10 +877,10 @@
 }
 @media (max-width: 480px) {
   .lightning-dialog-heading h2 {
-    font-size: 21px;
+    font-size: var(--ui-title);
   }
   .lightning-dialog-eyebrow {
-    font-size: 11px;
+    font-size: 12px;
   }
   .lightning-schedule-row {
     grid-template-columns: minmax(0, 1fr);
@@ -976,6 +943,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 8px;
   text-decoration: none;
   color: inherit;
 }
@@ -1000,9 +968,9 @@
   margin: 0 0 15px;
   padding: 12px 14px;
   border-radius: 10px;
-  background: #f0f7ff;
+  background: #fff;
   color: #63748b;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .lightning-map-preset > svg {
@@ -1023,7 +991,7 @@
 .lightning-map-preset a {
   flex: none;
   color: #086ed1;
-  font-size: 11px;
+  font-size: 12px;
   text-decoration: underline;
 }
 @media (max-width: 480px) {
@@ -1033,26 +1001,15 @@
 }
 
 .lightning-discovery-panel {
+  display: grid;
+  gap: 16px;
   margin-bottom: 24px;
-  padding: 22px;
-  border: 1px solid #e5e9ef;
-  border-radius: 16px;
-  background: #fff;
 }
 .lightning-browse-tags {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+  --segment-padding: 4px;
 }
-.lightning-browse-tags > span {
-  width: 100%;
-  margin-bottom: 3px;
-  color: #707b88;
-  font-size: 12px;
-}
-.lightning-browse-tags button,
 .lightning-tag-suggestions button,
 .lightning-selected-tags button {
   display: inline-flex;
@@ -1062,20 +1019,18 @@
   padding: 7px 11px;
   border: 1px solid #e5eaf0;
   border-radius: 8px;
-  background: #f8f9fb;
+  background: #fff;
   color: #5a6575;
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
-.lightning-browse-tags button.is-selected,
 .lightning-tag-suggestions button[aria-pressed="true"],
 .lightning-selected-tags button {
   border-color: #c7e3ff;
-  background: #edf6ff;
+  background: #fff;
   color: #0964bd;
 }
-.lightning-browse-tags button:focus-visible,
 .lightning-tag-suggestions button:focus-visible,
 .lightning-selected-tags button:focus-visible,
 .lightning-active-filters button:focus-visible {
@@ -1085,33 +1040,32 @@
 .lightning-search-form {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 18px;
-  padding: 5px 6px 5px 13px;
-  border: 1px solid #dfe5ed;
-  border-radius: 10px;
-  color: #8692a3;
+  gap: 8px;
+  padding: 3px 4px 3px 12px;
+  border: 1px solid #c7d1df;
+  border-radius: 12px;
+  color: var(--sl-ink-3);
 }
 .lightning-search-form:focus-within {
-  border-color: #0a84fe;
-  box-shadow: 0 0 0 3px #0a84fe12;
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
 }
 .lightning-search-form > svg {
   flex: none;
 }
-.lightning-search-form input {
+.participation-page .lightning-search-form input[type="search"] {
   flex: 1;
   min-width: 0;
-  height: 38px;
+  padding: 0;
+  min-height: 40px;
   border: 0;
-  outline: 0;
+  outline: none;
   background: transparent;
-  color: #303945;
-  font: inherit;
-  font-size: 13px;
+  color: var(--sl-ink);
+  font-size: var(--ui-body);
 }
 .lightning-search-form input::placeholder {
-  color: #8d96a3;
+  color: var(--sl-ink-3);
 }
 .lightning-search-form button,
 .lightning-custom-tag button {
@@ -1120,10 +1074,10 @@
   padding: 8px 15px;
   border: 0;
   border-radius: 7px;
-  background: #edf6ff;
+  background: #fff;
   color: #0964bd;
   font: inherit;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1161,20 +1115,20 @@
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin: -10px 0 17px;
+  margin: 0 0 12px;
 }
 .lightning-card-tags span {
   padding: 4px 7px;
   border-radius: 5px;
-  background: #f3f7fc;
+  background: #fff;
   color: #6b7c90;
-  font-size: 11px;
+  font-size: 12px;
 }
 .lightning-activity-tags {
   display: grid;
   gap: 9px;
   color: #434b56;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 600;
 }
 .lightning-activity-tags > p {
@@ -1206,7 +1160,7 @@
   padding: 12px 14px;
   border: 1px solid #e8edf3;
   border-radius: 10px;
-  background: #f8fafc;
+  background: #fff;
   font-size: 12px;
   color: #657487;
 }
@@ -1223,13 +1177,6 @@
   margin: 0 8px 8px 0;
 }
 @media (max-width: 640px) {
-  .lightning-discovery-panel {
-    padding: 16px 13px;
-  }
-  .lightning-browse-tags {
-    gap: 6px;
-  }
-  .lightning-browse-tags button,
   .lightning-tag-suggestions button,
   .lightning-selected-tags button {
     min-height: 40px;
@@ -1239,13 +1186,13 @@
     padding-left: 9px;
   }
   .lightning-search-form input {
-    font-size: 16px;
+    font-size: var(--ui-body);
   }
   .lightning-search-form button {
     padding-inline: 12px;
   }
   .lightning-custom-tag input {
-    font-size: 16px;
+    font-size: var(--ui-body);
   }
 }
 

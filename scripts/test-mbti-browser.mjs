@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
+import { gameRoomBrowserPlugin } from "../tests/browser/game-room-fixture-plugin.mjs";
 import { chromium } from "playwright";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -63,8 +64,11 @@ const bus = {
     for (const wake of listeners.get(id) ?? []) wake();
   },
 };
-let gameClock=Date.now();
-const service = gameRoomService(db, { now:()=>new Date(gameClock), wake: (id) => bus.publish(id) });
+let gameClock = Date.now();
+const service = gameRoomService(db, {
+  now: () => new Date(gameClock),
+  wake: (id) => bus.publish(id),
+});
 const secret = randomBytes(32).toString("hex"),
   hostCookie = randomBytes(24).toString("hex");
 const bundle = await build({
@@ -76,25 +80,7 @@ const bundle = await build({
   platform: "browser",
   jsx: "automatic",
   define: { "process.env.NODE_ENV": '"development"' },
-  plugins: [
-    {
-      name: "next-fixture-boundary",
-      setup(builder) {
-        builder.onResolve({ filter: /^next\/(link|navigation)$/ }, ({ path }) => ({
-          path,
-          namespace: "fixture",
-        }));
-        builder.onLoad({ filter: /.*/, namespace: "fixture" }, ({ path }) => ({
-          loader: "tsx",
-          contents:
-            path === "next/link"
-              ? "export default function Link({href,children,...p}){return <a href={href} {...p}>{children}</a>}"
-              : "export function usePathname(){return location.pathname}export function useRouter(){return {push:href=>location.assign(href),refresh(){}}}",
-          resolveDir: process.cwd(),
-        }));
-      },
-    },
-  ],
+  plugins: [gameRoomBrowserPlugin],
 });
 const js = bundle.outputFiles.find((v) => v.path.endsWith(".js")).text,
   css = bundle.outputFiles.find((v) => v.path.endsWith(".css")).text;
@@ -229,27 +215,110 @@ function ok(name) {
   console.log(`PASS ${name}`);
 }
 try {
- browser=await chromium.launch({channel:"chrome",headless:true});
- const hc=await browser.newContext({viewport:{width:1440,height:1050},serviceWorkers:"block"});await hc.addCookies([{name:"game-test-host",value:hostCookie,url:origin}]);
- const hp=await hc.newPage();hp.on("pageerror",e=>browserErrors.push(e.message));hp.on("dialog",d=>d.accept());await hp.goto(origin+"/games");
- const legacy=await hp.evaluate(async()=>{const r=await fetch('/api/games',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:'MBTI 위장 게임',gameType:'mbti',capacity:3,minPlayers:3})});return (await r.json()).data;});await hp.goto(origin+'/games/'+legacy.id+'?host=1');await hp.getByRole('heading',{name:'호스트 진행'}).waitFor();
- const roomId=new URL(hp.url()).pathname.split("/")[2];const participants=[];
- for(let i=0;i<3;i++){const c=await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,serviceWorkers:"block"});const p=await c.newPage();p.on("pageerror",e=>browserErrors.push(e.message));p.on("dialog",d=>d.accept());await p.goto(origin+"/games/"+roomId);await p.getByLabel("게임 닉네임").fill("배우"+(i+1));await p.getByRole("button",{name:"닉네임 저장",exact:true}).click();await p.getByRole("button",{name:"준비 완료",exact:true}).click();participants.push(p);}
- await hp.getByRole("button",{name:"게임 시작",exact:true}).click();await hp.getByRole("heading",{name:"이 상황이라면, 당신은?",exact:true}).waitFor();
- ok("host and three guests enter MBTI game via the existing FIFO/ready flow");
- for(const p of participants){await p.getByRole("button",{name:"제시어 확인",exact:true}).click();await p.getByRole("button",{name:"다시 가리기",exact:true}).waitFor();assert.equal(await p.getByText("당신은 라이어예요",{exact:true}).count(),0);}
- ok("each participant privately reveals a word without an implicit role label in anonymous mode");
- await hp.screenshot({path:artifact+"/acting-desktop.png",fullPage:true});await participants[0].screenshot({path:artifact+"/acting-mobile.png",fullPage:true});
- for(const width of [320,393,1440]){await participants[0].setViewportSize({width,height:950});assert.equal(await participants[0].evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);}
- ok("private cards and public stage fit mobile and desktop widths");
- for(let i=0;i<3;i++){gameClock+=30000;await service.read(roomId,{actor:owner,identityHash:'a'.repeat(64),networkHash:'b'.repeat(64)});await bus.publish(roomId);}
- await hp.getByText("비공개 투표",{exact:true}).waitFor();
- const {gameRooms}=await import('../src/db/game-room-schema.ts');const {eq}=await import('drizzle-orm');const [raw]=await db.select().from(gameRooms).where(eq(gameRooms.id,roomId));const state=raw.mbti,liarIndex=state.roster.findIndex(p=>p.id===state.liar),liarName=state.roster[liarIndex].nickname;
- for(let i=0;i<3;i++){const p=participants[i];if(i===liarIndex)await p.getByRole("button",{name:"기권하기",exact:true}).click();else{await p.getByRole("button",{name:liarName,exact:true}).click();await p.getByRole("button",{name:"선택한 사람에게 투표",exact:true}).click();}}
- await hp.getByRole("heading",{name:"라이어의 마지막 추리",exact:true}).waitFor();
- assert.equal(await hp.getByText(state.common,{exact:true}).count(),0);
- const liar=participants[liarIndex];await liar.getByLabel("다른 참가자들의 공통 MBTI",{exact:true}).selectOption(state.common);await liar.getByRole("button",{name:"마지막 추리 제출",exact:true}).click();
- await hp.getByRole("heading",{name:"라이어 승리!",exact:true}).waitFor();ok("timed turns lead to secret votes, majority detection and the liar's final common-word guess");
- await hp.screenshot({path:artifact+"/result-desktop.png",fullPage:true});await liar.screenshot({path:artifact+"/result-mobile.png",fullPage:true});
- assert.deepEqual(browserErrors,[]);await writeFile(artifact+"/report.json",JSON.stringify({status:"passed",checks,browserErrors,productionTouched:false},null,2));console.log(JSON.stringify({status:"passed",checks:checks.length}));
-} finally {await browser?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await pg.close();}
+  browser = await chromium.launch({ channel: "chrome", headless: true });
+  const hc = await browser.newContext({
+    viewport: { width: 1440, height: 1050 },
+    serviceWorkers: "block",
+  });
+  await hc.addCookies([{ name: "game-test-host", value: hostCookie, url: origin }]);
+  const hp = await hc.newPage();
+  hp.on("pageerror", (e) => browserErrors.push(e.message));
+  hp.on("dialog", (d) => d.accept());
+  await hp.goto(origin + "/games");
+  const legacy = await hp.evaluate(async () => {
+    const r = await fetch("/api/games", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        title: "MBTI 위장 게임",
+        gameType: "mbti",
+        capacity: 3,
+        minPlayers: 3,
+      }),
+    });
+    return (await r.json()).data;
+  });
+  await hp.goto(origin + "/games/" + legacy.id + "?host=1");
+  await hp.getByRole("heading", { name: "방장 메뉴" }).waitFor();
+  const roomId = new URL(hp.url()).pathname.split("/")[2];
+  const participants = [];
+  for (let i = 0; i < 3; i++) {
+    const c = await browser.newContext({
+      viewport: { width: 393, height: 852 },
+      isMobile: true,
+      hasTouch: true,
+      serviceWorkers: "block",
+    });
+    const p = await c.newPage();
+    p.on("pageerror", (e) => browserErrors.push(e.message));
+    p.on("dialog", (d) => d.accept());
+    await p.goto(origin + "/games/" + roomId);
+    await p.getByLabel("게임 닉네임").fill("배우" + (i + 1));
+    await p.getByRole("button", { name: "닉네임 저장", exact: true }).click();
+    await p.getByRole("button", { name: "준비 완료", exact: true }).click();
+    participants.push(p);
+  }
+  await hp.getByRole("button", { name: "게임 시작", exact: true }).click();
+  await hp.getByRole("heading", { name: "이 상황이라면, 당신은?", exact: true }).waitFor();
+  ok("host and three guests enter MBTI game via the existing FIFO/ready flow");
+  for (const p of participants) {
+    await p.getByRole("button", { name: "제시어 확인", exact: true }).click();
+    await p.getByRole("button", { name: "다시 가리기", exact: true }).waitFor();
+    assert.equal(await p.getByText("당신은 라이어예요", { exact: true }).count(), 0);
+  }
+  ok("each participant privately reveals a word without an implicit role label in anonymous mode");
+  await hp.screenshot({ path: artifact + "/acting-desktop.png", fullPage: true });
+  await participants[0].screenshot({ path: artifact + "/acting-mobile.png", fullPage: true });
+  for (const width of [320, 393, 1440]) {
+    await participants[0].setViewportSize({ width, height: 950 });
+    assert.equal(
+      await participants[0].evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      true,
+    );
+  }
+  ok("private cards and public stage fit mobile and desktop widths");
+  for (let i = 0; i < 3; i++) {
+    gameClock += 30000;
+    await service.read(roomId, {
+      actor: owner,
+      identityHash: "a".repeat(64),
+      networkHash: "b".repeat(64),
+    });
+    await bus.publish(roomId);
+  }
+  await hp.getByText("비공개 투표", { exact: true }).waitFor();
+  const { gameRooms } = await import("../src/db/game-room-schema.ts");
+  const { eq } = await import("drizzle-orm");
+  const [raw] = await db.select().from(gameRooms).where(eq(gameRooms.id, roomId));
+  const state = raw.mbti,
+    liarIndex = state.roster.findIndex((p) => p.id === state.liar),
+    liarName = state.roster[liarIndex].nickname;
+  for (let i = 0; i < 3; i++) {
+    const p = participants[i];
+    if (i === liarIndex) await p.getByRole("button", { name: "기권하기", exact: true }).click();
+    else {
+      await p.getByRole("button", { name: liarName, exact: true }).click();
+      await p.getByRole("button", { name: "선택한 사람에게 투표", exact: true }).click();
+    }
+  }
+  await hp.getByRole("heading", { name: "라이어의 마지막 추리", exact: true }).waitFor();
+  assert.equal(await hp.getByText(state.common, { exact: true }).count(), 0);
+  const liar = participants[liarIndex];
+  await liar.getByLabel("다른 참가자들의 공통 MBTI", { exact: true }).selectOption(state.common);
+  await liar.getByRole("button", { name: "마지막 추리 제출", exact: true }).click();
+  await hp.getByRole("heading", { name: "라이어 승리!", exact: true }).waitFor();
+  ok("timed turns lead to secret votes, majority detection and the liar's final common-word guess");
+  await hp.screenshot({ path: artifact + "/result-desktop.png", fullPage: true });
+  await liar.screenshot({ path: artifact + "/result-mobile.png", fullPage: true });
+  assert.deepEqual(browserErrors, []);
+  await writeFile(
+    artifact + "/report.json",
+    JSON.stringify({ status: "passed", checks, browserErrors, productionTouched: false }, null, 2),
+  );
+  console.log(JSON.stringify({ status: "passed", checks: checks.length }));
+} finally {
+  await browser?.close();
+  server.closeAllConnections();
+  await new Promise((resolve) => server.close(resolve));
+  await pg.close();
+}

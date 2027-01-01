@@ -1,6 +1,6 @@
 import "server-only";
 import { drawingFinalizer } from "./game-drawing-finalize";
-import { syncDrawingAuthority } from "./game-ink-runtime";
+import { gameInkRedis, syncDrawingAuthority } from "./game-ink-runtime";
 import { cookies } from "next/headers";
 import { getDatabase } from "../db/client";
 import { gameRoomId } from "../domain/game-room";
@@ -21,6 +21,8 @@ export function gameService() {
   return gameRoomService(getDatabase(), {
     wake: publishRoomWake,
     drawingAuthority: syncDrawingAuthority,
+    readIceRecord: async (id) => (await gameInkRedis()).readIceRecord(id),
+    foleyAudio: async () => (await gameInkRedis()).foleyAudio,
     finalizeDrawing: drawingFinalizer(),
   });
 }

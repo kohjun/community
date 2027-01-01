@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { postHogRewriteDestinations } from "./src/domain/observability";
 import { WORKSPACE_REDIRECTS } from "./src/domain/workspace-navigation";
+import { gameCoverRevisions } from "./src/lib/game-cover-src";
 
 const posthogDestinations = postHogRewriteDestinations(process.env);
 
@@ -36,6 +37,16 @@ function listGameAudioFiles(): string[] {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  images: {
+    // Preserve Next's query-free default. Only the current cover URLs need a version.
+    localPatterns: [
+      { pathname: "**", search: "" },
+      ...Object.entries(gameCoverRevisions).map(([game, revision]) => ({
+        pathname: `/images/game-covers/${game}.webp`,
+        search: `?v=${revision}`,
+      })),
+    ],
+  },
   env: {
     SLIPER_GAME_AUDIO_FILES: JSON.stringify(listGameAudioFiles()),
   },

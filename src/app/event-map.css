@@ -33,7 +33,7 @@
 .event-map-heading p {
   margin: 0;
   color: #77808c;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.7;
 }
 .emap-primary,
@@ -44,9 +44,9 @@
   gap: 7px;
   min-height: 44px;
   padding: 10px 15px;
-  border: 1px solid transparent;
+  border: 1px solid var(--ui-control-line);
   border-radius: 10px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 650;
   text-decoration: none;
   line-height: 1.5;
@@ -54,7 +54,7 @@
 }
 .emap-primary {
   color: #fff;
-  background: #0a84fe;
+  background: var(--sl-signature);
 }
 .emap-primary:hover {
   color: #fff;
@@ -62,11 +62,15 @@
 }
 .emap-secondary {
   color: #4b596a;
-  border-color: #e2e8ef;
   background: #fff;
 }
 .emap-secondary:hover {
-  background: var(--sl-paper);
+  background: var(--ui-hover);
+}
+/* Any primary inside a map dialog needs the same outline as the map toolbar. */
+:is(.event-map-page, .emap-form-dialog, .emap-delete-dialog) .emap-primary,
+:is(.event-map-page, .emap-form-dialog, .emap-delete-dialog) .emap-primary:hover:not(:disabled) {
+  border-color: var(--ui-control-line);
 }
 .emap-primary:disabled,
 .emap-secondary:disabled {
@@ -76,7 +80,7 @@
   --emap-panel-height: clamp(480px, calc(100dvh - 310px), 720px);
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
-  border: 1px solid #e5e9ef;
+  border: 1px solid var(--ui-control-line);
   border-radius: 16px;
   overflow: hidden;
   background: #fff;
@@ -106,7 +110,7 @@
   min-width: 180px;
   min-height: 46px;
   padding: 0 13px;
-  border: 1px solid #e2e8ef;
+  border: 1px solid var(--ui-control-line);
   border-radius: 10px;
   background: var(--sl-paper);
   color: var(--sl-ink-3);
@@ -128,7 +132,7 @@
   box-shadow: none;
   background: transparent;
   color: #2d394a;
-  font-size: 14px;
+  font-size: var(--ui-label);
   font-weight: 450;
   appearance: none;
 }
@@ -139,8 +143,8 @@
   appearance: none;
 }
 .emap-search:focus-within {
-  border-color: #0a84fe;
-  box-shadow: 0 0 0 3px #eef6ff;
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
 }
 .emap-search button {
   display: flex;
@@ -148,44 +152,16 @@
   justify-content: center;
   flex: none;
   width: 36px;
-  height: 42px;
+  height: 36px;
   margin-right: -8px;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--ui-control-line);
   border-radius: 8px;
   background: transparent;
-  color: #8390a1;
+  color: #526073;
 }
 .emap-modes {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 3px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--sl-paper);
-}
-.emap-modes button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 38px;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--sl-ink-3);
-  font-size: 0.875rem;
-  font-weight: 550;
-  line-height: 1.5;
-  text-align: center;
-  word-break: keep-all;
-}
-.emap-modes button.is-active {
-  color: #0875df;
-  background: #fff;
-  box-shadow: 0 1px 4px #273d5512;
-  font-weight: 700;
+  flex: 0 0 15rem;
 }
 .emap-filters {
   display: flex;
@@ -203,7 +179,7 @@
   min-height: 46px;
   margin: 0;
   padding: 0 11px;
-  border: 1px solid #e2e8ef;
+  border: 1px solid var(--ui-control-line);
   border-radius: 10px;
   color: #8693a5;
   background: #fff;
@@ -235,7 +211,7 @@
   gap: 5px;
   min-height: 46px;
   padding: 10px 12px;
-  border: 1px solid #e2e8ef;
+  border: 1px solid var(--ui-control-line);
   border-radius: 10px;
   background: #fff;
   color: #69788b;
@@ -245,10 +221,9 @@
 }
 .emap-filters > button.is-active {
   color: #0875df;
-  border-color: #c9e2ff;
-  background: #edf6ff;
+  background: var(--ui-hover);
 }
-.emap-mobile-view {
+.event-map-page .emap-mobile-view.ui-segments {
   display: none;
 }
 .emap-sidebar {
@@ -285,7 +260,6 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
   scrollbar-color: #dbe4ee transparent;
 }
 .emap-result {
@@ -300,18 +274,19 @@
   text-align: left;
 }
 .emap-result:hover {
-  background: #f7faff;
+  background: var(--ui-hover);
 }
 .emap-result.is-selected {
-  box-shadow: inset 3px 0 0 #0a84fe;
-  background: #eef6ff;
+  outline: 1px solid var(--ui-control-line);
+  outline-offset: -1px;
+  background: var(--ui-hover);
 }
 .emap-result-kind {
   display: flex;
   align-items: center;
   gap: 4px;
   color: #0875df;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 .emap-result-kind > span {
@@ -321,7 +296,7 @@
 }
 .emap-result > strong {
   color: #29384b;
-  font-size: 14px;
+  font-size: var(--ui-label);
   font-weight: 700;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -343,7 +318,7 @@
   gap: 7px;
   margin-top: 3px;
   color: #738197;
-  font-size: 11px;
+  font-size: 12px;
 }
 .emap-result-meta > span {
   display: inline-flex;
@@ -385,7 +360,7 @@
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid #dce5ef;
+  border: 1px solid var(--ui-control-line);
   border-radius: 12px;
   background: #fff;
   color: #4c6079;
@@ -404,12 +379,12 @@
   gap: 12px;
   max-width: calc(100% - 32px);
   padding: 9px 11px;
-  border: 1px solid #e1e9f2;
+  border: 1px solid var(--ui-control-line);
   border-radius: 9px;
   background: #fffffff0;
   color: #738197;
   box-shadow: 0 2px 10px #18324e0d;
-  font-size: 11px;
+  font-size: 12px;
   pointer-events: none;
 }
 .emap-legend span {
@@ -439,12 +414,12 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border: 1px solid #c9e2ff;
+  border: 1px solid var(--ui-control-line);
   border-radius: 12px;
   background: #fff;
   color: #0875df;
   box-shadow: 0 3px 12px #18324e14;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .emap-picking > svg {
   flex: none;
@@ -454,7 +429,7 @@
   min-height: 44px;
   margin-left: auto;
   padding: 7px 10px;
-  border: 0;
+  border: 1px solid var(--ui-control-line);
   border-radius: 8px;
   background: var(--sl-paper);
   color: #7b8ba1;
@@ -471,7 +446,7 @@
 }
 .emap-empty strong {
   color: #4b607b;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 650;
 }
 .emap-empty p {
@@ -491,7 +466,6 @@
   overscroll-behavior: contain;
   border-right: 1px solid #e8edf3;
   background: #fff;
-  scrollbar-width: thin;
   scrollbar-color: #dbe4ee transparent;
 }
 .emap-detail-topline {
@@ -512,9 +486,9 @@
   align-items: center;
   gap: 3px;
   min-height: 44px;
-  margin-left: -8px;
+  margin-left: 0;
   padding: 8px;
-  border: 0;
+  border: 1px solid var(--ui-control-line);
   border-radius: 9px;
   background: transparent;
   color: #597492;
@@ -522,11 +496,11 @@
   font-weight: 600;
 }
 .emap-detail-close:hover {
-  background: var(--sl-paper);
+  background: var(--ui-hover);
 }
 .emap-detail-topline > span {
   color: #9aa8b9;
-  font-size: 11px;
+  font-size: 12px;
 }
 .emap-detail-kicker {
   display: flex;
@@ -534,20 +508,20 @@
   align-items: center;
   gap: 5px;
   color: #7388a1;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
 }
 .emap-detail-kicker > span {
   padding: 3px 8px;
   border-radius: 6px;
-  background: #edf6ff;
+  background: #fff;
   color: #0875df;
-  font-size: 10px;
+  font-size: 12px;
 }
 .emap-detail h2 {
   margin: 12px 0 8px;
   color: #26374d;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 750;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -572,11 +546,14 @@
   color: #4e80b4;
   font-size: 12px;
   text-decoration: none;
+  border: 1px solid var(--ui-control-line);
+  border-radius: var(--ui-control-radius);
+  padding-inline: 10px;
 }
 .emap-detail-description {
   margin: 18px 0;
   color: #62758f;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.9;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -596,7 +573,7 @@
   gap: 5px;
   max-width: 100%;
   padding: 6px 9px;
-  border: 1px solid #e8eef6;
+  border: 1px solid var(--ui-control-line);
   border-radius: 7px;
   background: var(--sl-paper);
   overflow-wrap: anywhere;
@@ -607,7 +584,7 @@
   gap: 7px;
   margin-top: 14px;
   color: #899bb1;
-  font-size: 11px;
+  font-size: 12px;
 }
 .emap-tags > span {
   padding: 3px 7px;
@@ -624,7 +601,7 @@
   padding: 14px 0;
   border-top: 1px solid #edf0f4;
   color: #8b9cb1;
-  font-size: 11px;
+  font-size: 12px;
 }
 .emap-contributor .member-avatar {
   width: 26px;
@@ -648,11 +625,11 @@
   gap: 5px;
   min-height: 38px;
   padding: 8px 10px;
-  border: 1px solid #e8eef6;
+  border: 1px solid var(--ui-control-line);
   border-radius: 8px;
   background: #fff;
   color: #8598b0;
-  font-size: 11px;
+  font-size: 12px;
 }
 .emap-detail-actions {
   position: sticky;
@@ -666,7 +643,6 @@
   padding: 14px 0 18px;
   border-top: 1px solid #edf0f4;
   background: #fff;
-  box-shadow: 0 -8px 12px #ffffffdd;
 }
 .emap-detail-actions .emap-primary {
   width: 100%;
@@ -675,8 +651,7 @@
   flex: 1;
 }
 .emap-recommend.is-active {
-  border-color: #c9e2ff;
-  background: #edf6ff;
+  background: var(--ui-hover);
   color: #0875df;
 }
 .emap-website {
@@ -697,24 +672,24 @@
   min-height: 36px;
   margin-left: 5px;
   padding: 4px 8px;
-  border: 0;
+  border: 1px solid var(--ui-control-line);
   border-radius: 7px;
   background: transparent;
   color: #637f9f;
   font-size: 12px;
-  text-decoration: underline;
+  text-decoration: none;
 }
 .emap-truncated {
   margin: 0;
   padding: 10px 16px;
-  background: #f1f7ff;
+  background: #fff;
   color: #6b8caf;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
 }
 .emap-muted {
   color: #94a2b6;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
 }
 .emap-notice {
@@ -723,11 +698,11 @@
   gap: 7px;
   margin-bottom: 16px;
   padding: 11px 14px;
-  border: 1px solid #d6e9ff;
+  border: 1px solid var(--ui-control-line);
   border-radius: 10px;
-  background: #f1f7ff;
+  background: #fff;
   color: #277bcf;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .emap-notice button {
   display: flex;
@@ -738,7 +713,7 @@
   height: 40px;
   margin-left: auto;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--ui-control-line);
   border-radius: 8px;
   background: transparent;
   color: #779bc0;
@@ -760,6 +735,15 @@
   padding: 0;
   border-radius: 15px;
 }
+.emap-form-dialog.dialog-content,
+.emap-delete-dialog.dialog-content {
+  border: 1px solid var(--ui-control-line);
+}
+.emap-form-dialog > .dialog-close,
+.emap-delete-dialog > .dialog-close {
+  border: 1px solid var(--ui-control-line);
+  border-radius: var(--ui-control-radius);
+}
 .emap-form-header {
   flex: none;
   padding: 23px 25px 16px;
@@ -770,13 +754,13 @@
   align-items: center;
   gap: 5px;
   color: #0d7ce8;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 .emap-form-header h2 {
   margin: 7px 0 5px;
   color: #28303b;
-  font-size: 21px;
+  font-size: var(--ui-title);
   line-height: 1.5;
   font-weight: 720;
 }
@@ -785,7 +769,7 @@
 }
 .emap-form-header p {
   color: #8993a0;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.8;
   margin: 0;
 }
@@ -808,7 +792,7 @@
 .emap-form label {
   display: block;
   color: #4b5665;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 .emap-form label > span {
@@ -826,7 +810,7 @@
   width: 100%;
   min-width: 0;
   padding: 10px 11px;
-  border: 1px solid #e3e7ec;
+  border: 1px solid var(--ui-control-line);
   border-radius: 7px;
   background: #fff;
   color: #374151;
@@ -858,19 +842,19 @@
   gap: 5px;
   flex: none;
   min-height: 39px;
-  border: 1px solid #d8e8fb;
+  border: 1px solid var(--ui-control-line);
   border-radius: 7px;
   padding: 8px 10px;
   color: #257bd3;
-  background: #f3f8ff;
-  font-size: 10px;
+  background: #fff;
+  font-size: 12px;
   font-weight: 550;
 }
 .emap-address-input > button:disabled {
   opacity: 0.5;
 }
 .emap-address-results {
-  border: 1px solid #dbe8f6;
+  border: 1px solid var(--ui-control-line);
   border-radius: 7px;
   overflow-y: auto;
   max-height: 175px;
@@ -883,7 +867,7 @@
   width: 100%;
   border: 0;
   border-bottom: 1px solid #eef3f9;
-  background: #fafdff;
+  background: #fff;
   padding: 10px 11px;
   color: #7091b4;
   text-align: left;
@@ -897,20 +881,20 @@
 }
 .emap-address-results strong {
   color: #526b87;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
   overflow-wrap: anywhere;
 }
 .emap-address-results small {
   color: #98a6b6;
-  font-size: 10px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .emap-form-location {
   padding: 12px 13px;
-  border: 1px solid #e7edf5;
+  border: 1px solid var(--ui-control-line);
   border-radius: 8px;
-  background: #fbfcfe;
+  background: #fff;
 }
 .emap-form-location > div:first-child {
   display: flex;
@@ -921,7 +905,7 @@
 }
 .emap-form-location strong {
   color: #5f7085;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 .emap-form-location strong > span {
@@ -934,10 +918,10 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  border: 0;
+  border: 1px solid var(--ui-control-line);
   background: transparent;
   color: #227bd6;
-  font-size: 10px;
+  font-size: 12px;
   padding: 3px 0;
 }
 .emap-form-location .location-field-actions {
@@ -947,50 +931,30 @@
   min-height: 30px;
   height: 30px;
   padding: 0 9px;
-  font-size: 10px;
+  font-size: 12px;
+  border: 1px solid var(--ui-control-line);
 }
 .emap-form-location .location-field-note {
-  font-size: 10px;
+  font-size: 12px;
 }
 .emap-form-location .location-manual-fields {
   gap: 8px;
 }
 .emap-form-location .location-manual-fields label {
   min-width: 0;
-  font-size: 10px;
+  font-size: 12px;
 }
 .emap-form-location .location-manual-fields input {
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 .emap-cost-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
   color: #4b5665;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
-}
-.emap-cost-toggle > div {
-  display: inline-flex;
-  gap: 4px;
-  background: var(--sl-paper-2);
-  border-radius: 7px;
-  padding: 3px;
-}
-.emap-cost-toggle button {
-  padding: 6px 17px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: #8d98a7;
-  font-size: 11px;
-  font-weight: 550;
-}
-.emap-cost-toggle button.is-active {
-  color: #247bd5;
-  background: #fff;
-  box-shadow: 0 1px 4px #34557912;
 }
 .emap-form-footer {
   position: sticky;
@@ -1003,11 +967,10 @@
   margin-top: 20px;
   background: #fff;
   border-top: 1px solid #edf0f4;
-  box-shadow: 0 -5px 10px #ffffffdd;
 }
 .emap-form-footer > span {
   color: #9aa4b1;
-  font-size: 10px;
+  font-size: 12px;
 }
 .emap-form > .emap-error {
   margin-top: 13px;
@@ -1018,7 +981,7 @@
   padding: 25px;
 }
 .emap-delete-dialog h2 {
-  font-size: 19px;
+  font-size: var(--ui-title);
   margin: 0 0 10px;
   color: #343e4c;
   font-weight: 650;
@@ -1037,13 +1000,13 @@
 
 /* Keep form input affordances readable without enlarging unrelated pages. */
 .emap-form label {
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .emap-form label input,
 .emap-form label select,
 .emap-form label textarea {
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--ui-label);
 }
 .emap-form .emap-address-input > input {
   flex: 1;
@@ -1051,8 +1014,7 @@
   margin-top: 0;
 }
 .emap-address-input > button,
-.emap-form-location > div > button,
-.emap-cost-toggle button {
+.emap-form-location > div > button {
   min-height: 44px;
   font-size: 12px;
 }
@@ -1080,15 +1042,12 @@
   .emap-modes {
     flex: 1;
   }
-  .emap-modes button {
-    flex: 1;
-  }
   .emap-detail {
     padding-right: 16px;
     padding-left: 16px;
   }
   .emap-detail h2 {
-    font-size: 20px;
+    font-size: var(--ui-title);
   }
 }
 @media (max-width: 720px) {
@@ -1103,11 +1062,11 @@
     min-width: 180px;
   }
   .event-map-heading h1 {
-    font-size: 23px;
+    font-size: 24px;
     letter-spacing: -0.7px;
   }
   .event-map-heading > div > span {
-    font-size: 11px;
+    font-size: 12px;
   }
   .event-map-heading p {
     font-size: 12px;
@@ -1128,9 +1087,8 @@
   .emap-toolbar {
     order: 1;
     gap: 10px;
-    padding: 12px;
-    border: 1px solid #e5ebf3;
-    border-radius: 14px;
+    padding: 0;
+    border: 0;
   }
   .emap-toolbar .emap-search {
     flex-basis: 100%;
@@ -1139,20 +1097,14 @@
   }
   .participation-page .event-map-page .emap-search input[type="search"] {
     min-height: 46px;
-    font-size: 16px;
+    font-size: var(--ui-body);
   }
   .emap-search button {
-    width: 44px;
-    height: 44px;
+    width: 40px;
+    height: 40px;
   }
   .emap-modes {
     flex: 1 1 100%;
-    padding: 3px;
-  }
-  .emap-modes button {
-    flex: 1;
-    min-height: 44px;
-    padding: 8px;
   }
   .emap-filters {
     flex: 1 1 100%;
@@ -1161,50 +1113,22 @@
     flex-basis: 100%;
     min-inline-size: 0;
   }
-  .emap-mobile-view {
+  .event-map-page .emap-mobile-view.ui-segments {
     order: 2;
     display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 12px;
-    background: var(--sl-paper-2);
-  }
-  .emap-mobile-view button {
-    flex: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    min-height: 44px;
-    padding: 8px 9px;
-    border: 0;
-    border-radius: 9px;
-    background: transparent;
-    color: #8090a7;
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .emap-mobile-view button.is-active {
-    color: #0875df;
-    background: #fff;
-    box-shadow: 0 1px 5px #18324e0d;
-  }
-  .emap-mobile-view button:disabled {
-    opacity: 0.45;
   }
   .emap-mobile-view button > span {
     padding: 2px 6px;
     border-radius: 5px;
-    background: #e5edf7;
+    background: #fff;
     color: #5c7eaa;
-    font-size: 11px;
+    font-size: 12px;
   }
   .emap-sidebar {
     order: 5;
     display: flex;
     height: auto;
-    border: 1px solid #e5ebf3;
+    border: 1px solid var(--ui-control-line);
     border-radius: 14px;
     overflow: hidden;
     background: #fff;
@@ -1237,17 +1161,17 @@
     font-size: 12px;
   }
   .emap-result > strong {
-    font-size: 15px;
+    font-size: var(--ui-body);
   }
   .emap-result-address {
-    font-size: 13px;
+    font-size: var(--ui-caption);
     white-space: normal;
     overflow-wrap: anywhere;
   }
   .emap-map-column {
     order: 3;
     height: auto;
-    border: 1px solid #e2e9f2;
+    border: 1px solid var(--ui-control-line);
     border-radius: 14px;
   }
   .emap-map-wrap {
@@ -1261,7 +1185,7 @@
     border-bottom: 1px solid #e2e9f2;
     background: var(--sl-paper);
     color: #526278;
-    font-size: 13px;
+    font-size: var(--ui-caption);
   }
   .emap-locate {
     top: 12px;
@@ -1281,19 +1205,18 @@
     overflow: visible;
     overscroll-behavior: auto;
     padding: 0 18px 16px;
-    border: 1px solid #e5ebf3;
+    border: 1px solid var(--ui-control-line);
     border-radius: 14px;
-    box-shadow: 0 5px 20px #16345408;
   }
   .emap-detail-topline {
     position: static;
     min-height: 56px;
   }
   .emap-detail h2 {
-    font-size: 22px;
+    font-size: 24px;
   }
   .emap-detail-description {
-    font-size: 14px;
+    font-size: var(--ui-label);
   }
   .emap-detail-kicker,
   .emap-detail-meta,
@@ -1315,7 +1238,7 @@
   }
   .emap-detail-actions .emap-primary,
   .emap-detail-actions .emap-secondary {
-    font-size: 13px;
+    font-size: var(--ui-caption);
   }
   .emap-error > button {
     min-height: 44px;
@@ -1334,7 +1257,7 @@
     padding: 22px 50px 17px 20px;
   }
   .emap-form-header h2 {
-    font-size: 22px;
+    font-size: 24px;
   }
   .emap-form-header p {
     font-size: 12px;
@@ -1343,31 +1266,31 @@
     padding: 18px 20px 0;
   }
   .emap-form label {
-    font-size: 14px;
+    font-size: var(--ui-label);
   }
   .emap-form label input,
   .emap-form label select,
   .emap-form label textarea {
     min-height: 46px;
-    font-size: 16px;
+    font-size: var(--ui-body);
   }
   .emap-form-footer > span {
     max-width: 140px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .emap-form-location {
     padding: 14px;
   }
   .emap-form-location strong,
   .emap-cost-toggle {
-    font-size: 13px;
+    font-size: var(--ui-caption);
   }
   .emap-form-location .location-field-note,
   .emap-form-location .location-manual-fields label {
     font-size: 12px;
   }
   .emap-form-location .location-manual-fields input {
-    font-size: 16px;
+    font-size: var(--ui-body);
   }
   .emap-form-dialog > .dialog-close {
     width: 44px;

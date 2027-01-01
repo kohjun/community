@@ -1,7 +1,9 @@
 "use client";
 
 import QRCode from "qrcode";
+import { GAME_GLYPHS } from "@/domain/game-glyphs";
 import type { GameShareSummary } from "@/domain/game-share-card";
+import { gameCoverSrc } from "./game-cover-src";
 
 // Lay out in phone-sized units, then rasterize once at 3x for the shared PNG.
 const SCALE = 3;
@@ -91,7 +93,7 @@ function text(
 async function loadArt(kind: GameShareSummary["record"]["kind"]) {
   const image = new Image();
   const id = kind === "liar" ? "word-liar" : kind;
-  image.src = `/images/game-covers/${id}.webp`;
+  image.src = gameCoverSrc(id);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -162,6 +164,98 @@ function drawPoster(ctx: Context, s: GameShareSummary, art: HTMLImageElement | n
     for (let i = 0; i < 36; i++) rect(ctx, i * 10, y + (i % 2) * 10, 10, 10, color);
   }
   switch (r.kind) {
+    case "foley": {
+      const midnight = "#292442";
+      const gold = "#FFCF4E";
+      picture(0, 0, 360, 234);
+      lettering(s.gameName, 180, 190, 41, 313, -0.045, PAPER, midnight, 4);
+      rect(ctx, 0, 234, 360, 100, midnight);
+      rect(ctx, 0, 234, 360, 3, gold);
+      ctx.save();
+      ctx.translate(LEFT, 271);
+      ctx.lineWidth = 2;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.strokeStyle = gold;
+      ctx.stroke(new Path2D(GAME_GLYPHS.speak));
+      ctx.restore();
+      text(ctx, s.subline, LEFT + 36, 266, WIDTH - 36, 13, 600, gold);
+      text(ctx, s.headline, LEFT + 36, 296, WIDTH - 36, 20, 700, PAPER);
+      break;
+    }
+    case "secret-mission": {
+      const ink = "#153D37";
+      const paper = "#F8F1DD";
+      picture(0, 0, 360, 231);
+      lettering(s.gameName, 180, 182, 44, 320, -0.055, PAPER, ink, 4);
+      rect(ctx, 0, 231, 360, 103, paper);
+      rect(ctx, 0, 231, 360, 4, ink);
+      ctx.save();
+      ctx.translate(LEFT - 2, 258);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = ink;
+      ctx.stroke(new Path2D(GAME_GLYPHS.detective));
+      ctx.restore();
+      text(ctx, s.headline, LEFT + 30, 271, 224, 20, 700, ink);
+      text(ctx, best, RIGHT, 271, 55, 20, 700, ink, "right");
+      text(ctx, s.subline, LEFT, 307, WIDTH, 13, 600, ink);
+      break;
+    }
+    case "witness": {
+      picture(0, 0, 360, 224);
+      lettering(s.gameName, 180, 180, 43, 320, -0.04, PAPER, INK, 4);
+      rect(ctx, 0, 224, 360, 110, INK);
+      rect(ctx, 0, 224, 360, 4, "#FFCF4D");
+      ctx.save();
+      ctx.translate(LEFT - 2, 257);
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#FFCF4D";
+      ctx.stroke(new Path2D(GAME_GLYPHS.search));
+      ctx.restore();
+      text(ctx, s.headline, LEFT + 30, 269, 136, 20, 700, PAPER);
+      text(ctx, best, RIGHT, 269, 144, 20, 700, "#FFCF4D", "right");
+      text(ctx, s.subline, LEFT, 305, WIDTH, 13, 600, LINE);
+      break;
+    }
+    case "ice-brawl": {
+      picture();
+      lettering(s.gameName, 180, 180, 43, 322, -0.055, PAPER, "#113E75", 4);
+      rect(ctx, 0, 227, 360, 107, "#E0F7FF");
+      rect(ctx, 0, 227, 360, 4, "#42D9FF");
+      ctx.save();
+      ctx.translate(LEFT - 2, 259);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = BLUE;
+      ctx.stroke(new Path2D(GAME_GLYPHS.trophy));
+      ctx.restore();
+      text(ctx, s.headline, LEFT + 30, 271, 168, 20, 700, "#113E75");
+      text(ctx, best, RIGHT, 271, 115, 20, 700, "#113E75", "right");
+      center(s.subline, 306, 13, MUTED);
+      break;
+    }
+    case "racing": {
+      picture();
+      lettering(s.gameName, 180, 181, 43, 322, -0.055, PAPER, INK, 4);
+      rect(ctx, 0, 220, 360, 114, INK);
+      strip(220, PAPER);
+      ctx.save();
+      ctx.translate(LEFT - 2, 264);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#42D9FF";
+      ctx.stroke(new Path2D(GAME_GLYPHS.flag));
+      ctx.restore();
+      text(ctx, s.headline, LEFT + 30, 276, 174, 20, 700, PAPER);
+      text(ctx, best, RIGHT, 276, 104, 20, 700, "#42D9FF", "right");
+      text(ctx, s.subline, LEFT, 308, WIDTH, 13, 600, LINE);
+      break;
+    }
     case "clocktower": {
       picture();
       ctx.save();
@@ -342,6 +436,19 @@ function drawRoster(ctx: Context, s: GameShareSummary) {
   const dark = record.kind === "mafia";
   const ink = dark ? PAPER : INK;
   const muted = dark ? LINE : MUTED;
+  if (record.kind === "foley") {
+    const awards = new Set(s.podium.map((row) => row.metric));
+    Array.from(awards).forEach((award, i) => {
+      const y = 351 + i * 52;
+      const winners = s.podium.filter((row) => row.metric === award).map((row) => row.nickname);
+      text(ctx, award, LEFT, y, WIDTH - 124, 13, 600, MUTED);
+      if (winners.length > 1)
+        text(ctx, `공동 수상 ${winners.length}명`, RIGHT, y, 124, 13, 600, BLUE, "right");
+      text(ctx, winners.join(" · "), LEFT, y + 19, WIDTH, 15, 700, INK);
+      if (i < awards.size - 1) rule(ctx, y + 34);
+    });
+    return;
+  }
   if (record.kind === "lobby") {
     text(ctx, s.subline, LEFT, 353, WIDTH);
     rect(ctx, LEFT, 368, WIDTH, 1, ink);
@@ -361,6 +468,10 @@ function drawRoster(ctx: Context, s: GameShareSummary) {
     !["mbti-intro", "liar", "mafia", "lobby"].includes(record.kind) &&
     !(record.kind === "drawing" && !record.scored);
   const labels = {
+    "secret-mission": "인정받은 미션 점수",
+    witness: "정답 수 · 답변 시간",
+    racing: "완주 시간",
+    "ice-brawl": "점수 · 물에 빠진 횟수",
     clocktower: "도착 시간",
     auction: "최종 자산",
     mafia: "역할 · 생존 여부",
@@ -401,7 +512,10 @@ function drawRoster(ctx: Context, s: GameShareSummary) {
     if (row.isViewer) rect(ctx, LEFT, top, WIDTH, height, dark ? MUTED : TINT);
     if (ranked)
       text(ctx, String(row.rank).padStart(2, "0"), LEFT, y, 36, 15, 700, picked ? BLUE : muted);
-    const metricWidth = record.kind === "clocktower" || record.kind === "mafia" ? 132 : 104;
+    const metricWidth =
+      record.kind === "clocktower" || record.kind === "mafia" || record.kind === "witness"
+        ? 132
+        : 104;
     const nameWidth = record.kind === "auction" ? 99 : RIGHT - nameStart - metricWidth - 6;
     if (row.profit) text(ctx, row.profit, 246, y, 78, 13, 600, muted, "right");
     setFont(ctx, 15, 700);

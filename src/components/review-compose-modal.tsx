@@ -1,7 +1,9 @@
 "use client";
+import { Sparkles } from "lucide-react";
+import { formatDate } from "@/lib/ui-format";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { BadgeCheck, CalendarDays, CheckCircle2, MapPin, Sparkles, Star } from "lucide-react";
+import { BadgeCheck, CalendarDays, CheckCircle2, MapPin, Star } from "lucide-react";
 import { CATEGORIES, type CategorySlug } from "@/domain/categories";
 import type { EventReviewView } from "@/domain/event-operations";
 import { appRequest } from "@/lib/api-client";
@@ -32,18 +34,7 @@ const QUICK_TITLES = [
   "다음에도 또 참여하고 싶어요",
 ];
 
-function formatEndedDate(value: string | null | undefined) {
-  if (!value) return "";
-  try {
-    return new Intl.DateTimeFormat("ko-KR", {
-      timeZone: "Asia/Seoul",
-      month: "long",
-      day: "numeric",
-    }).format(new Date(value));
-  } catch {
-    return "";
-  }
-}
+const formatEndedDate = formatDate;
 
 export function ReviewComposeModal({
   open,
@@ -182,7 +173,7 @@ export function ReviewComposeModal({
               <div className="review-modal-badges">
                 <span className="review-modal-badge review-modal-badge--type">
                   <Sparkles size={12} aria-hidden="true" />
-                  {target.meetupType === "lightning" ? "번개·모임" : "이벤트·행사"}
+                  {target.meetupType === "lightning" ? "번개 모임" : "이벤트"}
                 </span>
                 {categoryName && <span className="review-modal-badge">{categoryName}</span>}
                 <span className="review-modal-badge review-modal-badge--verified">
@@ -250,7 +241,7 @@ export function ReviewComposeModal({
                   })}
                 </div>
                 <strong className="review-star-picker__caption">
-                  {activeRating}점 · {RATING_LABELS[activeRating]}
+                  {activeRating}점 {RATING_LABELS[activeRating]}
                 </strong>
               </div>
 
@@ -283,7 +274,7 @@ export function ReviewComposeModal({
                       trimmedBodyLength >= 20 ? "review-char-meter is-ready" : "review-char-meter"
                     }
                   >
-                    {trimmedBodyLength}자 {trimmedBodyLength >= 20 ? "· 작성 가능" : "/ 20자 이상"}
+                    {trimmedBodyLength}자 {trimmedBodyLength >= 20 ? ",  작성 가능" : "/ 20자 이상"}
                   </span>
                 </div>
                 <textarea

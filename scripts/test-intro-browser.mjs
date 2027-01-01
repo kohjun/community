@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
+import { gameRoomBrowserPlugin } from "../tests/browser/game-room-fixture-plugin.mjs";
 import { chromium } from "playwright";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -63,8 +64,11 @@ const bus = {
     for (const wake of listeners.get(id) ?? []) wake();
   },
 };
-let gameClock=Date.now();
-const service = gameRoomService(db, { now:()=>new Date(gameClock), wake: (id) => bus.publish(id) });
+let gameClock = Date.now();
+const service = gameRoomService(db, {
+  now: () => new Date(gameClock),
+  wake: (id) => bus.publish(id),
+});
 const secret = randomBytes(32).toString("hex"),
   hostCookie = randomBytes(24).toString("hex");
 const bundle = await build({
@@ -76,25 +80,7 @@ const bundle = await build({
   platform: "browser",
   jsx: "automatic",
   define: { "process.env.NODE_ENV": '"development"' },
-  plugins: [
-    {
-      name: "next-fixture-boundary",
-      setup(builder) {
-        builder.onResolve({ filter: /^next\/(link|navigation)$/ }, ({ path }) => ({
-          path,
-          namespace: "fixture",
-        }));
-        builder.onLoad({ filter: /.*/, namespace: "fixture" }, ({ path }) => ({
-          loader: "tsx",
-          contents:
-            path === "next/link"
-              ? "export default function Link({href,children,...p}){return <a href={href} {...p}>{children}</a>}"
-              : "export function usePathname(){return location.pathname}export function useRouter(){return {push:href=>location.assign(href),refresh(){}}}",
-          resolveDir: process.cwd(),
-        }));
-      },
-    },
-  ],
+  plugins: [gameRoomBrowserPlugin],
 });
 const js = bundle.outputFiles.find((v) => v.path.endsWith(".js")).text,
   css = bundle.outputFiles.find((v) => v.path.endsWith(".css")).text;
@@ -229,31 +215,118 @@ function ok(name) {
   console.log(`PASS ${name}`);
 }
 try {
- browser=await chromium.launch({channel:"chrome",headless:true});
- const hc=await browser.newContext({viewport:{width:1440,height:1050},serviceWorkers:"block"});await hc.addCookies([{name:"game-test-host",value:hostCookie,url:origin}]);
- const hp=await hc.newPage();hp.on("pageerror",e=>browserErrors.push(e.message));hp.on("dialog",d=>d.accept());await hp.goto(origin+"/games");
- await hp.getByRole("button", { name: "MBTI 자기소개 게임 선택", exact: true }).click();await hp.getByLabel("참가 정원").selectOption("4");await hp.getByLabel("진행 라운드 수",{exact:true}).selectOption("2");
- await hp.screenshot({path:artifact+"/create.png",fullPage:true});await hp.getByRole("button",{name:"게임방 만들기",exact:true}).click();await hp.waitForURL(/games\/[a-f0-9-]+\?host=1/);
- const roomId=new URL(hp.url()).pathname.split("/")[2],participants=[],words=['ENFP','ISTJ','ENTP','ISFJ'];
- for(let i=0;i<4;i++){const c=await browser.newContext({viewport:{width:393,height:950},isMobile:true,hasTouch:true,serviceWorkers:"block"});const p=await c.newPage();p.on("pageerror",e=>browserErrors.push(e.message));p.on("dialog",d=>d.accept());await p.goto(origin+"/games/"+roomId);await p.getByLabel("게임 닉네임").fill("배우"+(i+1));await p.getByLabel("내 MBTI",{exact:true}).selectOption(words[i]);await p.getByRole("button",{name:"소개 정보 저장",exact:true}).click();await p.getByRole("button",{name:"준비 완료",exact:true}).click();participants.push(p);}
- await hp.getByRole("button",{name:"게임 시작",exact:true}).click();await hp.getByRole("heading",{name:"이 상황에서 나는 이렇게 해요",exact:true}).waitFor();
- ok("host sets two rounds and four guests register their MBTI and readiness");
- const first=participants[0];for(let j=1;j<4;j++)await first.getByLabel(`배우${j+1} MBTI 추리`,{exact:true}).selectOption(j===3?'INFJ':words[j]);
- assert.equal(await first.getByRole('button',{name:'설명이 끝나면 제출할 수 있어요',exact:true}).isDisabled(),true);
- await first.screenshot({path:artifact+'/draft-during-explanations.png',fullPage:true});await hp.screenshot({path:artifact+'/acting-host.png',fullPage:true});
- for(let i=0;i<4;i++){await participants[i].getByRole('button',{name:'설명 완료',exact:true}).click();}
- const submit=first.getByRole('button',{name:'이번 라운드 추리 제출',exact:true});await submit.waitFor();assert.equal(await first.getByLabel('배우4 MBTI 추리',{exact:true}).inputValue(),'INFJ');
- ok("drafts are editable during speaking, submission waits for everyone, and choices survive the phase transition");
- await submit.click();await first.getByText('2명 O',{exact:true}).waitFor();await first.getByText('1명 X',{exact:true}).waitFor();await first.screenshot({path:artifact+'/feedback-mobile.png',fullPage:true});
- for(let i=1;i<4;i++){for(let j=0;j<4;j++)if(j!==i)await participants[i].getByLabel(`배우${j+1} MBTI 추리`,{exact:true}).selectOption('INFJ');await participants[i].getByRole('button',{name:'이번 라운드 추리 제출',exact:true}).click();}
- await hp.getByRole('heading',{name:'이번 라운드를 확인해요',exact:true}).waitFor();assert.equal(await hp.getByText('ENFP',{exact:true}).count(),0);await hp.getByRole('button',{name:'다음 라운드 시작',exact:true}).click();
- await first.getByRole('button',{name:'설명 완료',exact:true}).waitFor();assert.equal(await first.getByLabel('배우4 MBTI 추리',{exact:true}).inputValue(),'INFJ');
- ok("counts-only feedback and round review keep individual answers private; host opens a new full speaking round");
- for(let i=0;i<4;i++)await participants[i].getByRole('button',{name:'설명 완료',exact:true}).click();
- for(let j=1;j<4;j++)await first.getByLabel(`배우${j+1} MBTI 추리`,{exact:true}).selectOption(words[j]);
- await first.getByRole('button',{name:'이번 라운드 추리 제출',exact:true}).click();await hp.getByRole('heading',{name:'배우1 님이 모두 맞혔어요!',exact:true}).waitFor();
- for(const p of participants){for(const word of words)await p.getByText(word,{exact:true}).waitFor();}
- for(const width of [320,393,1440]){await first.setViewportSize({width,height:950});assert.equal(await first.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);await first.screenshot({path:artifact+`/result-${width}.png`,fullPage:true});}
- ok("first perfect submission immediately ends the game, reveals all MBTIs to participants and fits mobile and desktop");
- assert.deepEqual(browserErrors,[]);await writeFile(artifact+'/report.json',JSON.stringify({status:'passed',checks,browserErrors,productionTouched:false},null,2));console.log(JSON.stringify({status:'passed',checks:checks.length}));
-}finally{await browser?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await pg.close();}
+  browser = await chromium.launch({ channel: "chrome", headless: true });
+  const hc = await browser.newContext({
+    viewport: { width: 1440, height: 1050 },
+    serviceWorkers: "block",
+  });
+  await hc.addCookies([{ name: "game-test-host", value: hostCookie, url: origin }]);
+  const hp = await hc.newPage();
+  hp.on("pageerror", (e) => browserErrors.push(e.message));
+  hp.on("dialog", (d) => d.accept());
+  await hp.goto(origin + "/games");
+  await hp.getByRole("link", { name: "MBTI 자기소개 게임 선택", exact: true }).click();
+  await hp.getByLabel("참가 정원").selectOption("4");
+  await hp.getByLabel("진행 라운드 수", { exact: true }).selectOption("2");
+  await hp.screenshot({ path: artifact + "/create.png", fullPage: true });
+  await hp.getByRole("button", { name: "게임방 만들기", exact: true }).click();
+  await hp.waitForURL(/games\/[a-f0-9-]+\?host=1/);
+  const roomId = new URL(hp.url()).pathname.split("/")[2],
+    participants = [],
+    words = ["ENFP", "ISTJ", "ENTP", "ISFJ"];
+  for (let i = 0; i < 4; i++) {
+    const c = await browser.newContext({
+      viewport: { width: 393, height: 950 },
+      isMobile: true,
+      hasTouch: true,
+      serviceWorkers: "block",
+    });
+    const p = await c.newPage();
+    p.on("pageerror", (e) => browserErrors.push(e.message));
+    p.on("dialog", (d) => d.accept());
+    await p.goto(origin + "/games/" + roomId);
+    await p.getByLabel("게임 닉네임").fill("배우" + (i + 1));
+    await p.getByLabel("내 MBTI", { exact: true }).selectOption(words[i]);
+    await p.getByRole("button", { name: "소개 정보 저장", exact: true }).click();
+    await p.getByRole("button", { name: "준비 완료", exact: true }).click();
+    participants.push(p);
+  }
+  await hp.getByRole("button", { name: "게임 시작", exact: true }).click();
+  await hp.getByRole("heading", { name: "이 상황에서 나는 이렇게 해요", exact: true }).waitFor();
+  ok("host sets two rounds and four guests register their MBTI and readiness");
+  const first = participants[0];
+  for (let j = 1; j < 4; j++)
+    await first
+      .getByLabel(`배우${j + 1} MBTI 추리`, { exact: true })
+      .selectOption(j === 3 ? "INFJ" : words[j]);
+  assert.equal(
+    await first
+      .getByRole("button", { name: "설명이 끝나면 제출할 수 있어요", exact: true })
+      .isDisabled(),
+    true,
+  );
+  await first.screenshot({ path: artifact + "/draft-during-explanations.png", fullPage: true });
+  await hp.screenshot({ path: artifact + "/acting-host.png", fullPage: true });
+  for (let i = 0; i < 4; i++) {
+    await participants[i].getByRole("button", { name: "설명 완료", exact: true }).click();
+  }
+  const submit = first.getByRole("button", { name: "이번 라운드 추리 제출", exact: true });
+  await submit.waitFor();
+  assert.equal(await first.getByLabel("배우4 MBTI 추리", { exact: true }).inputValue(), "INFJ");
+  ok(
+    "drafts are editable during speaking, submission waits for everyone, and choices survive the phase transition",
+  );
+  await submit.click();
+  await first.getByText("2명 O", { exact: true }).waitFor();
+  await first.getByText("1명 X", { exact: true }).waitFor();
+  await first.screenshot({ path: artifact + "/feedback-mobile.png", fullPage: true });
+  for (let i = 1; i < 4; i++) {
+    for (let j = 0; j < 4; j++)
+      if (j !== i)
+        await participants[i]
+          .getByLabel(`배우${j + 1} MBTI 추리`, { exact: true })
+          .selectOption("INFJ");
+    await participants[i]
+      .getByRole("button", { name: "이번 라운드 추리 제출", exact: true })
+      .click();
+  }
+  await hp.getByRole("heading", { name: "이번 라운드를 확인해요", exact: true }).waitFor();
+  assert.equal(await hp.getByText("ENFP", { exact: true }).count(), 0);
+  await hp.getByRole("button", { name: "다음 라운드 시작", exact: true }).click();
+  await first.getByRole("button", { name: "설명 완료", exact: true }).waitFor();
+  assert.equal(await first.getByLabel("배우4 MBTI 추리", { exact: true }).inputValue(), "INFJ");
+  ok(
+    "counts-only feedback and round review keep individual answers private; host opens a new full speaking round",
+  );
+  for (let i = 0; i < 4; i++)
+    await participants[i].getByRole("button", { name: "설명 완료", exact: true }).click();
+  for (let j = 1; j < 4; j++)
+    await first.getByLabel(`배우${j + 1} MBTI 추리`, { exact: true }).selectOption(words[j]);
+  await first.getByRole("button", { name: "이번 라운드 추리 제출", exact: true }).click();
+  await hp.getByRole("heading", { name: "배우1 님이 모두 맞혔어요!", exact: true }).waitFor();
+  for (const p of participants) {
+    for (const word of words) await p.getByText(word, { exact: true }).waitFor();
+  }
+  for (const width of [320, 393, 1440]) {
+    await first.setViewportSize({ width, height: 950 });
+    assert.equal(
+      await first.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+      true,
+    );
+    await first.screenshot({ path: artifact + `/result-${width}.png`, fullPage: true });
+  }
+  ok(
+    "first perfect submission immediately ends the game, reveals all MBTIs to participants and fits mobile and desktop",
+  );
+  assert.deepEqual(browserErrors, []);
+  await writeFile(
+    artifact + "/report.json",
+    JSON.stringify({ status: "passed", checks, browserErrors, productionTouched: false }, null, 2),
+  );
+  console.log(JSON.stringify({ status: "passed", checks: checks.length }));
+} finally {
+  await browser?.close();
+  server.closeAllConnections();
+  await new Promise((resolve) => server.close(resolve));
+  await pg.close();
+}

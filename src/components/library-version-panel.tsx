@@ -1,4 +1,6 @@
 "use client";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { formatDate } from "@/lib/ui-format";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -43,8 +45,18 @@ export function LibraryVersionPanel({
   const search = useSearchParams();
   const requested = Number(search.get("version"));
   const initialVersion = Number.isSafeInteger(requested) && requested > 0 ? requested : null;
-  const [open, setOpen] = useState(initialVersion !== null),
-    [page, setPage] = useState(1),
+  const requestedPage = Number(search.get("versionPage"));
+  const page =
+    Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1000
+      ? requestedPage
+      : 1;
+  function changePage(next: number) {
+    const url = new URL(window.location.href);
+    if (next > 1) url.searchParams.set("versionPage", String(next));
+    else url.searchParams.delete("versionPage");
+    window.history.replaceState(null, "", url);
+  }
+  const [open, setOpen] = useState(initialVersion !== null || page > 1),
     [history, setHistory] = useState<LibraryVersionPage | null>(null),
     [selected, setSelected] = useState<number | null>(initialVersion),
     [version, setVersion] = useState<LibraryVersionDetail | null>(null),
@@ -129,17 +141,14 @@ export function LibraryVersionPanel({
         onClick={() => setOpen((value) => !value)}
       >
         <span>
-          <History size={18} />
-          버전 이력 · 현재 v{currentVersion}
+          <History aria-hidden="true" size={18} />
+          버전 이력 (현재 v{currentVersion})
         </span>
-        <ChevronDown size={18} className={open ? "is-open" : ""} />
+        <ChevronDown aria-hidden="true" size={18} className={open ? "is-open" : ""} />
       </button>
       {open && (
         <>
-          <p>
-            발행한 버전과 변경 내용을 보존해요. 선택한 버전의 배포 조건과 구매 승인 상태를 확인한 뒤
-            본문을 보여드려요.
-          </p>
+          <p>버전별 이용 조건과 구매 승인 상태에 따라 본문을 볼 수 있어요.</p>
           {error && (
             <div className="marketplace-alert" role="alert">
               <p>{error}</p>
@@ -153,7 +162,7 @@ export function LibraryVersionPanel({
               </button>
             </div>
           )}
-          {busy && !history && <p role="status">버전 이력을 불러오고 있어요.</p>}
+          {busy && !history && <LoadingSkeleton label="버전 이력을 불러오는 중" />}
           <div className="library-version-list" aria-busy={busy}>
             {history?.items.map((item) => (
               <button
@@ -164,15 +173,13 @@ export function LibraryVersionPanel({
               >
                 <span className="library-version-label">
                   v{item.number}
-                  {item.number === currentVersion ? " · 현재" : ""}
+                  {item.number === currentVersion ? " 현재" : ""}
                 </span>
                 <span>
                   <strong>{item.changeSummary}</strong>
                   <small>
-                    {new Date(item.publishedAt).toLocaleDateString("ko-KR", {
-                      timeZone: "Asia/Seoul",
-                    })}
-                    {item.legacy ? " · 기존 자료 보존본" : ""}
+                    {formatDate(item.publishedAt)}
+                    {item.legacy ? " 기존 자료 보존본" : ""}
                   </small>
                 </span>
               </button>
@@ -184,10 +191,9 @@ export function LibraryVersionPanel({
                 type="button"
                 className="participation-secondary"
                 disabled={busy || page <= 1}
-                onClick={() => setPage((value) => value - 1)}
+                onClick={() => changePage(page - 1)}
               >
-                <ChevronLeft size={15} />
-                이전
+                <ChevronLeft size={15} aria-hidden="true" /> 이전
               </button>
               <span>
                 {history.page} / {history.pageCount}
@@ -196,14 +202,13 @@ export function LibraryVersionPanel({
                 type="button"
                 className="participation-secondary"
                 disabled={busy || page >= history.pageCount}
-                onClick={() => setPage((value) => value + 1)}
+                onClick={() => changePage(page + 1)}
               >
-                다음
-                <ChevronRight size={15} />
+                다음 <ChevronRight size={15} aria-hidden="true" />
               </button>
             </nav>
           )}
-          {versionBusy && selected && <p role="status">선택한 버전을 불러오고 있어요.</p>}
+          {versionBusy && selected && <LoadingSkeleton label="선택한 버전을 불러오는 중" />}
           {versionError && (
             <div className="marketplace-alert" role="alert">
               <p>{versionError}</p>
@@ -222,7 +227,7 @@ export function LibraryVersionPanel({
               <div className="marketplace-heading">
                 <div>
                   <h3>
-                    v{version.number} · {version.title}
+                    v{version.number} {version.title}
                   </h3>
                   <p>{version.summary}</p>
                 </div>
@@ -235,10 +240,8 @@ export function LibraryVersionPanel({
                 </button>
               </div>
               <p className="marketplace-disclaimer">
-                {new Date(version.publishedAt).toLocaleDateString("ko-KR", {
-                  timeZone: "Asia/Seoul",
-                })}
-                {version.legacy ? " · 기존 자료 보존본" : ""} · {version.changeSummary}
+                {formatDate(version.publishedAt)}
+                {version.legacy ? " 기존 자료 보존본" : ""} {version.changeSummary}
               </p>
               <LibraryUsageTerms
                 usageTerms={version.usageTerms}
@@ -250,7 +253,7 @@ export function LibraryVersionPanel({
                   className="library-source-link"
                   href={`/archive/${version.sourceVersion.entryId}?version=${version.sourceVersion.number}`}
                 >
-                  원본: {version.sourceVersion.title} · v{version.sourceVersion.number}
+                  원본: {version.sourceVersion.title} v{version.sourceVersion.number}
                 </Link>
               )}
               {version.sourceRecordPostId && (
@@ -269,14 +272,14 @@ export function LibraryVersionPanel({
                 />
               ) : (
                 <p className="library-version-locked">
-                  <LockKeyhole size={17} />
+                  <LockKeyhole aria-hidden="true" size={17} />
                   유료 자료의 전문은 구매 확인 후 볼 수 있어요.
                 </p>
               )}
               {version.canDerive && (
                 <button
                   type="button"
-                  className="participation-primary"
+                  className="participation-secondary"
                   disabled={deriving}
                   onClick={() => void onDerive(version.number)}
                 >

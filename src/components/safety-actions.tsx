@@ -95,7 +95,7 @@ export function SafetyActions({
           <DialogTitle>{mode === "report" ? "함께 지키는 슬리퍼" : "사용자 차단"}</DialogTitle>
           <DialogDescription>
             {mode === "report"
-              ? "이미지·영상 속 욕설, 차별, 음란물도 신고할 수 있어요. 운영자가 문맥과 원문을 확인하며 신고 횟수만으로 제재하지 않아요."
+              ? "사진과 영상 속 욕설, 차별, 음란물도 신고할 수 있습니다. 운영자가 문맥과 원문을 확인하며 신고 횟수만으로 제재하지 않습니다."
               : "차단한 사용자의 글과 댓글은 내 화면에서 숨겨져요. 참가한 행사의 필수 공지는 계속 받을 수 있어요."}
           </DialogDescription>
           {!canAct ? (
@@ -105,7 +105,7 @@ export function SafetyActions({
           ) : success ? (
             <div>
               <p role="status">{success}</p>
-              <Link href="/settings/account">내 신고·차단 관리</Link>
+              <Link href="/settings/account">신고와 차단 관리</Link>
               <button type="button" className="safety-primary" onClick={() => setMode(null)}>
                 확인
               </button>

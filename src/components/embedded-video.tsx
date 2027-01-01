@@ -1,7 +1,8 @@
 "use client";
+import { ArrowUpRight } from "lucide-react";
 
 import { useState } from "react";
-import { ArrowUpRight, Play, Video } from "lucide-react";
+import { Play, Video } from "lucide-react";
 import { parseVideoUrl, safeExternalLink } from "../domain/post-document";
 
 export function EmbeddedVideo({ url }: { url: string }) {

@@ -1,6 +1,6 @@
 .rich-post-body {
   color: #374151;
-  font-size: 15px;
+  font-size: var(--ui-body);
   line-height: 1.9;
   overflow-wrap: anywhere;
   min-width: 0;
@@ -18,7 +18,7 @@
 }
 .rich-post-body h2 {
   margin: 28px 0 12px;
-  font-size: 21px;
+  font-size: var(--ui-title);
   font-weight: 700;
   line-height: 1.5;
   color: #17212f;
@@ -53,9 +53,8 @@
 }
 .rich-post-body blockquote {
   margin: 20px 0;
-  border-left: 3px solid #0a84fe;
   padding: 1px 18px;
-  background: #f4f8ff;
+  background: #fff;
   color: #52657b;
 }
 .rich-post-body code {
@@ -118,13 +117,13 @@
   gap: 7px;
   border: 0;
   padding: 16px;
-  background: linear-gradient(145deg, #f3f8ff, #eaf3ff);
+  background: #fff;
   color: #53677f;
   cursor: pointer;
   transition: background 150ms ease;
 }
 .post-video-activate:hover {
-  background: #e6f1ff;
+  background: var(--ui-hover);
 }
 .post-video-activate:focus-visible,
 .post-video-caption a:focus-visible {
@@ -144,14 +143,14 @@
 }
 .post-video-activate strong {
   color: #21354d;
-  font-size: 16px;
+  font-size: var(--ui-body);
 }
 .post-video-activate > span:not(.post-video-play) {
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .post-video-activate small {
   color: #697d95;
-  font-size: 11px;
+  font-size: 12px;
 }
 .post-video-caption {
   display: flex;
@@ -185,7 +184,7 @@
   height: 42px;
   flex-shrink: 0;
   border-radius: 12px;
-  background: #eaf3ff;
+  background: #fff;
   color: #0a84fe;
 }
 .post-video-link-card > div {
@@ -195,7 +194,7 @@
   gap: 2px;
 }
 .post-video-link-card strong {
-  font-size: 14px;
+  font-size: var(--ui-label);
   color: #24354a;
 }
 .post-video-link-card > div > span {
@@ -205,14 +204,14 @@
 }
 @media (max-width: 600px) {
   .rich-post-body {
-    font-size: 14px;
+    font-size: var(--ui-label);
     line-height: 1.85;
   }
   .rich-post-body h2 {
-    font-size: 19px;
+    font-size: var(--ui-title);
   }
   .rich-post-body h3 {
-    font-size: 17px;
+    font-size: 18px;
   }
   .post-inline-image,
   .post-video {
@@ -234,13 +233,13 @@
     margin-bottom: 1px;
   }
   .post-video-activate strong {
-    font-size: 14px;
+    font-size: var(--ui-label);
   }
   .post-video-activate > span:not(.post-video-play) {
     font-size: 12px;
   }
   .post-video-activate small {
-    font-size: 10px;
+    font-size: 12px;
   }
   .post-video-caption {
     padding: 9px 11px;

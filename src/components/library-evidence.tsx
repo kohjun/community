@@ -1,18 +1,17 @@
 "use client";
+import { formatDate, formatNumber } from "@/lib/ui-format";
 import { loginHref } from "@/domain/login-return";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BookOpenCheck, ChevronDown, ChevronUp, ArrowRight } from "lucide-react";
-import type { LibraryEvidencePage } from "@/domain/library-evidence";
+import { ArrowRight, BookOpenCheck, ChevronDown, ChevronUp } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { libraryEvidenceQuerySchema, type LibraryEvidencePage } from "@/domain/library-evidence";
 import { appRequest } from "@/lib/api-client";
 import { CATEGORIES } from "@/domain/categories";
 
 function dateLabel(value: string | null) {
-  return value
-    ? new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" }).format(
-        new Date(value),
-      )
-    : "일정 기록 없음";
+  return value ? formatDate(value) : "일정 기록 없음";
 }
 
 export function LibraryEvidencePanel({
@@ -22,17 +21,30 @@ export function LibraryEvidencePanel({
   entryId: string;
   authenticated: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const [page, setPage] = useState(1);
-  const [version, setVersion] = useState("");
+  const search = useSearchParams();
+  const filters = libraryEvidenceQuerySchema.safeParse({
+    page: search.get("casePage") ?? undefined,
+    version: search.get("caseVersion") ?? undefined,
+  });
+  const open = search.get("cases") === "1";
+  const page = filters.success ? filters.data.page : 1;
+  const version = filters.success ? String(filters.data.version ?? "") : "";
+  function updateFilters(expanded: boolean, nextPage = page, nextVersion = version) {
+    const url = new URL(window.location.href);
+    if (expanded) url.searchParams.set("cases", "1");
+    else url.searchParams.delete("cases");
+    if (nextVersion) url.searchParams.set("caseVersion", nextVersion);
+    else url.searchParams.delete("caseVersion");
+    if (nextPage > 1) url.searchParams.set("casePage", String(nextPage));
+    else url.searchParams.delete("casePage");
+    window.history.replaceState(null, "", url);
+  }
   const [data, setData] = useState<LibraryEvidencePage | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     setData(null);
-    setPage(1);
-    setVersion("");
   }, [entryId, authenticated]);
   useEffect(() => {
     if (!open || !authenticated) return;
@@ -66,20 +78,25 @@ export function LibraryEvidencePanel({
         type="button"
         className="collaboration-toggle"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => updateFilters(!open)}
       >
-        <BookOpenCheck size={18} />
+        <BookOpenCheck aria-hidden="true" size={18} />
         <strong>출석 확인된 운영 사례</strong>
-        <span>{open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</span>
+        <span>
+          {open ? (
+            <ChevronUp aria-hidden="true" size={16} />
+          ) : (
+            <ChevronDown aria-hidden="true" size={16} />
+          )}
+        </span>
       </button>
-      <p className="record-note">
-        실제 완료된 행사와 참가 인증 후기에서 이 자료의 활용 경험을 확인해요.
-      </p>
       {open &&
         (!authenticated ? (
-          <Link className="record-backlink" href={loginHref(`/archive/${entryId}`)}>
-            로그인하고 운영 사례 보기
-            <ArrowRight size={14} />
+          <Link
+            className="record-backlink"
+            href={loginHref("/archive/" + entryId + "?" + search.toString())}
+          >
+            로그인하고 운영 사례 보기 <ArrowRight size={14} aria-hidden="true" />
           </Link>
         ) : (
           <>
@@ -90,14 +107,13 @@ export function LibraryEvidencePanel({
                   value={version}
                   disabled={busy}
                   onChange={(event) => {
-                    setVersion(event.target.value);
-                    setPage(1);
+                    updateFilters(true, 1, event.target.value);
                   }}
                 >
                   <option value="">모든 버전</option>
                   {data?.versions.map((item) => (
                     <option key={item.number} value={item.number}>
-                      v{item.number} · {item.caseCount}개 행사
+                      v{item.number} {formatNumber(item.caseCount)}개 행사
                     </option>
                   ))}
                 </select>
@@ -116,25 +132,23 @@ export function LibraryEvidencePanel({
                 {error}
               </p>
             )}
-            {busy ? (
-              <p className="record-note" role="status">
-                운영 사례를 불러오는 중…
-              </p>
+            {busy && !data ? (
+              <LoadingSkeleton label="운영 사례를 불러오는 중" />
             ) : (
               data && (
                 <>
                   <p className="record-note">
-                    완료·회원 공개 행사 {data.total}개
-                    {data.legacyCount > 0 && ` · 버전 기록 이전 ${data.legacyCount}개`}. 출석 확인은
-                    자료의 품질 보증을 의미하지 않아요.
+                    완료, 회원 공개 행사 {formatNumber(data.total)}개
+                    {data.legacyCount > 0 && ` 버전 기록 이전 ${formatNumber(data.legacyCount)}개`}.
+                    출석 확인은 자료의 품질 보증을 의미하지 않아요.
                   </p>
                   {data.items.length ? (
-                    <ul className="record-list">
+                    <ul className="record-list" aria-busy={busy}>
                       {data.items.map((item) => (
-                        <li key={item.postId} className="record-list-item">
+                        <li key={item.postId} className="record-list-item ui-row">
                           <div className="record-list-item-main">
                             <div className="record-tags">
-                              <span className="record-status">
+                              <span>
                                 {item.versionNumber === null
                                   ? "버전 기록 이전"
                                   : `v${item.versionNumber}`}
@@ -144,16 +158,19 @@ export function LibraryEvidencePanel({
                                   ?.name ?? item.category}
                               </span>
                             </div>
-                            <Link href={`/records/${item.postId}`}>
-                              <h3>{item.title}</h3>
+                            <Link className="ui-row-link" href={`/records/${item.postId}`}>
+                              <h3>
+                                {item.title} <ArrowRight size={13} aria-hidden="true" />
+                              </h3>
                             </Link>
                             <div className="record-meta">
                               <span>{dateLabel(item.startsAt)}</span>
                               <span>{item.location}</span>
                             </div>
                             <p className="record-note">
-                              참가 {item.attended}명 · QR {item.qrAttended}명 / 담당자 확인{" "}
-                              {item.managerAttended}명
+                              참가 {formatNumber(item.attended)}명 QR{" "}
+                              {formatNumber(item.qrAttended)}명 / 담당자 확인{" "}
+                              {formatNumber(item.managerAttended)}명
                             </p>
                           </div>
                           <div className="record-list-item-side">
@@ -163,12 +180,8 @@ export function LibraryEvidencePanel({
                                   ? "평점 없음"
                                   : `${item.averageRating.toFixed(2)} / 5`}
                               </strong>
-                              참가 인증 후기 {item.reviewCount}개
+                              참가 인증 후기 {formatNumber(item.reviewCount)}개
                             </span>
-                            <Link className="record-backlink" href={`/records/${item.postId}`}>
-                              행사 기록
-                              <ArrowRight size={13} />
-                            </Link>
                           </div>
                         </li>
                       ))}
@@ -181,7 +194,7 @@ export function LibraryEvidencePanel({
                       <button
                         type="button"
                         disabled={busy || page <= 1}
-                        onClick={() => setPage(page - 1)}
+                        onClick={() => updateFilters(true, page - 1)}
                       >
                         이전
                       </button>
@@ -191,7 +204,7 @@ export function LibraryEvidencePanel({
                       <button
                         type="button"
                         disabled={busy || page >= data.pageCount}
-                        onClick={() => setPage(page + 1)}
+                        onClick={() => updateFilters(true, page + 1)}
                       >
                         다음
                       </button>

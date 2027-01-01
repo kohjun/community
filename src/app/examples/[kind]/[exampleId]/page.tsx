@@ -5,7 +5,7 @@ import { ParticipationShell } from "@/components/participation-shell";
 import { ExampleGallery } from "@/components/example-gallery";
 import { MeetupDetailLayout } from "@/components/meetup-detail-layout";
 import styles from "@/components/example-gallery.module.css";
-import { EXAMPLES, EXAMPLE_LABELS, exampleImage, type ExampleKind } from "@/demo/showcase";
+import { EXAMPLES, EXAMPLE_LABELS, type ExampleKind } from "@/demo/showcase";
 import { EVENT_RECRUITMENTS_HREF } from "@/domain/meetup-types";
 
 type Props = { params: Promise<{ kind: string; exampleId: string }> };
@@ -31,27 +31,24 @@ export default async function Page({ params }: Props) {
   const kind = request.kind as ExampleKind;
   const example = EXAMPLES[kind].find(({ id }) => id === request.exampleId);
   if (!example) notFound();
-  const avatar = kind === "player";
   return (
     <ParticipationShell advertising={false}>
       <MeetupDetailLayout
-        label={`예시 · ${example.category}`}
+        className={styles.exampleDetail ?? ""}
+        label={`예시 ${example.category}`}
         title={<h1>{example.title}</h1>}
         summary={example.summary}
-        cover={{ src: exampleImage(example.id), avatar }}
         facts={example.facts}
         back={
           <Link className="participation-flow-back" href={browseLinks[kind]}>
-            ← {EXAMPLE_LABELS[kind]} 둘러보기
+            {EXAMPLE_LABELS[kind]} 둘러보기
           </Link>
         }
       >
         <p>{example.detail}</p>
-        <p className={styles.tag}>
-          슬리퍼를 둘러보기 위한 가상의 {EXAMPLE_LABELS[kind]} 예시입니다.
-        </p>
+        <p className={styles.tag}>실제 {EXAMPLE_LABELS[kind]} 정보가 아닌 예시입니다.</p>
       </MeetupDetailLayout>
-      <ExampleGallery kind={kind} />
+      <ExampleGallery kind={kind} currentId={example.id} />
     </ParticipationShell>
   );
 }

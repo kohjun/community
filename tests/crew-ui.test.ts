@@ -219,7 +219,7 @@ test("crew pagination keeps one copy of each entry and ignores replayed older pa
   assert.equal(appendCrewPage(merged, first), merged);
 });
 test("crew timestamps use Korean calendar dates and malformed values do not crash the interface", () => {
-  assert.match(crewDate("2026-10-04T16:00:00.000Z"), /10\. 5\./);
+  assert.equal(crewDate("2026-10-04T16:00:00.000Z"), "2026. 10. 05. 01:00");
   assert.equal(crewDate(null), "일정 미정");
   assert.equal(crewDate("broken"), "일정 미정");
 });

@@ -3,12 +3,12 @@
   margin: 24px auto;
 }
 .metrics-page h1 {
-  font-size: 26px;
+  font-size: 28px;
   margin: 14px 0 8px;
   letter-spacing: -0.04em;
 }
 .metrics-page p {
-  font-size: 14px;
+  font-size: var(--ui-label);
   color: #64748b;
   line-height: 1.7;
 }
@@ -22,14 +22,14 @@
   padding: 8px 14px;
   border-radius: 9px;
   border: 1px solid #e2e8f0;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   background: white;
 }
 .metrics-period a[aria-current],
 .popular-period button[aria-pressed="true"] {
   color: #066acf;
   border-color: #a6cfff;
-  background: #edf6ff;
+  background: #fff;
   font-weight: 700;
 }
 .metrics-grid {
@@ -45,12 +45,12 @@
   background: white;
 }
 .metrics-grid h2 {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 600;
   margin-bottom: 14px;
 }
 .metrics-grid strong {
-  font-size: 27px;
+  font-size: 28px;
   color: #0a84fe;
   letter-spacing: -0.04em;
 }
@@ -64,7 +64,7 @@
   border-radius: 14px;
 }
 .metrics-definition h2 {
-  font-size: 16px;
+  font-size: var(--ui-body);
   margin-bottom: 10px;
 }
 .metrics-definition p + p {
@@ -93,7 +93,7 @@
     padding: 14px;
   }
   .metrics-grid strong {
-    font-size: 23px;
+    font-size: 24px;
   }
   .home-discover.home-discover-expanded.home-starts {
     grid-template-columns: 1fr;
@@ -109,7 +109,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #0874dc;
 }
 .operations-health-links form {
@@ -140,7 +140,7 @@
   display: grid;
   gap: 12px;
   margin: 16px 0;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .operations-health-settings > div {
   display: flex;

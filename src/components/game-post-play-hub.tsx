@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -61,6 +62,11 @@ function ResultHub({
   summary,
 }: GamePostPlayHubProps & { summary: GameShareSummary }) {
   const { session, ready } = useSession();
+  const interrupted =
+    room.iceBrawl?.interrupted ||
+    room.witness?.interrupted ||
+    room.secretMission?.interrupted ||
+    (room.foley && !summary.podium.length);
   const [sharing, setSharing] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -76,8 +82,8 @@ function ResultHub({
   }, [summary]);
 
   useEffect(() => {
-    if (!started.current) renderCard();
-  }, [renderCard]);
+    if (!interrupted && !started.current) renderCard();
+  }, [interrupted, renderCard]);
 
   function handleDownload() {
     if (!rendered || sharing) return;
@@ -85,7 +91,6 @@ function ResultHub({
     setStatus("");
     try {
       triggerDownload(rendered.blob, rendered.filename);
-      setStatus("인스타 스토리용 9:16 결과 카드를 저장했어요!");
       trackEvent("web_game_result_shared", { gameType: summary.gameId, method: "download" });
     } catch {
       setError("결과 카드를 저장하지 못했어요. 다시 시도해주세요.");
@@ -105,22 +110,21 @@ function ResultHub({
       if (typeof nav.share === "function" && (!nav.canShare || nav.canShare({ files: [file] }))) {
         await nav.share({
           files: [file],
-          title: `${summary.gameName} 결과 — Sliper`,
-          text: `${summary.headline} · QR 찍고 설치 없이 바로 한 판!`,
+          title: `${summary.gameName} 결과`,
+          text: summary.headline,
           url: summary.shareUrl,
         });
-        setStatus("결과 카드를 공유했어요!");
         trackEvent("web_game_result_shared", { gameType: summary.gameId, method: "web-share" });
       } else {
         triggerDownload(rendered.blob, rendered.filename);
-        setStatus("9:16 결과 카드를 저장했어요. 인스타 스토리나 단톡방에 바로 올려보세요!");
+        setStatus("이 기기에서 직접 공유할 수 없어 결과 이미지를 내려받았어요.");
         trackEvent("web_game_result_shared", { gameType: summary.gameId, method: "download" });
       }
     } catch (cause) {
       if (cause instanceof Error && cause.name === "AbortError") {
         setStatus("");
       } else {
-        setError("공유 시트를 열지 못했어요. ‘9:16 이미지 저장’ 버튼을 이용해주세요.");
+        setError("공유 창을 열지 못했어요. 이미지를 저장한 뒤 공유해주세요.");
       }
     } finally {
       setSharing(false);
@@ -132,7 +136,7 @@ function ResultHub({
     try {
       await navigator.clipboard.writeText(summary.shareUrl);
       setCopied(true);
-      setStatus("게임 초대 링크를 복사했어요! 단톡방이나 스토리에 붙여넣어 보세요.");
+      setStatus("");
       trackEvent("web_game_result_shared", { gameType: summary.gameId, method: "copy-link" });
       setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -142,28 +146,22 @@ function ResultHub({
 
   const loginUrl = `/login?returnTo=${encodeURIComponent(summary.guestReturnPath)}&from=game-result`;
   const isGuest = ready && !session?.authenticated;
-  const personalBridgeHeadline = summary.myHighlight?.rank
-    ? `방금 ${summary.myHighlight.nickname}님으로 ${summary.myHighlight.rank}위 하셨네요!`
-    : summary.myHighlight?.nickname
-      ? `${summary.myHighlight.nickname}님, 방금 한 판 재미있으셨나요?`
-      : "방금 함께한 웹게임, 재미있으셨나요?";
-
-  return (
-    <section className={styles.hub} aria-label="게임 결과 공유와 다음 즐길 거리">
+  function renderShareCard() {
+    return (
       <div className={styles.shareCard}>
         <div className={styles.shareCopy}>
           <h3>{summary.gameName} 결과 카드</h3>
-          <p>{summary.headline}</p>
-          <p>1080 × 1920 PNG · QR 코드는 게임 소개로 연결됩니다.</p>
+          {summary.headline !== room.title && <p>{summary.headline}</p>}
+          <p>카드의 QR 코드를 찍으면 게임 소개가 열려요.</p>
           <div className={styles.shareActions}>
             <button
               type="button"
-              className={styles.primaryBtn}
+              className={room.isHost || isGuest ? styles.secondaryBtn : styles.primaryBtn}
               disabled={!rendered || sharing}
               onClick={() => void handleShare()}
             >
               <Share2 size={15} aria-hidden="true" />
-              {sharing ? "공유 중…" : "스토리·친구에게 공유"}
+              {sharing ? "공유 중…" : "결과 공유하기"}
             </button>
             <button
               type="button"
@@ -172,7 +170,7 @@ function ResultHub({
               onClick={handleDownload}
             >
               <Download size={15} aria-hidden="true" />
-              9:16 이미지 저장
+              이미지 저장
             </button>
             <button
               type="button"
@@ -212,7 +210,7 @@ function ResultHub({
               <button
                 type="button"
                 className={styles.miniPosterBtn}
-                aria-label="9:16 공유 결과 카드 크게 미리보기"
+                aria-label="결과 카드 크게 보기"
               >
                 <img src={rendered.dataUrl} width={1080} height={1920} alt="" />
                 <span>크게 미리보기</span>
@@ -220,7 +218,7 @@ function ResultHub({
             </DialogTrigger>
             <DialogContent className={styles.previewDialog}>
               <DialogTitle>결과 카드 미리보기</DialogTitle>
-              <DialogDescription>9:16 세로 이미지 · 1080×1920 PNG</DialogDescription>
+              <DialogDescription>1080 × 1920 픽셀 PNG 이미지</DialogDescription>
 
               <img
                 src={rendered.dataUrl}
@@ -259,41 +257,33 @@ function ResultHub({
               <>
                 <span role="alert">결과 카드를 만들지 못했어요.</span>
                 <button type="button" onClick={renderCard}>
-                  다시 시도
+                  결과 카드 다시 만들기
                 </button>
               </>
             ) : (
-              <span role="status">결과 카드 만드는 중…</span>
+              <LoadingSkeleton rows={2} label="결과 카드 만드는 중" />
             )}
           </div>
         )}
       </div>
-
-      {/* 2. Guest-to-Member Conversion Bridge */}
+    );
+  }
+  return (
+    <section className={styles.hub} aria-label="게임 결과와 다음 게임">
+      {!interrupted && renderShareCard()}
       {isGuest ? (
-        <aside className={styles.bridgeCard} aria-label="슬리퍼 회원 시작 안내">
+        <aside className={styles.bridgeCard} aria-label="게임방 만들기">
           <div className={styles.bridgeBody}>
-            <span className={styles.bridgePill}>
-              <Zap size={12} aria-hidden="true" />
-              방금 QR로 들어오신 게스트님께
-            </span>
-            <h3>{personalBridgeHeadline}</h3>
-            <p>
-              지금 3초 만에 시작하면 나도 다음 술자리·MT에서 직접 게임방을 열고, 우리 동네 주말
-              번개와 예능 모임 알림까지 받아볼 수 있어요.
-            </p>
+            <h3>
+              <Gamepad2 size={17} aria-hidden="true" /> 내 게임방 만들기
+            </h3>
+            <p>로그인하면 링크나 QR 코드로 친구를 초대할 수 있어요.</p>
             <ul className={styles.bridgePerks}>
               <li>
-                <Gamepad2 size={13} aria-hidden="true" />
-                직접 QR 게임방 개설
+                <Bookmark size={17} aria-hidden="true" /> 자주 쓰는 게임 찜
               </li>
               <li>
-                <Bookmark size={13} aria-hidden="true" />
-                자주 쓰는 웹게임 찜 저장
-              </li>
-              <li>
-                <BellRing size={13} aria-hidden="true" />
-                주말 번개·모임 알림
+                <BellRing size={17} aria-hidden="true" /> 주말 번개와 모임 알림
               </li>
             </ul>
           </div>
@@ -308,8 +298,7 @@ function ResultHub({
                 })
               }
             >
-              3초 만에 시작하기
-              <ArrowRight size={15} aria-hidden="true" />
+              로그인하고 방 만들기 <ArrowRight size={15} aria-hidden="true" />
             </Link>
             <Link
               href="/lightning"
@@ -321,17 +310,14 @@ function ResultHub({
                 })
               }
             >
-              가입 없이 주말 번개 구경하기
+              <Zap size={15} aria-hidden="true" /> 가입 없이 번개 보기
             </Link>
           </div>
         </aside>
       ) : room.isHost && onSwitchGame ? (
         <div className={styles.memberNext}>
           <div>
-            <strong>지금 입장한 {room.players.length}명 그대로 다음 게임 이어하기</strong>
-            <p>
-              새 방을 만들거나 QR을 다시 찍을 필요 없이, 게임만 고르면 모두의 화면이 바로 바뀌어요.
-            </p>
+            <strong>현재 참가자 {room.players.length}명과 계속하기</strong>
           </div>
           <div className={styles.shareActions}>
             <button
@@ -340,7 +326,8 @@ function ResultHub({
               disabled={busy}
               onClick={onSwitchGame}
             >
-              <Shuffle size={15} aria-hidden="true" />이 멤버로 다른 게임 바로 시작
+              <Shuffle size={15} aria-hidden="true" />
+              다른 게임으로 바꾸기
             </button>
             {onReplaySameGame && room.phase === "finished" && (
               <button
@@ -350,7 +337,7 @@ function ResultHub({
                 onClick={onReplaySameGame}
               >
                 <RefreshCw size={15} aria-hidden="true" />
-                같은 게임 한 판 더
+                같은 게임 다시 준비하기
               </button>
             )}
           </div>
@@ -358,18 +345,14 @@ function ResultHub({
       ) : (
         ready && (
           <div className={styles.memberNext}>
-            <div>
-              <strong>다음 모임이나 다른 웹게임도 이어서 즐겨보세요</strong>
-              <p>이번 주 열리는 번개·모임과 다른 3D·추리 웹게임이 기다리고 있어요.</p>
-            </div>
             <div className={styles.shareActions}>
               <Link href="/games" className={styles.secondaryBtn}>
                 <Gamepad2 size={15} aria-hidden="true" />
                 다른 웹게임 보기
               </Link>
-              <Link href="/lightning" className={styles.primaryBtn}>
+              <Link href="/lightning" className={styles.secondaryBtn}>
                 <Zap size={15} aria-hidden="true" />
-                오늘의 번개·모임
+                번개 보기
               </Link>
             </div>
           </div>

@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { Music2, SlidersHorizontal, Smartphone, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Music2, SlidersHorizontal, Smartphone, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { soundManager, useSelectedBgmKey, useSoundSettings } from "@/lib/soundManager";
 import styles from "./game-audio-bar.module.css";
 
 const SOUNDTRACK_NAMES: Record<string, string | undefined> = {
   lobby: "대기실",
   clocktower: "시계탑 드롭",
+  racing: "코스트 러시",
+  "ice-brawl": "빙판 대난투",
+  witness: "목격자는 10초",
+  "secret-mission": "몰래 미션",
+  foley: "효과음 제작소",
   "snap-pang": "스냅 팡",
-  "mafia-night": "마피아 · 밤",
-  "mafia-day": "마피아 · 낮",
+  "mafia-night": "마피아 밤",
+  "mafia-day": "마피아 낮",
   "word-liar": "제시어 라이어",
   drawing: "낙서톡",
   clue: "단서각",
@@ -44,7 +49,6 @@ function VolumeSlider({
         max={100}
         step={1}
         value={percent}
-        style={{ "--volume-fill": valueText } as CSSProperties}
         disabled={disabled}
         onChange={(event) => onChange(event.currentTarget.valueAsNumber / 100)}
       />
@@ -65,6 +69,11 @@ export function GameAudioBar({ inline = false }: { inline?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const popoverId = useId();
+  const mixerButton = useRef<HTMLButtonElement>(null);
+  function closePanel() {
+    setOpen(false);
+    mixerButton.current?.focus();
+  }
 
   useEffect(() => {
     soundManager.installAutoUnlock();
@@ -78,7 +87,7 @@ export function GameAudioBar({ inline = false }: { inline?: boolean } = {}) {
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") closePanel();
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -104,7 +113,7 @@ export function GameAudioBar({ inline = false }: { inline?: boolean } = {}) {
           data-muted={effectiveSilent}
           aria-pressed={settings.muted}
           aria-label={settings.muted ? "전체 소리 켜기" : "전체 음소거"}
-          title={settings.muted ? "전체 소리 켜기" : "전체 음소거 (원탭)"}
+          title={settings.muted ? "전체 소리 켜기" : "전체 음소거"}
           onClick={() => {
             soundManager.unlockAudio();
             soundManager.toggleMute();
@@ -115,16 +124,17 @@ export function GameAudioBar({ inline = false }: { inline?: boolean } = {}) {
           ) : (
             <Volume2 size={15} aria-hidden="true" />
           )}
-          {!inline && <span>{settings.muted ? "음소거됨" : "사운드 ON"}</span>}
+          {!inline && <span>{settings.muted ? "소리 켜기" : "음소거"}</span>}
         </button>
 
         <button
           type="button"
           className={styles.mixerBtn}
+          ref={mixerButton}
           aria-expanded={open}
           aria-controls={popoverId}
-          aria-label="BGM 및 효과음 세부 설정"
-          title="BGM / 효과음 세부 조절"
+          aria-label="소리와 진동 설정"
+          title="소리와 진동 설정"
           onClick={() => {
             soundManager.unlockAudio();
             soundManager.play("ui_click", { intensity: 0.7 });
@@ -132,26 +142,34 @@ export function GameAudioBar({ inline = false }: { inline?: boolean } = {}) {
           }}
         >
           <SlidersHorizontal size={14} aria-hidden="true" />
-          {!inline && <span>세부 설정</span>}
+          {!inline && <span>소리 설정</span>}
         </button>
       </div>
 
       {open && (
-        <div id={popoverId} className={styles.popover} role="dialog" aria-label="오디오 믹서">
+        <div id={popoverId} className={styles.popover} role="group" aria-label="소리와 진동 설정">
           <div className={styles.popHead}>
-            <strong>게임 사운드 · 타격감 설정</strong>
-            <span>자동 저장됨</span>
+            <strong>소리와 진동 설정</strong>
+            <button
+              type="button"
+              className={styles.close}
+              aria-label="소리 설정 닫기"
+              onClick={closePanel}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
           </div>
 
           {/* BGM Channel */}
           <div className={styles.channel}>
             <div className={styles.channelTop}>
               <span className={styles.channelLabel}>
-                <Music2 size={14} aria-hidden="true" /> BGM (배경음악)
+                <Music2 size={14} aria-hidden="true" /> 배경음악
               </span>
               <button
                 type="button"
                 className={styles.toggleChip}
+                aria-label="배경음악"
                 aria-pressed={settings.bgmEnabled && !settings.muted}
                 onClick={() => {
                   soundManager.unlockAudio();
@@ -160,17 +178,17 @@ export function GameAudioBar({ inline = false }: { inline?: boolean } = {}) {
                   else soundManager.toggleBgm();
                 }}
               >
-                {settings.bgmEnabled && !settings.muted ? "ON" : "OFF"}
+                {settings.bgmEnabled && !settings.muted ? "켜짐" : "꺼짐"}
               </button>
             </div>
             {soundtrackName && (
               <small className={styles.channelHint} aria-live="polite">
-                현재 게임 BGM · {soundtrackName}
+                {soundtrackName}
               </small>
             )}
             {!settings.bgmTouched && !settings.bgmEnabled && (
               <small className={styles.channelHint}>
-                여러 폰의 음악이 겹치지 않게 참가자 기기는 BGM이 기본으로 꺼져 있어요.
+                참가자 기기에서는 배경음악이 기본으로 꺼져 있어요.
               </small>
             )}
             <VolumeSlider
@@ -185,11 +203,12 @@ export function GameAudioBar({ inline = false }: { inline?: boolean } = {}) {
           <div className={styles.channel}>
             <div className={styles.channelTop}>
               <span className={styles.channelLabel}>
-                <Sparkles size={14} aria-hidden="true" /> 효과음 (SFX)
+                <Sparkles size={14} aria-hidden="true" /> 효과음
               </span>
               <button
                 type="button"
                 className={styles.toggleChip}
+                aria-label="효과음"
                 aria-pressed={settings.sfxEnabled && !settings.muted}
                 onClick={() => {
                   soundManager.unlockAudio();
@@ -198,7 +217,7 @@ export function GameAudioBar({ inline = false }: { inline?: boolean } = {}) {
                   else soundManager.toggleSfx();
                 }}
               >
-                {settings.sfxEnabled && !settings.muted ? "ON" : "OFF"}
+                {settings.sfxEnabled && !settings.muted ? "켜짐" : "꺼짐"}
               </button>
             </div>
             <VolumeSlider
@@ -213,25 +232,21 @@ export function GameAudioBar({ inline = false }: { inline?: boolean } = {}) {
           <div className={styles.channel}>
             <div className={styles.channelTop}>
               <span className={styles.channelLabel}>
-                <Smartphone size={14} aria-hidden="true" /> 모바일 진동 (타격감)
+                <Smartphone size={14} aria-hidden="true" /> 진동
               </span>
               <button
                 type="button"
                 className={styles.toggleChip}
+                aria-label="진동"
                 aria-pressed={settings.hapticsEnabled && !settings.muted}
                 onClick={() =>
                   soundManager.updateSettings({ hapticsEnabled: !settings.hapticsEnabled })
                 }
               >
-                {settings.hapticsEnabled && !settings.muted ? "ON" : "OFF"}
+                {settings.hapticsEnabled && !settings.muted ? "켜짐" : "꺼짐"}
               </button>
             </div>
           </div>
-
-          <p className={styles.note}>
-            모임 테이블에서 여러 폰이 함께 켜져 있다면 한 대만 소리를 켜고 나머지는 원탭 음소거해
-            보세요.
-          </p>
         </div>
       )}
     </div>

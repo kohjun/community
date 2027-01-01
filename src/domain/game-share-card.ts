@@ -1,4 +1,5 @@
 import { CLOCKTOWER_TITLE, GAME_CATALOG } from "./game-catalog";
+import { DEFAULT_FOLEY_FILM, FOLEY_FILMS } from "./foley";
 import {
   CLOCKTOWER_COURSE_META,
   clocktowerOutcomeHeadline,
@@ -6,11 +7,17 @@ import {
   type ClocktowerSettings,
 } from "./clocktower-game";
 import { MAFIA_ROLE_META } from "./mafia-game";
+import { WITNESS_ROUNDS, WITNESS_TOTAL } from "./witness";
 import type { GameRoomView } from "./game-room";
 
 // Only public end-of-game numbers and reveals belong on the exported image.
 export type GameRecord =
   | { kind: "clocktower"; times: number[]; picked: boolean[]; finish: string }
+  | { kind: "racing" }
+  | { kind: "ice-brawl" }
+  | { kind: "witness" }
+  | { kind: "secret-mission" }
+  | { kind: "foley" }
   | { kind: "snap-pang"; rounds: number; peaks: number[] }
   | { kind: "mafia"; day: number; alive: number }
   | { kind: "auction"; sold: number; unsold: number }
@@ -51,6 +58,11 @@ export interface GameShareSummary {
 export function resolveRoomGameId(room: GameRoomView): string {
   if (room.gameType) return room.gameType;
   if (room.clocktower) return "clocktower";
+  if (room.racing) return "racing";
+  if (room.iceBrawl) return "ice-brawl";
+  if (room.witness) return "witness";
+  if (room.secretMission) return "secret-mission";
+  if (room.foley) return "foley";
   if (room.snapPang) return "snap-pang";
   if (room.mafia) return "mafia";
   if (room.drawing) return "drawing";
@@ -70,6 +82,11 @@ export function isGameResultReady(room: GameRoomView | null | undefined): boolea
   if (room.phase === "finished") return true;
   return (
     room.clocktower?.stage === "result" ||
+    room.racing?.stage === "result" ||
+    room.iceBrawl?.stage === "result" ||
+    room.witness?.stage === "result" ||
+    room.secretMission?.stage === "result" ||
+    room.foley?.stage === "result" ||
     room.snapPang?.stage === "result" ||
     room.mafia?.stage === "result" ||
     room.auction?.stage === "result" ||
@@ -206,6 +223,127 @@ export function extractGameShareSummary(
       room.title,
       viewerId,
     );
+
+  if (room.foley) {
+    const { players, slots, awards, interrupted, stage } = room.foley;
+    // Export only the winning nicknames and award names. A player may voice
+    // several tied clips but should appear just once per category.
+    const podium = (stage === "result" && !interrupted ? awards : []).flatMap((award) => {
+      if (award.votes <= 0) return [];
+      const winners = new Set(
+        slots
+          .filter((slot) => slot.submitted && award.cueIds.includes(slot.cueId))
+          .map((slot) => slot.playerId),
+      );
+      return players
+        .filter((player) => winners.has(player.id))
+        .map(({ nickname }) => ({ rank: 1, nickname, metric: award.name }));
+    });
+    return {
+      ...base,
+      roomTitle: gameName,
+      record: { kind: "foley" },
+      headline: interrupted ? "게임 중단" : podium.length ? "효과음 시상식" : "수상자 없음",
+      subline: FOLEY_FILMS[room.foley.filmId ?? DEFAULT_FOLEY_FILM].title,
+      podium,
+      myHighlight: null,
+      playerCount: players.length,
+    };
+  }
+  if (room.secretMission) {
+    const { standings, interrupted, players } = room.secretMission;
+    const rows = interrupted
+      ? []
+      : standings.map(({ id, nickname, rank, score }) => ({
+          rank,
+          nickname,
+          metric: `${score}점`,
+          isViewer: id === viewerId,
+        }));
+    const accepted = standings.reduce((total, row) => total + row.score, 0);
+    return {
+      ...base,
+      record: { kind: "secret-mission" },
+      headline: interrupted ? "게임 중단" : leaders(rows, "우승"),
+      subline: interrupted
+        ? "미션 확인 전 종료"
+        : `${players.length}명이 함께한 비밀 작전 · 미션 ${accepted}개 성공`,
+      podium: rows.slice(0, 5),
+      myHighlight: findViewerHighlight(rows, null),
+      playerCount: players.length,
+    };
+  }
+
+  if (room.witness) {
+    const { standings, interrupted } = room.witness;
+    const rows = interrupted
+      ? []
+      : standings.map(({ id, nickname, rank, correct, timeMs }) => ({
+          rank,
+          nickname,
+          metric: `${correct}/${WITNESS_TOTAL} · ${correct ? (timeMs / 1000).toFixed(3) + "초" : "–"}`,
+          isViewer: id === viewerId,
+        }));
+    return {
+      ...base,
+      record: { kind: "witness" },
+      headline: interrupted ? "게임 중단" : leaders(rows, "우승"),
+      subline: `장면 ${WITNESS_ROUNDS}개 · 맞힌 문제의 답변 시간만 합산해요`,
+      podium: rows.slice(0, 5),
+      myHighlight: findViewerHighlight(rows, null),
+      playerCount: standings.length,
+    };
+  }
+
+  if (room.iceBrawl) {
+    const { standings, interrupted } = room.iceBrawl;
+    const rows = interrupted
+      ? []
+      : standings.map(({ id, nickname, rank, score, falls }) => ({
+          rank,
+          nickname,
+          metric: `${score}점 · ${falls}회`,
+          isViewer: id === viewerId,
+        }));
+    return {
+      ...base,
+      record: { kind: "ice-brawl" },
+      headline: interrupted ? "경기 중단" : leaders(rows, "우승"),
+      subline: `${standings.length}명 개인전 · 동점이면 물에 덜 빠진 순`,
+      podium: rows.slice(0, 5),
+      myHighlight: findViewerHighlight(rows, null),
+      playerCount: standings.length,
+    };
+  }
+
+  if (room.racing) {
+    const { standings } = room.racing;
+    const finishers = standings.flatMap(({ id, nickname, rank, timeMs }) =>
+      rank === null || timeMs === null
+        ? []
+        : [
+            {
+              rank,
+              nickname,
+              metric: `${(timeMs / 1000).toFixed(3)}초`,
+              isViewer: id === viewerId,
+            },
+          ],
+    );
+    const mine = standings.find((row) => row.id === viewerId);
+    return {
+      ...base,
+      record: { kind: "racing" },
+      headline: finishers.length ? leaders(finishers, "우승") : "완주 기록 없음",
+      subline: `해안도로 1.5km · ${finishers.length}명 완주`,
+      podium: finishers.slice(0, 5),
+      myHighlight:
+        mine?.timeMs === null
+          ? { nickname: mine.nickname, rank: null, metric: "미완주" }
+          : findViewerHighlight(finishers, null),
+      playerCount: standings.length,
+    };
+  }
 
   if (room.mafia) {
     const m = room.mafia;

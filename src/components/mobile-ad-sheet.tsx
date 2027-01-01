@@ -1,9 +1,9 @@
 "use client";
+import { Zap, Sparkles, ArrowUpRight } from "lucide-react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Sparkles, Zap } from "lucide-react";
 import { mobileAdAllowedPath, VisibleAdClock } from "@/lib/mobile-ad-policy";
 import { AdDismissal } from "@/lib/ad-dismissal";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
@@ -130,34 +130,23 @@ export function MobileAdSheet() {
       >
         <div className="mobile-ad-handle" aria-hidden="true" />
         <div className="mobile-ad-heading">
-          <DialogTitle>슬리퍼의 새로운 즐거움</DialogTitle>
-          <span>광고 · 미리보기</span>
+          <DialogTitle>번개 모임</DialogTitle>
+          <span>광고 미리보기</span>
         </div>
-        <DialogDescription className="mobile-ad-description">
-          가까운 사람들과, 가볍게 시작하는 우리 동네 번개.
+        <DialogDescription className="sr-only">
+          주변에서 열리는 모임 목록으로 이동합니다.
         </DialogDescription>
         <div className="mobile-ad-slot" data-ad-slot="site-mobile-bottom">
           <Link href="/lightning" className="mobile-ad-creative" onClick={() => close()}>
             <div className="mobile-ad-brand">
               <img src="/images/sliper-logo.png" width={32} height={32} alt="" />
-              <span>sliper.</span>
             </div>
-            <strong>
-              오늘은 가볍게,
-              <br />
-              <em>슬쩍 만나볼까요?</em>
-            </strong>
-            <p>
-              취향이 맞는 사람들과 함께라면
-              <br />
-              평범한 하루도 새로운 에피소드.
-            </p>
             <div className="mobile-ad-art" aria-hidden="true">
               <Zap size={48} strokeWidth={1.5} />
               <Sparkles size={19} />
             </div>
             <span className="mobile-ad-action">
-              번개·모임 둘러보기 <ArrowUpRight size={16} />
+              가까운 모임 찾기 <ArrowUpRight size={16} aria-hidden="true" />
             </span>
           </Link>
         </div>

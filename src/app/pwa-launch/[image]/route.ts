@@ -33,7 +33,10 @@ export async function GET(_: Request, { params }: { params: Promise<{ image: str
       <path d="${SLIPER_LAUNCH_WORDMARK_PATH}"/>
     </svg>
   </svg>`;
-  const png = await sharp(Buffer.from(artwork)).removeAlpha().png({ compressionLevel: 9 }).toBuffer();
+  const png = await sharp(Buffer.from(artwork))
+    .removeAlpha()
+    .png({ compressionLevel: 9 })
+    .toBuffer();
   return new Response(new Uint8Array(png), {
     headers: {
       "Content-Type": "image/png",

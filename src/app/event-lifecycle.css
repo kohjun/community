@@ -15,12 +15,12 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 16px;
+  font-size: var(--ui-body);
   margin: 0;
 }
 .lifecycle-heading p {
   margin: 10px 0 0;
-  font-size: 14px;
+  font-size: var(--ui-label);
   line-height: 1.65;
   color: #3b526b;
 }
@@ -45,7 +45,7 @@
   align-items: flex-start;
   font-size: 12px;
   line-height: 1.8;
-  background: #f2f8ff;
+  background: #fff;
   color: #47698e;
   border-radius: 9px;
   padding: 12px 14px;
@@ -57,12 +57,12 @@
   color: #087fea;
 }
 .lifecycle-success {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #0879de;
   padding: 8px 0;
 }
 .lifecycle-panel.is-cancelled {
-  background: #f7faff;
+  background: #fff;
   border-color: #d9e8f8;
 }
 .lifecycle-history,
@@ -74,7 +74,7 @@
 .lifecycle-history summary,
 .lifecycle-editor summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #405f82;
   font-weight: 650;
   min-height: 32px;
@@ -94,15 +94,15 @@
   gap: 10px;
 }
 .lifecycle-change-heading strong {
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .lifecycle-change-heading time {
-  font-size: 11px;
+  font-size: 12px;
   color: #7c8b9b;
 }
 .lifecycle-change p,
 .lifecycle-reason {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.75;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -122,7 +122,7 @@
 }
 .lifecycle-schedule-change small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: #8491a2;
   line-height: 1.65;
 }
@@ -145,7 +145,7 @@
 .lifecycle-editor label {
   display: grid;
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 600;
 }
 .lifecycle-editor input:not([type="checkbox"]),
@@ -155,7 +155,7 @@
   min-width: 0;
   min-height: 44px;
   padding: 10px 12px;
-  font-size: 16px;
+  font-size: var(--ui-body);
   color: #2d4056;
   border: 1px solid #dbe5ef;
   background: #fff;
@@ -205,11 +205,11 @@
   color: #6c7b8c;
 }
 .lifecycle-count {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   border-radius: 6px;
   color: #0879de;
-  background: #ebf5ff;
+  background: #fff;
   padding: 5px 7px;
 }
 .lifecycle-notice {
@@ -222,14 +222,14 @@
   padding-left: 13px;
 }
 .lifecycle-notice h3 {
-  font-size: 14px;
+  font-size: var(--ui-label);
   margin: 10px 0;
 }
 .lifecycle-badge {
-  font-size: 11px;
+  font-size: 12px;
   color: #1773c9;
   border-radius: 6px;
-  background: #edf6ff;
+  background: #fff;
   padding: 5px 8px;
 }
 .lifecycle-notice-schedule {
@@ -253,25 +253,25 @@
   align-items: center;
   gap: 5px;
   color: #8a98a8;
-  font-size: 11px;
+  font-size: 12px;
 }
 .lifecycle-cancelled-note {
   display: block;
   color: #3774ae;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.7;
   margin: 12px 0;
   padding: 12px;
   border-radius: 8px;
-  background: #f1f7ff;
+  background: #fff;
 }
 .refund-cause {
   display: inline-flex;
   color: #2373c1;
-  background: #ecf6ff;
+  background: #fff;
   border-radius: 6px;
   padding: 5px 8px;
-  font-size: 11px;
+  font-size: 12px;
   margin: 8px 0;
 }
 @media (max-width: 640px) {
@@ -283,12 +283,12 @@
     gap: 8px;
   }
   .lifecycle-heading h2 {
-    font-size: 15px;
+    font-size: var(--ui-body);
   }
   .lifecycle-heading .participation-secondary {
     padding: 8px 10px;
     min-height: 40px;
-    font-size: 11px;
+    font-size: 12px;
     flex-shrink: 0;
   }
   .lifecycle-date-fields {
@@ -311,13 +311,13 @@
 }
 
 .apply-button.is-cancelled {
-  background: #edf5fe !important;
+  background: #fff !important;
   color: #42688f !important;
   border: 1px solid #d7e5f4;
   box-shadow: none;
 }
 .apply-button.is-cancelled:hover {
-  background: #e1eefc !important;
+  background: var(--ui-hover) !important;
   color: #215e9d !important;
 }
 .event-brief.is-cancelled {
@@ -325,7 +325,7 @@
   border-color: #dce7f3;
 }
 .event-brief.is-cancelled .event-status {
-  background: #edf5fe;
+  background: #fff;
   border-color: #d7e5f4;
   color: #42688f;
 }
@@ -368,7 +368,7 @@
   background: #fff;
 }
 .event-schedule-dialog > header h2 {
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 750;
 }
 .event-schedule-close {

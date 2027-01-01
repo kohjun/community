@@ -1,4 +1,5 @@
 "use client";
+import { formatDate } from "@/lib/ui-format";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, PenLine, Star } from "lucide-react";
@@ -84,7 +85,7 @@ export function VerifiedEventReviews({ postId }: { postId: string }) {
       )}
       {data?.ownReviewPostId && (
         <Link className="participation-secondary" href={`/stories?post=${data.ownReviewPostId}`}>
-          내 후기 확인·수정
+          내 후기 확인, 수정
         </Link>
       )}
       {data?.reviews.map((review) => (
@@ -93,7 +94,7 @@ export function VerifiedEventReviews({ postId }: { postId: string }) {
             <strong>{review.author}</strong>
             <span className="ops-status">
               <BadgeCheck size={13} />
-              {review.qrVerified ? "QR 참가 인증" : "참가 확정 후기"} ·{" "}
+              {review.qrVerified ? "QR 참가 인증" : "참가 확정 후기"}{" "}
               <Star size={13} fill="currentColor" aria-hidden="true" />
               {review.rating}.0
             </span>
@@ -105,7 +106,7 @@ export function VerifiedEventReviews({ postId }: { postId: string }) {
             {review.body.slice(0, 240)}
             {review.body.length > 240 ? "…" : ""}
           </p>
-          <small>{new Date(review.createdAt).toLocaleDateString("ko-KR")}</small>
+          <small>{formatDate(review.createdAt)}</small>
         </article>
       ))}
       {data && !data.reviews.length && <p className="ops-note">아직 등록된 참가 후기가 없어요.</p>}

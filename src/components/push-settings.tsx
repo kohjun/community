@@ -1,8 +1,11 @@
 "use client";
+import { MemberSwitch } from "./member-choice";
+import { LoadingSkeleton } from "./ui/loading-skeleton";
+import { ArrowRight } from "lucide-react";
 import { LoginLink } from "./login-link";
 
 import { useEffect, useRef, useState } from "react";
-import { Bell, BellOff, Check, Smartphone, ChevronDown, ArrowRight } from "lucide-react";
+import { Bell, BellOff, Check, Smartphone, ChevronDown } from "lucide-react";
 import { appRequest, RequestError } from "@/lib/api-client";
 import {
   getPushSettings,
@@ -31,7 +34,7 @@ const PREFERENCES: { key: keyof PushPreferences; label: string; description: str
   { key: "comments", label: "댓글과 답글", description: "내 글에 달린 댓글과 내 댓글의 답글" },
   {
     key: "participation",
-    label: "참가·환불 상태",
+    label: "참가 및 환불 상태",
     description: "참가 확정, 행사 변경과 환불 완료",
   },
   {
@@ -164,7 +167,6 @@ export function PushSettings() {
       const data = await getPushSettings(subscription);
       if (!mounted.current) return;
       setSettings(data);
-      setMessage("알림 종류를 저장했어요. 연결된 기기에 함께 적용됩니다.");
       notifyPushSettingsChanged();
     });
   }
@@ -197,7 +199,7 @@ export function PushSettings() {
     support === "insecure"
       ? "휴대폰 알림은 HTTPS 주소에서 사용할 수 있어요. 현재 Wi-Fi 로컬 주소에서는 알림을 켤 수 없어요."
       : support === "ios-install"
-        ? "아이폰·아이패드는 iOS 16.4 이상에서 사용할 수 있어요. 공유 → 홈 화면에 추가한 뒤, 홈 화면의 Sliper를 열어 알림을 켜주세요."
+        ? "아이폰과 아이패드는 iOS 16.4 이상에서 사용할 수 있어요. 공유 메뉴에서 홈 화면에 추가한 뒤, 홈 화면의 Sliper를 열어 알림을 켜주세요."
         : support === "unsupported"
           ? "이 브라우저는 웹푸시를 지원하지 않아요. 지원하는 브라우저에서 다시 열어주세요."
           : permission === "denied"
@@ -229,18 +231,18 @@ export function PushSettings() {
         <Bell size={17} aria-hidden="true" />
         <span className="push-settings-summary-title">내 알림 설정</span>
         <span className="push-settings-summary-state">
-          {connected ? <Check size={12} /> : <Smartphone size={12} />}
+          {connected ? (
+            <Check size={12} aria-hidden="true" />
+          ) : (
+            <Smartphone size={12} aria-hidden="true" />
+          )}
           {loading ? "확인 중" : connected ? "연결됨" : "연결 안 됨"}
         </span>
         <ChevronDown size={16} className="push-settings-chevron" aria-hidden="true" />
       </summary>
       <div className="push-settings-body">
         <p className="push-settings-notice">{notice}</p>
-        {loading && (
-          <p className="push-settings-caption" role="status">
-            알림 설정을 불러오고 있어요.
-          </p>
-        )}
+        {loading && <LoadingSkeleton rows={2} label="알림 설정을 불러오고 있어요." />}
         {!settings && !loading && !loggedOut && (
           <Button
             type="button"
@@ -257,25 +259,15 @@ export function PushSettings() {
             <fieldset disabled={busy || loggedOut} className="push-settings-preferences">
               <legend className="sr-only">받을 알림 종류</legend>
               {PREFERENCES.map((item) => (
-                <div key={item.key} className="push-settings-preference-row">
-                  <span className="push-settings-preference-copy">
-                    <strong id={"push-preference-" + item.key}>{item.label}</strong>
-                    <small>{item.description}</small>
-                  </span>
-                  <span className="push-settings-toggle-state" aria-hidden="true">
-                    {settings.preferences[item.key] ? "ON" : "OFF"}
-                  </span>
-                  <button
-                    type="button"
-                    role="switch"
-                    className="push-settings-switch"
-                    aria-labelledby={"push-preference-" + item.key}
-                    aria-checked={settings.preferences[item.key]}
-                    onClick={() => void updatePreference(item.key, !settings.preferences[item.key])}
-                  >
-                    <span />
-                  </button>
-                </div>
+                <MemberSwitch
+                  key={item.key}
+                  label={item.label}
+                  title={item.label}
+                  hint={item.description}
+                  checked={settings.preferences[item.key] === true}
+                  disabled={busy || loggedOut}
+                  onChange={(checked) => void updatePreference(item.key, checked)}
+                />
               ))}
             </fieldset>
             <div className="push-settings-actions">
@@ -307,13 +299,12 @@ export function PushSettings() {
                 </Button>
               ) : needsGuide && permission !== "granted" ? (
                 <PushOnboardingGuideButton className="push-settings-guide-button">
-                  {guideLabel}
-                  <ArrowRight size={13} />
+                  {guideLabel} <ArrowRight size={13} aria-hidden="true" />
                 </PushOnboardingGuideButton>
               ) : null}
             </div>
             <p className="push-settings-caption">
-              연결된 기기 {settings.subscriptions}개 · 알림 종류는 계정 전체에 적용돼요.
+              연결된 기기 {settings.subscriptions}개, 알림 종류는 계정 전체에 적용돼요.
             </p>
           </>
         )}
@@ -322,7 +313,7 @@ export function PushSettings() {
             {error}
           </p>
         )}
-        {loggedOut && <LoginLink className="push-settings-login">로그인하고 설정하기 →</LoginLink>}
+        {loggedOut && <LoginLink className="push-settings-login">로그인하고 설정하기</LoginLink>}
         {message && (
           <p className="push-settings-message" role="status">
             {message}

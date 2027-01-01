@@ -1,7 +1,11 @@
 "use client";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { LoginLink } from "./login-link";
 
 import Link from "next/link";
+import { LoadingSkeleton } from "./ui/loading-skeleton";
+import { useFilterParam } from "@/lib/use-filter-param";
+import { formatDateTime } from "@/lib/ui-format";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -10,8 +14,6 @@ import {
   CalendarClock,
   Check,
   CheckCheck,
-  ChevronDown,
-  ChevronRight,
   Heart,
   MessageCircle,
   Megaphone,
@@ -35,7 +37,7 @@ const KINDS = [
   { kind: "all", label: "전체", icon: Bell },
   { kind: "comments", label: "댓글", icon: MessageCircle },
   { kind: "announcements", label: "모임 공지", icon: Megaphone },
-  { kind: "participation", label: "참가·변경", icon: Users },
+  { kind: "participation", label: "참가 변경", icon: Users },
   { kind: "subscriptions", label: "구독", icon: Heart },
   { kind: "reminders", label: "리마인더", icon: CalendarClock },
   { kind: "records", label: "행사 기록", icon: CheckCheck },
@@ -56,27 +58,21 @@ function safeUrl(value: string) {
     return "/notifications";
   }
 }
-function timeLabel(value: string) {
-  return new Date(value).toLocaleString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 export function UnifiedNotifications() {
   const router = useRouter();
   const { updateUnread } = useNotifications();
-  const [kind, setKind] = useState<Filter>("all"),
-    [data, setData] = useState<UnifiedInboxPage | null>(null);
+  const [kind, setKind] = useFilterParam<Filter>(
+    "kind",
+    KINDS.map((item) => item.kind),
+    "all",
+  );
+  const [data, setData] = useState<UnifiedInboxPage | null>(null);
   const [subscriptions, setSubscriptions] = useState<SubscriptionSettings | null>(null);
   const [categories, setCategories] = useState<CategorySlug[]>([]);
   const [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false);
   const [error, setError] = useState(""),
-    [subscriptionError, setSubscriptionError] = useState(""),
-    [message, setMessage] = useState("");
+    [subscriptionError, setSubscriptionError] = useState("");
   const [needsLogin, setNeedsLogin] = useState(false);
   const mounted = useRef(false),
     gate = useRef(false),
@@ -102,7 +98,7 @@ export function UnifiedNotifications() {
       setSubscriptions(null);
     }
     (subscription ? setSubscriptionError : setError)(
-      cause instanceof Error ? cause.message : "다시 시도해주세요.",
+      cause instanceof Error ? cause.message : "알림 정보를 불러오지 못했습니다.",
     );
   }
   useEffect(() => {
@@ -191,7 +187,6 @@ export function UnifiedNotifications() {
     setBusy(true);
     setError("");
     setSubscriptionError("");
-    setMessage("");
     try {
       await task(abort.signal);
     } catch (cause) {
@@ -220,8 +215,6 @@ export function UnifiedNotifications() {
         router.push(safeUrl(item.url));
       } else {
         await reload(signal);
-        if (!signal.aborted)
-          setMessage(item ? "알림을 확인했어요." : "현재 알림을 모두 읽음으로 표시했어요.");
       }
     });
   }
@@ -259,7 +252,6 @@ export function UnifiedNotifications() {
       if (!signal.aborted) {
         setSubscriptions(next);
         setCategories(next.categories);
-        setMessage("관심사 구독을 저장했어요.");
       }
     }, true);
   }
@@ -279,7 +271,6 @@ export function UnifiedNotifications() {
               hosts: previous.hosts.filter((host) => host.publicId !== publicId),
             },
         );
-        setMessage("호스트 구독을 해제했어요.");
       }
     }, true);
   }
@@ -292,7 +283,6 @@ export function UnifiedNotifications() {
       <div className="inbox-workspace">
         <header className="inbox-heading">
           <div>
-            <span className="inbox-eyebrow">MY SLIPER</span>
             <h1>
               알림함
               {data && data.unreadCount > 0 && (
@@ -301,11 +291,9 @@ export function UnifiedNotifications() {
                 </span>
               )}
             </h1>
-            <p>내 이야기와 모임의 다음 소식을 한곳에서.</p>
           </div>
           <Link className="participation-secondary" href="/mypage?tab=events">
-            내 참가 현황
-            <ChevronRight size={14} />
+            내 참가 현황 <ChevronRight size={14} aria-hidden="true" />
           </Link>
         </header>
         {needsLogin && (
@@ -316,13 +304,16 @@ export function UnifiedNotifications() {
         <div className="inbox-layout">
           <section className="participation-card inbox-card" aria-label="받은 알림">
             <div className="inbox-toolbar">
-              <nav className="inbox-tabs" aria-label="알림 종류">
+              <nav
+                className="inbox-tabs ui-segments"
+                data-segment-layout="grid"
+                aria-label="알림 종류"
+              >
                 {KINDS.map((option) => (
                   <button
                     key={option.kind}
                     type="button"
                     aria-pressed={kind === option.kind}
-                    className={kind === option.kind ? "active" : ""}
                     disabled={busy}
                     onClick={() => setKind(option.kind)}
                   >
@@ -337,14 +328,14 @@ export function UnifiedNotifications() {
                   onClick={() => void work(reload)}
                   aria-label="알림 새로고침"
                 >
-                  <RefreshCw size={15} />
+                  <RefreshCw size={15} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   disabled={busy || loading || !data?.unreadCount || needsLogin}
                   onClick={() => void markRead()}
                 >
-                  <CheckCheck size={15} />
+                  <CheckCheck size={15} aria-hidden="true" />
                   현재 알림 모두 읽음
                 </button>
               </div>
@@ -354,18 +345,17 @@ export function UnifiedNotifications() {
                 {error}
               </p>
             )}
-            {loading && !data && (
-              <p className="inbox-empty" role="status">
-                새로운 소식을 확인하고 있어요.
-              </p>
-            )}
+            {loading && !data && <LoadingSkeleton label="알림 불러오는 중" />}
             {!loading && data && !data.items.length && (
               <div className="inbox-empty">
                 <span className="inbox-empty-icon">
-                  <Bell size={24} />
+                  <Bell size={24} aria-hidden="true" />
                 </span>
-                <strong>아직 도착한 소식이 없어요</strong>
-                <p>댓글과 모임 공지, 구독한 모집 소식이 여기에 모여요.</p>
+                <strong>
+                  {kind === "all"
+                    ? "아직 받은 알림이 없습니다"
+                    : itemLabel(kind) + " 알림이 없습니다"}
+                </strong>
               </div>
             )}
             <div className="inbox-list">
@@ -374,7 +364,7 @@ export function UnifiedNotifications() {
                 return (
                   <article
                     key={item.id}
-                    className={`inbox-item${item.readAt ? " read" : " unread"}`}
+                    className={`ui-row inbox-item${item.readAt ? " read" : " unread"}`}
                   >
                     <span className="inbox-item-symbol" aria-hidden="true">
                       <Icon size={18} />
@@ -382,12 +372,13 @@ export function UnifiedNotifications() {
                     <div className="inbox-item-copy">
                       <div className="inbox-item-meta">
                         <span>{itemLabel(item.kind)}</span>
-                        <time dateTime={item.createdAt}>{timeLabel(item.createdAt)}</time>
+                        <time dateTime={item.createdAt}>{formatDateTime(item.createdAt)}</time>
                         {!item.readAt && (
                           <span className="inbox-unread-dot" aria-label="읽지 않은 알림" />
                         )}
                       </div>
                       <Link
+                        className="ui-row-link"
                         href={safeUrl(item.url)}
                         aria-disabled={busy}
                         onClick={(event) => {
@@ -409,7 +400,7 @@ export function UnifiedNotifications() {
                     </div>
                     {!item.readAt ? (
                       <button
-                        className="inbox-read-button"
+                        className="inbox-read-button ui-row-action"
                         type="button"
                         disabled={busy}
                         aria-label={item.title + " 읽음으로 표시"}
@@ -431,13 +422,10 @@ export function UnifiedNotifications() {
                 disabled={busy}
                 onClick={() => void more()}
               >
-                {busy ? "불러오는 중…" : "이전 알림 더 보기"}
-                <ChevronDown size={15} />
+                {busy ? "불러오는 중…" : "이전 알림 더 보기"}{" "}
+                <ChevronDown size={15} aria-hidden="true" />
               </button>
             )}
-            <p className="inbox-caption">
-              20개씩 표시해요. 새 소식은 화면을 보고 있을 때 자동으로 확인해요.
-            </p>
           </section>
           <aside className="inbox-settings" aria-label="구독과 알림 설정">
             <section id="interests" className="participation-card inbox-subscriptions">
@@ -452,7 +440,7 @@ export function UnifiedNotifications() {
                 </p>
               )}
               {!subscriptions && !subscriptionError && !needsLogin && (
-                <p role="status">구독 정보를 불러오고 있어요.</p>
+                <LoadingSkeleton label="구독 정보 불러오는 중" rows={2} />
               )}
               {subscriptions && (
                 <form onSubmit={(event) => void saveCategories(event)}>
@@ -491,10 +479,9 @@ export function UnifiedNotifications() {
               {subscriptions?.hosts.length ? (
                 <ul>
                   {subscriptions.hosts.map((host) => (
-                    <li key={host.publicId}>
-                      <Link href={`/players/${host.publicId}`}>
-                        {host.nickname}
-                        <ChevronRight size={13} />
+                    <li key={host.publicId} className="ui-row">
+                      <Link className="ui-row-link" href={`/players/${host.publicId}`}>
+                        {host.nickname} <ChevronRight size={13} aria-hidden="true" />
                       </Link>
                       <button
                         type="button"
@@ -510,22 +497,12 @@ export function UnifiedNotifications() {
                 <p className="inbox-host-empty">아직 구독한 호스트가 없어요.</p>
               )}
               <Link className="inbox-settings-link" href="/players">
-                플레이어 둘러보기
-                <ChevronRight size={13} />
+                플레이어 둘러보기 <ChevronRight size={13} aria-hidden="true" />
               </Link>
             </section>
             <PushSettings />
-            <p className="inbox-settings-note">
-              휴대폰·브라우저 알림은 위 설정에서 선택해요. 알림함에서는 소식을 계속 확인할 수
-              있어요.
-            </p>
           </aside>
         </div>
-        {message && (
-          <p className="inbox-feedback inbox-success" role="status">
-            {message}
-          </p>
-        )}
       </div>
     </ParticipationShell>
   );

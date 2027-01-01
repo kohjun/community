@@ -1,9 +1,19 @@
 "use client";
 import Link from "next/link";
+import { MEETUP_TYPE_LABELS } from "@/domain/meetup-types";
+import { formatNumber } from "@/lib/ui-format";
 import { useState, useRef } from "react";
 import { appRequest } from "@/lib/api-client";
 import { CATEGORIES } from "@/domain/categories";
 import { savedSearchSchema, type SavedSearchView } from "@/domain/community-growth";
+import { EventOptions } from "./event-options";
+
+const frequencies = [
+  ["daily", "하루 한 번"],
+  ["instant", "새 모집마다"],
+  ["off", "알림 끄기"],
+] as const;
+
 export function SavedSearches({ initial }: { initial: SavedSearchView[] }) {
   const [items, setItems] = useState(initial),
     [busy, setBusy] = useState(false),
@@ -17,7 +27,7 @@ export function SavedSearches({ initial }: { initial: SavedSearchView[] }) {
     try {
       setItems(await fn());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "다시 시도해주세요.");
+      setError(e instanceof Error ? e.message : "모집 알림 설정을 저장하지 못했어요.");
     } finally {
       setBusy(false);
       gate.current = false;
@@ -26,11 +36,11 @@ export function SavedSearches({ initial }: { initial: SavedSearchView[] }) {
   return (
     <>
       <header className="participation-heading">
-        <h1>내 조건으로 모임 찾기</h1>
-        <p>새로 올라오는 모집을 알림함으로 알려드려요. 푸시는 내 알림 설정을 따릅니다.</p>
+        <h1>모집 알림 설정</h1>
+        <p>새 모집은 알림함에서 확인하세요. 푸시 알림은 내 알림 설정을 따릅니다.</p>
       </header>
-      <section className="maturity-panel">
-        <h2>검색 조건 저장</h2>
+      <section className="maturity-panel saved-search-form">
+        <h2>검색 조건</h2>
         <form
           className="growth-form"
           onSubmit={(e) => {
@@ -48,7 +58,14 @@ export function SavedSearches({ initial }: { initial: SavedSearchView[] }) {
               frequency: f.get("frequency"),
             });
             if (!v.success) {
-              setError("입력 조건을 확인해주세요.");
+              const field = v.error.issues[0]?.path[0];
+              setError(
+                field === "name"
+                  ? "조건 이름을 입력해주세요."
+                  : field === "maxPrice"
+                    ? "최대 사전 참가비를 0원부터 10,000,000원 사이의 정수로 입력해주세요."
+                    : "검색 조건과 알림 빈도를 확인해주세요.",
+              );
               return;
             }
             void work(() => appRequest("/api/growth/saved", "POST", v.data));
@@ -75,16 +92,20 @@ export function SavedSearches({ initial }: { initial: SavedSearchView[] }) {
           </label>
           <label>
             검색어
-            <input name="keyword" maxLength={60} placeholder="모집 제목·태그" />
+            <input name="keyword" maxLength={60} placeholder="모집 제목 또는 태그" />
           </label>
-          <label>
-            모임 종류
-            <select name="meetupType">
-              <option value="all">전체</option>
-              <option value="lightning">번개·모임</option>
-              <option value="event">이벤트·행사</option>
-            </select>
-          </label>
+          <EventOptions
+            label="모임 종류"
+            name="meetupType"
+            value="all"
+            options={
+              [
+                ["all", "전체"],
+                ["lightning", MEETUP_TYPE_LABELS.lightning],
+                ["event", MEETUP_TYPE_LABELS.event],
+              ] as const
+            }
+          />
           <label>
             최대 사전 참가비
             <input name="price" type="number" min={0} max={10000000} placeholder="제한 없음" />
@@ -97,14 +118,9 @@ export function SavedSearches({ initial }: { initial: SavedSearchView[] }) {
             <input name="solo" type="checkbox" />
             혼자 참가 가능 안내가 있는 모임
           </label>
-          <label>
-            알림 빈도
-            <select name="frequency" defaultValue="daily">
-              <option value="daily">하루 한 번</option>
-              <option value="instant">새 모집을 찾으면</option>
-              <option value="off">알림 끄기</option>
-            </select>
-          </label>
+          <div className="growth-wide">
+            <EventOptions label="알림 빈도" name="frequency" options={frequencies} value="daily" />
+          </div>
           <p className="form-note">
             저장 후 새로 등록된 모집부터 알려드려요. 하루 한 번은 조건별 최대 1회이며, 같은 모집은
             중복 안내하지 않아요. 현장 정산 비용은 참가비 상한에 포함되지 않아요.
@@ -114,52 +130,56 @@ export function SavedSearches({ initial }: { initial: SavedSearchView[] }) {
           </button>
         </form>
       </section>
-      {error && <p role="alert">{error}</p>}
-      <div className="growth-list">
+      {error && (
+        <p className="participation-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="growth-list saved-searches">
         {items.map((item) => {
           const { id, createdAt, ...settings } = item;
           return (
-            <article className="maturity-panel" key={id}>
-              <h2>{item.name}</h2>
-              <p>
-                {item.region || "모든 지역"} · {item.keyword || "검색어 제한 없음"} ·{" "}
-                {item.maxPrice === null
-                  ? "참가비 제한 없음"
-                  : item.maxPrice.toLocaleString() + "원 이하"}
+            <article className="maturity-panel ui-row saved-search-row" key={id}>
+              <h2>
+                <Link className="ui-row-link" href={"/discover/saved/" + id}>
+                  {item.name}
+                </Link>
+              </h2>
+              <p className="event-meta">
+                <span>{item.region || "모든 지역"}</span>
+                <span>{item.keyword || "검색어 제한 없음"}</span>
+                <span>
+                  {item.maxPrice === null
+                    ? "참가비 제한 없음"
+                    : formatNumber(item.maxPrice) + "원 이하"}
+                </span>
               </p>
-              <label>
-                알림 빈도
-                <select
+              <div className="ui-row-action">
+                <EventOptions
+                  label="알림 빈도"
+                  options={frequencies}
                   disabled={busy}
                   value={item.frequency}
-                  onChange={(e) =>
+                  onChange={(frequency) =>
                     void work(() =>
-                      appRequest("/api/growth/saved/" + id, "PUT", {
-                        ...settings,
-                        frequency: e.target.value,
-                      }),
+                      appRequest("/api/growth/saved/" + id, "PUT", { ...settings, frequency }),
                     )
                   }
-                >
-                  <option value="daily">하루 한 번</option>
-                  <option value="instant">새 모집을 찾으면</option>
-                  <option value="off">알림 끄기</option>
-                </select>
-              </label>
-              <div className="maturity-actions">
-                <Link href={"/discover/saved/" + id}>이 조건의 모임 보기</Link>
+                />
+              </div>
+              <div className="maturity-actions saved-search-delete">
                 <button
                   disabled={busy}
                   onClick={() => void work(() => appRequest("/api/growth/saved/" + id, "DELETE"))}
                 >
-                  삭제
+                  조건 삭제
                 </button>
               </div>
             </article>
           );
         })}
       </div>
-      {!items.length && <p>저장한 조건이 없어요. 자주 찾는 지역과 취향부터 추가해보세요.</p>}
+      {!items.length && <p>저장한 조건이 없어요.</p>}
     </>
   );
 }

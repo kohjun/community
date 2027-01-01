@@ -1,9 +1,9 @@
 "use client";
+import { ArrowLeft, ArrowUpRight, Trees } from "lucide-react";
+import { formatDateTime } from "@/lib/ui-format";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import {
-  ArrowLeft,
-  ArrowUpRight,
   ChevronUp,
   ChevronDown,
   ChevronLeft,
@@ -14,11 +14,11 @@ import {
   MapPin,
   MessageCircle,
   Send,
-  Trees,
   UsersRound,
   X,
 } from "lucide-react";
 import { useSession } from "./session-provider";
+import { MemberChoice } from "./member-choice";
 import { appRequest, RequestError } from "../lib/api-client";
 import { TOWN_SEATS, type TownInput, type TownSnapshot } from "../domain/town";
 import { GAME_CATALOG } from "../domain/game-catalog";
@@ -31,7 +31,14 @@ import { juice } from "../lib/juiceHelper";
 import { soundManager } from "../lib/soundManager";
 import { useEdge } from "../lib/useGameAudio";
 type Panel = "chat" | "games" | "board" | "people" | null;
+const subscribeToMount = () => () => {};
 export function TownClient() {
+  // The session provider can finish loading before this streamed route hydrates.
+  const hydrated = useSyncExternalStore(
+    subscribeToMount,
+    () => true,
+    () => false,
+  );
   const { session, ready } = useSession(),
     [entered, setEntered] = useState(false),
     [view, setView] = useState<TownSnapshot | null>(null),
@@ -395,61 +402,44 @@ export function TownClient() {
       <header className={styles.header}>
         <div>
           <Link href="/games" className={styles.back}>
-            <ArrowLeft size={16} /> 웹게임
+            <ArrowLeft size={16} aria-hidden="true" /> 웹게임 목록
           </Link>
-          <h1>
-            슬리퍼 타운 <small>베타</small>
-          </h1>
+          <h1>슬리퍼 타운</h1>
         </div>
-        <span className={styles.online} data-connected={connected}>
-          <i />
-          {connected
-            ? `${view?.occupancy ?? 0} / ${view?.capacity ?? 8}명`
-            : entered
-              ? "연결 확인 중"
-              : "햇살 광장"}
-        </span>
+        {entered && (
+          <span className={styles.online} aria-live="polite">
+            {connected
+              ? (view?.occupancy ?? 0) + " / " + (view?.capacity ?? 8) + "명"
+              : "연결 확인 중"}
+          </span>
+        )}
         {entered && (
           <button type="button" onClick={leave} className={styles.exit}>
-            <LogOut size={16} /> 나가기
+            <LogOut size={16} aria-hidden="true" /> 나가기
           </button>
         )}
       </header>
       {!entered ? (
         <section className={styles.welcome}>
-          <div className={styles.welcomeArt} aria-hidden="true">
-            <span className={styles.sun} />
-            <Trees size={88} />
-            <span className={styles.welcomeMark}>
-              sliper town<span>잠깐 들러도, 함께라서</span>
-            </span>
-            <span className={styles.cloud} />
-          </div>
           <div className={styles.welcomeText}>
-            <span className={styles.eyebrow}>OUR LITTLE MEETING PLACE</span>
             <h2>
-              어디서 만날까요?
-              <br />
-              우리, 광장에서 만나요.
+              <Trees size={28} aria-hidden="true" /> 햇살 광장
             </h2>
-            <p>
-              산책하다 인사를 나누고, 벤치에 앉아 이야기해요.
-              <br />
-              마음이 맞으면 함께 게임을 시작해도 좋아요.
-            </p>
             <div className={styles.facts}>
               <span>
-                <UsersRound size={16} /> 로그인 회원 · 8명
+                <UsersRound size={16} aria-hidden="true" /> 회원 최대 8명
               </span>
               <span>
-                <MessageCircle size={16} /> 광장 전체 채팅
+                <MessageCircle size={16} aria-hidden="true" /> 광장 전체 채팅
               </span>
               <span>
-                <Gamepad2 size={16} /> 기존 웹게임 연결
+                <Gamepad2 size={16} aria-hidden="true" /> 웹게임 방 만들기
               </span>
             </div>
-            {!ready ? (
-              <p role="status">로그인 상태를 확인하고 있어요.</p>
+            {!hydrated || !ready ? (
+              <p role="status" className={styles.checking}>
+                로그인 확인 중
+              </p>
             ) : canEnter ? (
               <button
                 type="button"
@@ -459,7 +449,7 @@ export function TownClient() {
                   setError("");
                 }}
               >
-                타운 입장 <ArrowUpRight size={18} />
+                타운 입장 <ArrowUpRight size={18} aria-hidden="true" />
               </button>
             ) : (
               <Link href="/login?returnTo=%2Fgames%2Ftown" className={styles.primary}>
@@ -467,8 +457,8 @@ export function TownClient() {
               </Link>
             )}
             <p className={styles.policy}>
-              프로필 닉네임이 광장에 표시돼요. 채팅은 최근 30분·최대 100개를 제공하고 서버 재시작 시
-              사라져요. 신고한 대화는 운영 검토를 위해 보관해요.{" "}
+              프로필 닉네임이 공개됩니다. 최근 30분간의 채팅을 최대 100개까지 보여줍니다. 서버를
+              재시작하면 채팅은 삭제되며 신고된 대화는 검토를 위해 보관합니다.{" "}
               <Link href="/policies/community">이용규칙</Link>
             </p>
           </div>
@@ -653,24 +643,19 @@ export function TownClient() {
               {panel === "chat" && (
                 <>
                   <p className={styles.hint}>
-                    선택한 범위에 보여요 · 최근 30분 · 개인 연락처는 나누지 마세요
+                    최근 30분간의 대화입니다. 개인 연락처는 공유하지 마세요.
                   </p>
                   <ol className={styles.messages} aria-label="최근 광장 대화">
                     {!view?.messages.length && (
-                      <li className={styles.empty}>첫 인사를 건네볼까요? 👋</li>
+                      <li className={styles.empty}>아직 대화가 없어요.</li>
                     )}
                     {view?.messages.map((m) => (
                       <li key={m.id} data-mine={m.author === view.me}>
                         <div>
                           <strong>
-                            {m.author === view.me ? `${m.nickname} · 나` : m.nickname}
+                            {m.author === view.me ? `${m.nickname} (나)` : m.nickname}
                           </strong>
-                          <time>
-                            {new Date(m.at).toLocaleTimeString("ko-KR", {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </time>
+                          <time>{formatDateTime(m.at).slice(-5)}</time>
                           {m.author !== view.me && (
                             <button
                               type="button"
@@ -685,7 +670,7 @@ export function TownClient() {
                           )}
                         </div>
                         <p>
-                          {m.channel === "nearby" && <small>근처 · </small>}
+                          {m.channel === "nearby" && <small>근처 </small>}
                           {m.text}
                         </p>
                       </li>
@@ -703,7 +688,7 @@ export function TownClient() {
                     </select>
                     <input
                       aria-label="광장에 보낼 메시지"
-                      placeholder="반가워요!"
+                      placeholder="메시지 입력"
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       maxLength={240}
@@ -721,15 +706,11 @@ export function TownClient() {
               )}
               {panel === "games" && (
                 <div className={styles.panelBody}>
-                  <p>
-                    게임은 기존 게임방에서 진행해요. 호스트는 로그인해 방을 만들고, 참가자는
-                    링크·QR로 입장해요.
-                  </p>
+                  <p>게임을 선택해 방을 만들거나 초대 링크로 입장하세요.</p>
                   <div className={styles.gameLinks}>
                     {GAME_CATALOG.map((g) => (
                       <Link key={g.id} href={`/games?from=town&game=${g.id}`}>
-                        {g.title}
-                        <ArrowUpRight size={16} />
+                        {g.title} <ArrowUpRight size={16} aria-hidden="true" />
                       </Link>
                     ))}
                   </div>
@@ -768,31 +749,25 @@ export function TownClient() {
               )}
               {panel === "board" && (
                 <div className={styles.panelBody}>
-                  <p>
-                    광장 밖에서도 만남을 이어가요. 모집 조건과 참가 절차는 각 모임에서 확인해주세요.
-                  </p>
                   <Link href="/lightning" className={styles.boardLink}>
-                    <strong>오늘 가볍게, 번개·모임</strong>
+                    <strong>번개 모임</strong>
                     <span>
-                      취향과 지역으로 모임 찾아보기 <ArrowUpRight size={16} />
+                      취향과 지역으로 모임 찾아보기 <ArrowUpRight size={16} aria-hidden="true" />
                     </span>
                   </Link>
                   <Link href="/?view=board&kind=%EB%AA%A8%EC%A7%91" className={styles.boardLink}>
                     <strong>함께할 이벤트 찾기</strong>
                     <span>
-                      모집 중인 이벤트 둘러보기 <ArrowUpRight size={16} />
+                      모집 중인 이벤트 둘러보기 <ArrowUpRight size={16} aria-hidden="true" />
                     </span>
                   </Link>
-                  <small>
-                    이 게시판은 기존 모임 탐색으로 연결해요. 타운 입장만으로 행사 참가가 승인되지는
-                    않아요.
-                  </small>
+                  <small>모임 참여는 각 모집글에서 신청하세요.</small>
                 </div>
               )}
               {panel === "people" && (
                 <div className={styles.panelBody}>
                   <p>
-                    전체 {view?.occupancy ?? 0}명 · 나에게 보이는 사람 {view?.players.length ?? 0}명
+                    전체 {view?.occupancy ?? 0}명. 나에게 보이는 사람 {view?.players.length ?? 0}명
                     <br />
                     <small>차단한 사람은 서로의 아바타와 대화가 보이지 않아요.</small>
                   </p>
@@ -805,7 +780,7 @@ export function TownClient() {
                         <div>
                           <strong>
                             {p.nickname}
-                            {p.id === view.me ? " · 나" : ""}
+                            {p.id === view.me ? ". 나" : ""}
                           </strong>
                           <small>
                             {p.online
@@ -823,7 +798,7 @@ export function TownClient() {
                               setSafetyAction("block");
                             }}
                           >
-                            신고·차단
+                            신고, 차단
                           </button>
                         )}
                       </li>
@@ -838,28 +813,31 @@ export function TownClient() {
       {safety && (
         <section className={styles.safety} aria-labelledby="town-safety-title">
           <header>
-            <h2 id="town-safety-title">{safety.name} · 신고·차단</h2>
-            <button type="button" onClick={() => setSafety(null)} aria-label="신고·차단 닫기">
+            <h2 id="town-safety-title">{safety.name}. 신고, 차단</h2>
+            <button type="button" onClick={() => setSafety(null)} aria-label="신고, 차단 닫기">
               <X size={19} />
             </button>
           </header>
           <form onSubmit={(e) => void saveSafety(e)}>
-            <label>
-              처리 방법
-              <select value={safetyAction} onChange={(e) => setSafetyAction(e.target.value)}>
-                <option value="report">운영자에게 신고</option>
-                <option value="block">이 사용자 차단</option>
-              </select>
-            </label>
+            <MemberChoice
+              label="처리 방법"
+              options={[
+                ["report", "운영자에게 신고"],
+                ["block", "이 사용자 차단"],
+              ]}
+              value={safetyAction}
+              onChange={setSafetyAction}
+              disabled={busy}
+            />
             {safetyAction === "report" && (
               <>
                 <label>
                   신고 사유
                   <select value={reason} onChange={(e) => setReason(e.target.value)}>
-                    <option value="harassment">욕설·괴롭힘</option>
-                    <option value="spam">광고·도배</option>
-                    <option value="hate">혐오·차별</option>
-                    <option value="sexual">음란·성적 콘텐츠</option>
+                    <option value="harassment">욕설, 괴롭힘</option>
+                    <option value="spam">광고, 도배</option>
+                    <option value="hate">혐오, 차별</option>
+                    <option value="sexual">음란, 성적 콘텐츠</option>
                     <option value="privacy">개인정보 노출</option>
                     <option value="other">기타</option>
                   </select>
@@ -872,7 +850,7 @@ export function TownClient() {
                     maxLength={1000}
                   />
                 </label>
-                <small>신고 시 선택한 대화가 운영 신고함에 함께 보관돼요.</small>
+                <small>선택한 대화는 신고 내용과 함께 보관됩니다.</small>
               </>
             )}
             <button className={styles.primary} disabled={busy}>
@@ -899,8 +877,8 @@ export function TownClient() {
       )}
       <p className={styles.footnote}>
         {entered
-          ? "이동은 서버에서 확인해요. 채팅·신고·차단에는 커뮤니티 이용규칙이 적용돼요."
-          : "PC 키보드 · 모바일 터치 지원 / 3D 사용이 어려우면 2D 광장으로 전환할 수 있어요."}
+          ? "이동은 서버에서 확인해요. 채팅, 신고, 차단에는 커뮤니티 이용규칙이 적용돼요."
+          : "키보드나 터치로 이동하세요. 3D가 느리면 2D로 전환할 수 있어요."}
       </p>
     </div>
   );

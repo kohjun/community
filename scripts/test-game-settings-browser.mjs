@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
+import { gameRoomBrowserPlugin } from "../tests/browser/game-room-fixture-plugin.mjs";
 import { chromium } from "playwright";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -79,25 +80,7 @@ const bundle = await build({
   platform: "browser",
   jsx: "automatic",
   define: { "process.env.NODE_ENV": '"development"' },
-  plugins: [
-    {
-      name: "next-fixture-boundary",
-      setup(builder) {
-        builder.onResolve({ filter: /^next\/(link|navigation)$/ }, ({ path }) => ({
-          path,
-          namespace: "fixture",
-        }));
-        builder.onLoad({ filter: /.*/, namespace: "fixture" }, ({ path }) => ({
-          loader: "tsx",
-          contents:
-            path === "next/link"
-              ? "export default function Link({href,children,...p}){return <a href={href} {...p}>{children}</a>}"
-              : "export function usePathname(){return location.pathname}export function useRouter(){return {push:href=>location.assign(href),refresh(){}}}",
-          resolveDir: process.cwd(),
-        }));
-      },
-    },
-  ],
+  plugins: [gameRoomBrowserPlugin],
 });
 const js = bundle.outputFiles.find((v) => v.path.endsWith(".js")).text,
   css = bundle.outputFiles.find((v) => v.path.endsWith(".css")).text;
@@ -259,7 +242,7 @@ try {
   async function create(kind) {
     await hp.goto(origin + "/games");
     await click(
-      hp.getByRole("button", {
+      hp.getByRole("link", {
         name:
           {
             toast: "건배의 눈치",
@@ -316,13 +299,13 @@ try {
   await join(3);
   assert.equal((await hostView()).readyCount, 3);
   await click(panel(hp).getByRole("button", { name: "설정 변경", exact: true }));
-  await panel(hp)
-    .getByRole("radio", { name: /목표 인원 맞추기/ })
-    .check({ force: true });
+  const targetMode = panel(hp).getByRole("radio", { name: /목표 인원 맞추기/ });
+  await targetMode.locator("xpath=ancestor::label").click();
+  assert.equal(await targetMode.isChecked(), true);
   await panel(hp).getByLabel("게임방 설정 건배 라운드", { exact: true }).selectOption("3");
   await panel(hp).getByLabel("게임방 설정 건배 제한시간", { exact: true }).selectOption("60");
   await panel(hp).getByLabel("게임방 설정 참가 정원", { exact: true }).selectOption("4");
-  await click(guests[0].getByRole("button", { name: "준비 완료 · 취소하기", exact: true }));
+  await click(guests[0].getByRole("button", { name: "준비 취소", exact: true }));
   await click(guests[0].getByRole("button", { name: "준비 완료", exact: true }));
   await click(panel(hp).getByRole("button", { name: "설정 저장", exact: true }));
   await panel(guests[0]).getByText("목표 인원 맞추기", { exact: true }).waitFor();
@@ -399,7 +382,7 @@ try {
   );
   assert.equal(denied, 409);
   await click(hp.getByRole("button", { name: "게임 중단", exact: true }));
-  await click(hp.getByRole("button", { name: "다음 라운드 준비", exact: true }));
+  await click(hp.getByRole("button", { name: "같은 게임 다시 준비하기", exact: true }));
   await panel(hp).getByRole("button", { name: "설정 변경", exact: true }).waitFor();
   ok(
     "the game starts with the saved options and no re-ready requirement; options are locked in play and editable again after preparing the next game",

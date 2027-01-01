@@ -29,7 +29,10 @@ export function ArchiveNavigation({
   onKindChange?: (kind: LibraryKind | "") => void;
 }) {
   return (
-    <nav className={styles.tabs} aria-label="아카이브 구분">
+    <nav
+      className={"ui-segments " + styles.tabs + " " + styles.archiveTabs}
+      aria-label="아카이브 구분"
+    >
       {ARCHIVE_TABS.map(({ kind, label, icon: Icon }) => {
         const params =
           filters && kind !== "records"
@@ -72,25 +75,25 @@ export function ArchiveNavigation({
 export function MyPageNavigation({ section }: { section: MyPageSection }) {
   return (
     <div className={styles.accountNavigation}>
-      <nav className={styles.tabs} aria-label="마이페이지 구분">
+      <nav className={"ui-segments " + styles.tabs} aria-label="마이페이지 구분">
         <Link href="/mypage" aria-current={section === "profile" ? "page" : undefined}>
           <UserRound size={17} aria-hidden="true" />
-          프로필·활동
+          프로필과 활동
         </Link>
         <Link href={MY_EVENTS_HREF} aria-current={section !== "profile" ? "page" : undefined}>
           <CalendarDays size={17} aria-hidden="true" />내 행사
         </Link>
       </nav>
       {section !== "profile" && (
-        <nav className={styles.subTabs} aria-label="내 행사 구분">
+        <nav className="ui-segments" data-segment-size="content" aria-label="내 행사 구분">
           <Link
             href={MY_EVENTS_HREF}
             aria-current={section === "participating" ? "page" : undefined}
           >
-            신청·참가한 행사
+            내 참가 내역
           </Link>
           <Link href={HOSTED_EVENTS_HREF} aria-current={section === "hosting" ? "page" : undefined}>
-            운영·관리하는 행사
+            운영 행사
           </Link>
         </nav>
       )}

@@ -1,46 +1,5 @@
 .tabs {
-  display: flex;
-  align-items: stretch;
-  flex-wrap: wrap;
-  gap: 0 24px;
-  border-bottom: 1px solid #e5eaf0;
-  margin: 0 0 24px;
-}
-.tabs a {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 48px;
-  padding: 10px 2px 12px;
-  border-bottom: 2px solid transparent;
-  color: #667085;
-  font-size: 0.875rem;
-  font-weight: 650;
-  white-space: nowrap;
-  transition:
-    color 0.15s,
-    border-color 0.15s;
-}
-.tabs a svg {
-  flex: none;
-}
-.tabs a:hover {
-  color: #0868cc;
-}
-.tabs a[aria-current="page"] {
-  color: #0868cc;
-  border-bottom-color: #0a84fe;
-}
-.tabs a[aria-disabled="true"] {
-  opacity: 0.55;
-}
-.tabs a:focus-visible,
-.subTabs a:focus-visible {
-  outline: 2px solid #0a84fe;
-  outline-offset: -3px;
-  border-radius: 6px;
+  margin-bottom: 24px;
 }
 .accountNavigation {
   width: 100%;
@@ -49,26 +8,6 @@
 }
 .accountNavigation .tabs {
   margin-bottom: 16px;
-}
-.subTabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.subTabs a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 42px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  color: #667085;
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--sl-paper);
-}
-.subTabs a[aria-current="page"] {
-  color: #095eac;
-  background: #eaf4ff;
 }
 .topicSection {
   scroll-margin-top: 110px;
@@ -107,7 +46,7 @@
     background 0.15s;
 }
 .topicCard:hover {
-  background: #f8fbff;
+  background: var(--ui-hover);
   border-color: #9dceff;
 }
 .topicCard:focus-visible {
@@ -142,7 +81,7 @@
 .topicTags span {
   padding: 4px 7px;
   border-radius: 6px;
-  background: #eff6ff;
+  background: #fff;
   color: #176bb2;
   font-size: 11px;
 }
@@ -154,18 +93,15 @@
 }
 @media (max-width: 640px) {
   .tabs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 8px;
     margin-bottom: 20px;
   }
-  .tabs a {
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    gap: 5px;
-    padding-inline: 4px;
-    text-align: center;
-    white-space: normal;
+  .archiveTabs {
+    --segment-padding: 4px;
+    margin-bottom: 12px;
+  }
+  .tabs.archiveTabs > a {
+    font-size: var(--ui-caption);
+    flex-direction: column;
   }
   .accountNavigation {
     margin-bottom: 20px;

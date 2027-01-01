@@ -1,10 +1,14 @@
 "use client";
+import { MemberSwitch } from "./member-choice";
+import { formatNumber } from "@/lib/ui-format";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Award, BookOpen, CalendarDays, CheckCircle2, MapPin, Pin, Users } from "lucide-react";
 import type { PortfolioEvent, PortfolioTab, PortfolioView } from "@/domain/portfolio";
-import { portfolioPreferenceSchema } from "@/domain/portfolio";
-import { CATEGORIES, type CategorySlug } from "@/domain/categories";
+import { portfolioPreferenceSchema, portfolioQuerySchema } from "@/domain/portfolio";
+import { CATEGORIES } from "@/domain/categories";
 import { PLAYER_ROLE_LABELS } from "@/domain/player";
 import { appRequest, RequestError } from "@/lib/api-client";
 import { RecordPagination, recordDate } from "./record-list";
@@ -25,46 +29,42 @@ function PortfolioEventRow({
   onFeature: (item: PortfolioEvent) => void;
 }) {
   return (
-    <li className="record-list-item">
+    <li className="record-list-item ui-row">
       <div className="record-list-item-main">
         <div className="record-tags">
-          <span className="record-status">
-            {CATEGORIES.find((c) => c.slug === item.category)?.name}
-          </span>
+          <span>{CATEGORIES.find((c) => c.slug === item.category)?.name}</span>
           {item.roles.map((role) => (
-            <span className="record-status" key={role}>
-              {role === "주최자" ? "주최 기록" : role + " · 본인 수락"}
-            </span>
+            <span key={role}>{role === "주최자" ? "주최 기록" : role + " 본인 수락"}</span>
           ))}
         </div>
-        <Link href={item.href}>
+        <Link className="ui-row-link" href={item.href}>
           <h3>{item.title}</h3>
         </Link>
         <div className="record-meta">
           <span>
-            <CalendarDays size={13} />
+            <CalendarDays aria-hidden="true" size={13} />
             {recordDate(item.endsAt)}
           </span>
           {item.location && (
             <span>
-              <MapPin size={13} />
+              <MapPin aria-hidden="true" size={13} />
               {item.location}
             </span>
           )}
           {item.participation && (
             <>
               <span>
-                <CheckCircle2 size={13} />
+                <CheckCircle2 aria-hidden="true" size={13} />
                 {item.participation.evidence === "qr" ? "QR 입장 확인" : "담당자 참가 확인"}
               </span>
               {item.participation.outcome === "won" && (
                 <span>
-                  <Award size={13} />
-                  우승 · 담당자 확인
+                  <Award aria-hidden="true" size={13} />
+                  우승 담당자 확인
                 </span>
               )}
               {item.participation.observedRole && (
-                <span>{PLAYER_ROLE_LABELS[item.participation.observedRole]} · 담당자 확인</span>
+                <span>{PLAYER_ROLE_LABELS[item.participation.observedRole]} 담당자 확인</span>
               )}
             </>
           )}
@@ -73,31 +73,42 @@ function PortfolioEventRow({
       {isMe && (
         <button
           type="button"
-          className="participation-secondary"
+          className="participation-secondary ui-row-action"
           aria-pressed={selected}
           aria-label={item.title + (selected ? " 대표 활동에서 해제" : " 대표 활동으로 선택")}
           onClick={() => onFeature(item)}
         >
-          <Pin size={13} />
-          {selected ? "대표 활동" : "대표로 선택"}
+          <Pin aria-hidden="true" size={13} />
+          {selected ? "대표 활동 해제" : "대표로 선택"}
         </button>
       )}
     </li>
   );
 }
 export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: boolean }) {
+  const search = useSearchParams();
+  const query = useMemo(() => {
+    const result = portfolioQuerySchema.safeParse({
+      tab: search.get("portfolio") ?? undefined,
+      category: search.get("category") ?? undefined,
+      year: search.get("year") ?? undefined,
+      page: search.get("page") ?? undefined,
+    });
+    return result.success ? result.data : portfolioQuerySchema.parse({});
+  }, [search]);
+
+  function updateFilters(changes: Record<string, string>) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("page");
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    window.history.replaceState(null, "", url);
+  }
   const [data, setData] = useState<PortfolioView | null>(null),
-    [query, setQuery] = useState({
-      tab: "creation" as PortfolioTab,
-      category: "",
-      role: "",
-      year: "",
-      page: 1,
-    }),
-    [category, setCategory] = useState<CategorySlug | "">(""),
-    role = "",
-    [year, setYear] = useState(""),
-    [busy, setBusy] = useState(false),
+    [revision, setRevision] = useState(0),
+    [busy, setBusy] = useState(true),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [visible, setVisible] = useState(false),
@@ -113,11 +124,9 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
       token = ++sequence.current;
     const params = new URLSearchParams({ tab: query.tab, page: String(query.page) });
     if (query.category) params.set("category", query.category);
-    if (query.role && query.tab === "creation") params.set("role", query.role);
-    if (query.year) params.set("year", query.year);
+    if (query.year) params.set("year", String(query.year));
     setBusy(true);
     setError("");
-    setData(null);
     appRequest<PortfolioView>(endpoint + "?" + params, "GET", undefined, controller.signal)
       .then((next) => {
         if (!controller.signal.aborted && token === sequence.current) {
@@ -142,7 +151,7 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
         if (!controller.signal.aborted && token === sequence.current) setBusy(false);
       });
     return () => controller.abort();
-  }, [endpoint, query]);
+  }, [endpoint, query, revision]);
   function feature(item: PortfolioEvent) {
     knownEvents.current.set(item.postId, item);
     setNotice("");
@@ -167,8 +176,8 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
     setNotice("");
     try {
       await appRequest(endpoint, "PUT", input.data);
-      setNotice("포트폴리오 공개 설정과 대표 활동을 저장했어요.");
-      setQuery((previous) => ({ ...previous }));
+      setNotice("공개 설정을 저장했어요.");
+      setRevision((previous) => previous + 1);
     } catch (cause) {
       if (
         cause instanceof RequestError &&
@@ -184,9 +193,7 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
     <section className="record-portfolio">
       <div className="record-heading">
         <div>
-          <span className="record-kicker">YOUR PLAY PORTFOLIO</span>
-          <h2 style={{ margin: "8px 0", fontSize: 21 }}>경험이 쌓이는 포트폴리오</h2>
-          <p>Sliper 안에서 완료 확인된 참가 경험과 함께 만든 행사를 모아요.</p>
+          <h2>활동 기록</h2>
         </div>
         <Link className="participation-secondary" href="/archive?tab=records">
           행사 기록 둘러보기
@@ -196,49 +203,51 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
         <>
           <div className="record-stat-grid">
             <div>
-              <span>완료 확인 참가</span>
-              <strong>{data.summary.participated}회</strong>
+              <span>참가 확인</span>
+              <strong>{formatNumber(data.summary.participated)}회</strong>
               <small>
-                QR {data.summary.qrAttended} · 담당자 {data.summary.managerAttended}
+                QR {formatNumber(data.summary.qrAttended)} 담당자{" "}
+                {formatNumber(data.summary.managerAttended)}
               </small>
             </div>
             <div>
-              <span>주최한 완료 행사</span>
-              <strong>{data.summary.hosted}회</strong>
-              <small>주최자로 등록된 행사</small>
+              <span>주최한 행사</span>
+              <strong>{formatNumber(data.summary.hosted)}회</strong>
             </div>
             <div>
               <span>직접 만든 자료</span>
-              <strong>{data.summary.createdRulebooks + data.summary.createdTemplates}개</strong>
+              <strong>
+                {formatNumber(data.summary.createdRulebooks + data.summary.createdTemplates)}개
+              </strong>
               <small>
-                룰북 {data.summary.createdRulebooks} · 템플릿 {data.summary.createdTemplates}
+                룰북 {formatNumber(data.summary.createdRulebooks)} 템플릿{" "}
+                {formatNumber(data.summary.createdTemplates)}
               </small>
             </div>
           </div>
           {data.summary.hosted > 0 && (
             <p className="record-notice">
-              주최 행사 참가 연인원 {data.summary.hostAttendeeCount.toLocaleString()}명 (QR{" "}
-              {data.summary.hostQrAttendeeCount} · 담당자 {data.summary.hostManagerAttendeeCount}) ·
-              행사 만족도 {data.summary.hostAverageRating?.toFixed(1) ?? "미등록"}{" "}
-              {data.summary.hostAverageRating !== null ? "점" : ""} · 인증 후기{" "}
-              {data.summary.hostReviewCount}개. 행사에 대한 평가예요.
+              주최 행사 참가 연인원 {formatNumber(data.summary.hostAttendeeCount)}명 (QR{" "}
+              {formatNumber(data.summary.hostQrAttendeeCount)} 담당자{" "}
+              {formatNumber(data.summary.hostManagerAttendeeCount)}) 행사 만족도{" "}
+              {data.summary.hostAverageRating?.toFixed(1) ?? "미등록"}{" "}
+              {data.summary.hostAverageRating !== null ? "점" : ""} 인증 후기{" "}
+              {formatNumber(data.summary.hostReviewCount)}개
             </p>
           )}
           {data.featured.length > 0 && (
             <section aria-label="대표 활동">
-              <h3 style={{ fontSize: 14 }}>
-                <Pin size={14} />
+              <h3>
+                <Pin aria-hidden="true" size={14} />
                 대표 활동
               </h3>
               <div className="record-featured">
                 {data.featured.map((item) => (
-                  <Link key={item.postId} href={item.href}>
-                    <span className="record-status">
-                      {CATEGORIES.find((c) => c.slug === item.category)?.name}
-                    </span>
+                  <Link className="ui-row" key={item.postId} href={item.href}>
+                    <span>{CATEGORIES.find((c) => c.slug === item.category)?.name}</span>
                     <h3>{item.title}</h3>
                     <small>
-                      {recordDate(item.endsAt)} · {item.roles.join(" · ") || "참가 경험"}
+                      {recordDate(item.endsAt)} {item.roles.join(", ") || "참가 경험"}
                     </small>
                   </Link>
                 ))}
@@ -252,27 +261,18 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
           <summary>포트폴리오 공개와 대표 활동 설정</summary>
           <div>
             <form onSubmit={save}>
-              <div className="record-switch-line">
-                <div>
-                  <strong>로그인 회원에게 포트폴리오 공개</strong>
-                  <p>
-                    완료 행사를 다른 회원에게 보여줍니다. 참가 상세는 아래 참가 전적 공개 설정도
-                    함께 적용돼요.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={visible}
-                  aria-label="포트폴리오 회원 공개"
-                  className={"crew-switch " + (visible ? "is-on" : "")}
-                  disabled={saving}
-                  onClick={() => setVisible((value) => !value)}
-                />
-              </div>
-              <p className="record-note">
-                목록에서 대표 활동을 최대 3개 고른 뒤 저장해주세요. {featuredIds.length} / 3개 선택
-              </p>
+              <MemberSwitch
+                label="포트폴리오 회원 공개"
+                title="회원에게 포트폴리오 공개"
+                hint="참가 상세는 프로필의 참가 이력 공개 설정도 적용돼요."
+                checked={visible}
+                disabled={saving}
+                onChange={(next) => {
+                  setNotice("");
+                  setVisible(next);
+                }}
+              />
+              <p className="record-note">대표 활동 {featuredIds.length}개 선택 (최대 3개)</p>
               <div className="record-tags">
                 {featuredIds.map((id) => (
                   <button
@@ -282,11 +282,11 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
                     disabled={saving}
                     onClick={() => setFeaturedIds((ids) => ids.filter((value) => value !== id))}
                   >
-                    {knownEvents.current.get(id)?.title ?? "선택된 완료 행사"} · 해제
+                    {knownEvents.current.get(id)?.title ?? "선택된 완료 행사"} 해제
                   </button>
                 ))}
               </div>
-              <button className="participation-primary" disabled={saving || busy}>
+              <button className="participation-secondary" disabled={saving || busy}>
                 {saving ? "저장 중…" : "공개 설정 저장"}
               </button>
             </form>
@@ -303,36 +303,34 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
           {notice}
         </p>
       )}
-      {busy && (
-        <p className="record-note" role="status">
-          완료 확인 기록을 불러오고 있어요.
-        </p>
-      )}
-      <nav className="record-tabs" aria-label="포트폴리오 활동 유형">
+      {busy && !data && <LoadingSkeleton label="활동 기록을 불러오는 중" />}
+      <nav className="record-tabs ui-segments" aria-label="포트폴리오 활동 유형">
         {Object.entries(TAB_LABELS).map(([tab, label]) => (
           <button
             key={tab}
             type="button"
             aria-current={query.tab === tab ? "page" : undefined}
-            onClick={() => setQuery((before) => ({ ...before, tab: tab as PortfolioTab, page: 1 }))}
+            onClick={() => updateFilters({ portfolio: tab })}
           >
             {label}
           </button>
         ))}
       </nav>
       <form
+        key={JSON.stringify([query.category, query.year])}
         className="record-filters"
         onSubmit={(event) => {
           event.preventDefault();
-          setQuery((before) => ({ ...before, category, role, year, page: 1 }));
+          const fields = new FormData(event.currentTarget);
+          updateFilters({
+            category: String(fields.get("category") ?? ""),
+            year: String(fields.get("year") ?? ""),
+          });
         }}
       >
         <label>
           활동 분야
-          <select
-            value={category}
-            onChange={(event) => setCategory(event.target.value as CategorySlug | "")}
-          >
+          <select name="category" defaultValue={query.category ?? ""}>
             <option value="">모든 분야</option>
             {CATEGORIES.map((item) => (
               <option key={item.slug} value={item.slug}>
@@ -345,20 +343,20 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
           활동 연도
           <input
             type="number"
-            value={year}
+            name="year"
+            defaultValue={query.year ?? ""}
             min={2000}
             max={2100}
             placeholder="전체 기간"
-            onChange={(event) => setYear(event.target.value)}
           />
         </label>
         <button className="participation-secondary" disabled={busy}>
-          적용
+          필터 적용
         </button>
       </form>
       {data && (
         <>
-          <ul className="record-list">
+          <ul className="record-list" aria-busy={busy} hidden={!data.items.length}>
             {data.items.map((item) =>
               "postId" in item ? (
                 <PortfolioEventRow
@@ -369,25 +367,23 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
                   onFeature={feature}
                 />
               ) : (
-                <li className="record-list-item" key={item.id}>
+                <li className="record-list-item ui-row" key={item.id}>
                   <div className="record-list-item-main">
                     <div className="record-tags">
-                      <span className="record-status">
-                        <BookOpen size={12} />
+                      <span>
+                        <BookOpen aria-hidden="true" size={12} />
                         {item.kind === "template" ? "템플릿" : "룰북"}
                       </span>
-                      <span className="record-status">
-                        {CATEGORIES.find((c) => c.slug === item.category)?.name}
-                      </span>
+                      <span>{CATEGORIES.find((c) => c.slug === item.category)?.name}</span>
                     </div>
-                    <Link href={item.href}>
+                    <Link className="ui-row-link" href={item.href}>
                       <h3>{item.title}</h3>
                     </Link>
                     <p className="record-note">{item.summary}</p>
                     <div className="record-meta">
                       <span>{recordDate(item.createdAt)}</span>
                       <span>
-                        {item.priceKRW ? item.priceKRW.toLocaleString() + "원" : "무료 공개"}
+                        {item.priceKRW ? formatNumber(item.priceKRW) + "원" : "무료 공개"}
                       </span>
                     </div>
                   </div>
@@ -397,24 +393,23 @@ export function PlayerPortfolio({ publicId, isMe }: { publicId: string; isMe: bo
           </ul>
           {!data.items.length && (
             <div className="record-empty">
-              <Users size={25} />
+              <Users aria-hidden="true" size={25} />
               <h3>
                 {query.tab === "participation" && !data.historyVisible
-                  ? "참가 상세는 비공개로 설정되어 있어요"
-                  : "아직 이 조건에 맞는 완료 기록이 없어요"}
+                  ? "참가 내역이 비공개예요"
+                  : "조건에 맞는 활동이 없어요"}
               </h3>
-              <p>확인된 참가만 표시합니다.</p>
             </div>
           )}
           <RecordPagination
             page={data.page}
             hasMore={data.hasMore}
             busy={busy}
-            onChange={(page) => setQuery((before) => ({ ...before, page }))}
+            onChange={(page) => updateFilters({ page: page === 1 ? "" : String(page) })}
           />
           <p className="record-note">
-            완료 확인 기록은 기존 참가 전적과 별도입니다. 샘플·취소 행사와 미참석은 집계하지 않아요.
-            QR은 참가 확인이며, 우승과 역할은 담당자가 확인한 기록입니다.
+            완료 확인 기록은 기존 참가 전적과 별도입니다. 샘플, 취소 행사와 미참석은 집계하지
+            않아요. QR은 참가 확인이며, 우승과 역할은 담당자가 확인한 기록입니다.
           </p>
         </>
       )}

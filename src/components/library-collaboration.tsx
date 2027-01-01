@@ -1,4 +1,5 @@
 "use client";
+import { LoadingSkeleton } from "@/components/ui/loading-skeleton";
 import { loginHref } from "@/domain/login-return";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
@@ -105,7 +106,7 @@ export function LibraryCollaborationPanel({
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "처리하지 못했어요.");
+      setError(e instanceof Error ? e.message : "수정 제안이나 관련 글을 처리하지 못했어요.");
     } finally {
       setBusy(false);
     }
@@ -183,13 +184,10 @@ export function LibraryCollaborationPanel({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        <GitPullRequest size={17} />
-        <span>함께 개선하는 아카이브</span>
-        <ChevronDown size={16} />
+        <GitPullRequest aria-hidden="true" size={17} />
+        <span>수정 제안과 관련 글</span>
+        <ChevronDown aria-hidden="true" size={16} />
       </button>
-      <p className="marketplace-disclaimer">
-        지식·연구 이야기를 연결하고, 수정 제안을 검토해 원본을 보존한 새 버전으로 이어가요.
-      </p>
       {open && !authenticated && (
         <p>
           <Link href={loginHref("/archive/" + entry.id)}>로그인하고 협업 참여하기</Link>
@@ -210,47 +208,44 @@ export function LibraryCollaborationPanel({
               {notice}
             </p>
           )}
-          {busy && (
-            <p role="status" className="marketplace-disclaimer">
-              처리 중이에요…
-            </p>
-          )}
+          {busy && !data && <LoadingSkeleton label="수정 제안을 불러오는 중" rows={3} />}
           {data && (
             <>
               <h3>{data.isOwner ? "받은 수정 제안" : "내 수정 제안"}</h3>
               <p className="marketplace-disclaimer">
-                제안 내용은 제안자와 작성자에게만 보여요. 가격·구매 링크·이용 조건은 수정 제안으로
+                제안 내용은 제안자와 작성자에게만 보여요. 가격, 구매 링크, 이용 조건은 수정 제안으로
                 변경하지 않습니다.
               </p>
               <div className="collaboration-list">
                 {data.items.map((s) => (
-                  <article key={s.id}>
+                  <article key={s.id} className="ui-row">
                     <div>
                       <strong>
-                        {fieldNames[s.field]} 개선 · v{s.baseVersion}
+                        {fieldNames[s.field]} 개선 v{s.baseVersion}
                       </strong>
                       <small>
-                        {s.proposer} · {statuses[s.status]}
-                        {s.publishedVersion && ` → v${s.publishedVersion}`}
+                        {s.proposer} {statuses[s.status]}
+                        {s.publishedVersion && ` 반영된 버전 v${s.publishedVersion}`}
                       </small>
                     </div>
                     <div className="collaboration-actions">
                       <button
                         type="button"
-                        className="participation-secondary"
+                        className="participation-secondary ui-row-link"
+                        aria-label={s.proposer + "의 " + fieldNames[s.field] + " 수정 제안 보기"}
                         disabled={busy}
                         onClick={() => review(s.id)}
                       >
-                        내용 보기
+                        제안 보기
                       </button>
                       {s.isMine && s.status === "pending" && (
                         <button
                           type="button"
-                          className="participation-secondary"
+                          className="participation-secondary ui-row-action"
                           disabled={busy}
                           onClick={() => decide(s.id, s.updatedAt, "withdraw")}
                         >
-                          철회
+                          제안 철회
                         </button>
                       )}
                     </div>
@@ -304,7 +299,7 @@ export function LibraryCollaborationPanel({
                   {data.isOwner && selected.status === "pending" && (
                     <>
                       <label className="marketplace-field">
-                        처리 사유 · 새 버전 변경 내역
+                        처리 사유 새 버전 변경 내역
                         <textarea
                           value={note}
                           onChange={(e) => setNote(e.target.value)}
@@ -330,7 +325,7 @@ export function LibraryCollaborationPanel({
                       <div className="collaboration-actions">
                         <button
                           type="button"
-                          className="participation-primary"
+                          className="participation-secondary"
                           disabled={
                             busy || !selected.canApprove || !consent || note.trim().length < 2
                           }
@@ -414,7 +409,7 @@ export function LibraryCollaborationPanel({
                     작성자가 제안 내용을 자료의 새 버전에 반영하는 데 동의합니다.
                   </label>
                   <button
-                    className="participation-primary"
+                    className="participation-secondary"
                     disabled={busy || !base?.content || !proposalConsent}
                   >
                     수정 제안 제출
@@ -427,22 +422,24 @@ export function LibraryCollaborationPanel({
                 </p>
               )}
               <h3>
-                <Link2 size={16} /> 연결된 지식·콘텐츠 연구
+                <Link2 aria-hidden="true" size={16} /> 연결된 글
               </h3>
               <div className="collaboration-list">
                 {data.discussions.map((p) => (
-                  <article key={p.postId + ":" + p.version}>
+                  <article key={p.postId + ":" + p.version} className="ui-row">
                     <div>
-                      <Link href={"/posts/" + p.postId}>{p.title}</Link>
+                      <Link className="ui-row-link" href={"/posts/" + p.postId}>
+                        {p.title}
+                      </Link>
                       <small>
-                        {p.author} · 자료 v{p.version}
+                        {p.author} 자료 v{p.version}
                       </small>
                     </div>
                     {p.canRemove && (
                       <button
                         type="button"
                         disabled={busy}
-                        className="participation-secondary"
+                        className="participation-secondary ui-row-action"
                         onClick={() => link(p.postId, p.version, true)}
                       >
                         연결 해제
@@ -452,7 +449,7 @@ export function LibraryCollaborationPanel({
                 ))}
               </div>
               <p className="marketplace-disclaimer">
-                자료 또는 이야기 작성자가 공개된 지식·연구 글을 연결할 수 있어요. 연결만으로 유료
+                자료 또는 이야기 작성자가 공개된 지식과 연구 글을 연결할 수 있어요. 연결만으로 유료
                 자료 열람 권한이 생기지 않습니다.
               </p>
               {(entry.payload || entry.isMine) && (
@@ -471,7 +468,7 @@ export function LibraryCollaborationPanel({
                       <option value="lab">콘텐츠 연구소</option>
                     </select>
                     <input
-                      aria-label="연결할 지식·연구 글 제목"
+                      aria-label="연결할 지식과 연구 글 제목"
                       type="search"
                       value={q}
                       maxLength={100}
@@ -488,17 +485,18 @@ export function LibraryCollaborationPanel({
                       disabled={busy || !q.trim()}
                       onClick={() => search()}
                     >
-                      <Search size={14} />
-                      찾기
+                      <Search aria-hidden="true" size={14} />글 검색
                     </button>
                   </div>
                   <div className="collaboration-list">
                     {results?.items.map((p) => (
-                      <article key={p.id}>
-                        <strong>{p.title}</strong>
+                      <article key={p.id} className="ui-row">
+                        <Link className="ui-row-link" href={"/posts/" + p.id}>
+                          <strong>{p.title}</strong>
+                        </Link>
                         <button
                           type="button"
-                          className="participation-secondary"
+                          className="participation-secondary ui-row-action"
                           disabled={busy}
                           onClick={() => link(p.id)}
                         >
@@ -561,7 +559,7 @@ export function PostLibraryLinks({ postId, enabled }: { postId: string; enabled:
       <h3>이 이야기와 연결된 자료</h3>
       {links.map((p) => (
         <Link key={p.id + ":" + p.version} href={`/archive/${p.id}?version=${p.version}`}>
-          <Link2 size={14} />
+          <Link2 aria-hidden="true" size={14} />
           {p.title}
           <small>v{p.version}</small>
         </Link>

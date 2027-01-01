@@ -23,17 +23,17 @@ export function ParticipantGuideEditor({
   return (
     <details className="maturity-panel">
       <summary>
-        첫 참가자를 위한 안내 <small>선택 입력 · 신청 화면에 공개</small>
+        첫 참가자를 위한 안내 <small>선택 입력, 신청 화면에 공개</small>
       </summary>
       <p className="form-note">
-        미입력 항목은 미안내로 표시해요. 연락처·출입 비밀번호는 적지 말고 승인 후 공지방에서
+        미입력 항목은 미안내로 표시해요. 연락처, 출입 비밀번호는 적지 말고 승인 후 공지방에서
         알려주세요.
       </p>
       <div className="maturity-fields">
         {(
           [
             { key: "experience", label: "참가 경험", options: EXPERIENCE_LABELS },
-            { key: "company", label: "혼자·동반 참여", options: COMPANY_LABELS },
+            { key: "company", label: "혼자, 동반 참여", options: COMPANY_LABELS },
             { key: "atmosphere", label: "진행 분위기", options: ATMOSPHERE_LABELS },
             { key: "intensity", label: "활동 강도", options: INTENSITY_LABELS },
           ] as const
@@ -54,7 +54,7 @@ export function ParticipantGuideEditor({
           </label>
         ))}
         <label>
-          예상 현장 비용 최소 (1인·원)
+          예상 현장 비용 최소 (1인, 원)
           <input
             type="number"
             min={0}
@@ -67,7 +67,7 @@ export function ParticipantGuideEditor({
           />
         </label>
         <label>
-          예상 현장 비용 최대 (1인·원)
+          예상 현장 비용 최대 (1인, 원)
           <input
             type="number"
             min={0}
@@ -103,7 +103,7 @@ export function ParticipantGuideEditor({
         />
       </label>
       <label>
-        준비물·참가 전 확인
+        준비물, 참가 전 확인
         <textarea
           rows={3}
           maxLength={600}
@@ -121,7 +121,7 @@ export function ParticipantGuideEditor({
 export function ParticipantGuideCard({ guide }: { guide?: ParticipantGuide | null }) {
   return (
     <section className="maturity-panel" aria-label="첫 참가 안내">
-      <h2>처음 함께해도, 미리 알고 가요</h2>
+      <h2>첫 참가 안내</h2>
       {guide ? (
         <>
           <dl className="maturity-facts">
@@ -146,7 +146,7 @@ export function ParticipantGuideCard({ guide }: { guide?: ParticipantGuide | nul
           <p className="maturity-preserve">
             {guide.arrival || "담당자가 아직 안내를 등록하지 않았어요."}
           </p>
-          <h3>준비물·참가 전 확인</h3>
+          <h3>준비물, 참가 전 확인</h3>
           <p className="maturity-preserve">
             {guide.preparations || "아직 안내되지 않았어요. 준비물이 없다는 뜻은 아니에요."}
           </p>
@@ -157,7 +157,7 @@ export function ParticipantGuideCard({ guide }: { guide?: ParticipantGuide | nul
           확인해주세요.
         </p>
       )}
-      <Link href="/help#first-participation">신청부터 첫 만남까지 이용 안내 →</Link>
+      <Link href="/help#first-participation">참가 방법 보기</Link>
     </section>
   );
 }

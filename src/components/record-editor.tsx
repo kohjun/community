@@ -1,4 +1,5 @@
 "use client";
+import { formatNumber } from "@/lib/ui-format";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -71,10 +72,10 @@ function RelatedContentPicker({
   return (
     <section className="record-editor-section">
       <h3>
-        <Link2 size={15} />
-        관련 이야기·룰북·템플릿
+        <Link2 aria-hidden="true" size={15} />
+        관련 이야기, 룰북, 템플릿
       </h3>
-      <p className="record-note">연결해도 원본의 유료·비공개 열람 권한은 변경되지 않아요.</p>
+      <p className="record-note">연결해도 원본의 유료 또는 비공개 열람 권한은 변경되지 않아요.</p>
       <div className="record-filters">
         <label>
           제목으로 찾기
@@ -99,8 +100,8 @@ function RelatedContentPicker({
           disabled={disabled || busy || !q.trim()}
           onClick={() => void search()}
         >
-          <Search size={14} />
-          찾기
+          <Search aria-hidden="true" size={14} />
+          관련 자료 검색
         </button>
       </div>
       {error && (
@@ -110,20 +111,28 @@ function RelatedContentPicker({
       )}
       <div className="record-linked-list">
         {results.map((item) => (
-          <div className="record-credit-row" key={item.type + item.id}>
+          <div className="record-credit-row ui-row" key={item.type + item.id}>
             <div>
-              <strong>{item.title}</strong>
+              <Link
+                className="ui-row-link"
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <strong>{item.title}</strong>
+              </Link>
               <small>
                 {item.type === "rulebook" ? "룰북" : item.type === "template" ? "템플릿" : "이야기"}
               </small>
             </div>
             <button
               type="button"
-              className="participation-secondary"
+              className="participation-secondary ui-row-action"
+              aria-label={item.title + " 연결"}
               disabled={disabled || items.some((row) => row.id === item.id)}
               onClick={() => add(item)}
             >
-              <Plus size={13} />
+              <Plus aria-hidden="true" size={13} />
               연결
             </button>
           </div>
@@ -149,7 +158,7 @@ function RelatedContentPicker({
                   display: "inline-flex",
                 }}
               >
-                <X size={13} />
+                <X aria-hidden="true" size={13} />
               </button>
             </span>
           ))}
@@ -232,7 +241,7 @@ export function RecordEditor({
         postDocumentToMarkdown(document).trim().length === 0)
     ) {
       setError(
-        "회원에게 공개하려면 기획 의도와 실제 진행을 각각 10자 이상 적고, 사진·영상 또는 글이 담긴 운영 회고를 작성해주세요.",
+        "회원에게 공개하려면 기획 의도와 실제 진행을 각각 10자 이상 적고, 사진과 영상 또는 글이 담긴 운영 회고를 작성해주세요.",
       );
       return;
     }
@@ -258,7 +267,10 @@ export function RecordEditor({
         onSaved?.(published);
         router.push("/records/" + data.postId);
         router.refresh();
-      } else setNotice("회고 초안을 저장했어요.");
+      } else
+        setNotice(
+          data.status === "published" ? "공개 기록을 저장했어요." : "회고 초안을 저장했어요.",
+        );
     } catch (cause) {
       setError(
         cause instanceof RequestError && cause.code === "CONFLICT"
@@ -278,12 +290,10 @@ export function RecordEditor({
   }
   return (
     <ParticipationShell>
-      <div className="record-page">
+      <div className="record-page record-editor-page">
         <header className="record-heading">
           <div>
-            <span className="record-kicker">EVENT RETROSPECTIVE</span>
             <h1>{data.title}</h1>
-            <p>이번 경험을 다음 기획자가 활용할 수 있는 기록으로 남겨주세요.</p>
           </div>
           <Link className="participation-secondary" href={"/records/" + data.postId}>
             기록으로 돌아가기
@@ -292,7 +302,7 @@ export function RecordEditor({
         <form onSubmit={submit}>
           <section className="record-panel">
             <h2>
-              <FileText size={18} />
+              <FileText aria-hidden="true" size={18} />
               운영 회고
             </h2>
             <div className="record-form-grid">
@@ -332,7 +342,7 @@ export function RecordEditor({
                     disabled={busy}
                     placeholder={field.placeholder}
                   />
-                  <small>{field.value.length.toLocaleString()} / 2,000자</small>
+                  <small>{formatNumber(field.value.length)} / 2,000자</small>
                 </label>
               ))}
             </div>
@@ -353,16 +363,15 @@ export function RecordEditor({
                 </p>
               )}
               <small>
-                {venueTips.length.toLocaleString()} / 2,000자 · 공유 장소를 사용한 회원 공개 회고는
+                {formatNumber(venueTips.length)} / 2,000자 공유 장소를 사용한 회원 공개 회고는
                 장소의 운영 팁에 연결돼요.
               </small>
             </label>
             <div className="record-heading">
               <div>
-                <h3>현장 이야기 · 사진 · 영상</h3>
+                <h3>현장 이야기</h3>
                 <p className="record-note">
-                  내용 사이에 사진과 영상을 삽입할 수 있어요. 식별 가능한 참가자의 동의를 받은
-                  자료를 올려주세요.
+                  사진이나 영상에서 참가자를 알아볼 수 있다면 동의를 받은 뒤 올리세요.
                 </p>
               </div>
               <button
@@ -371,7 +380,7 @@ export function RecordEditor({
                 disabled={busy || uploading}
                 onClick={() => setPreview((value) => !value)}
               >
-                <Eye size={14} />
+                <Eye aria-hidden="true" size={14} />
                 {preview ? "편집하기" : "미리보기"}
               </button>
             </div>
@@ -429,8 +438,8 @@ export function RecordEditor({
             </p>
             <div className="record-actions">
               <button className="participation-secondary" disabled={busy || uploading}>
-                <Save size={14} />
-                {busy ? "저장 중…" : "초안 저장"}
+                <Save aria-hidden="true" size={14} />
+                {busy ? "저장 중…" : data.status === "published" ? "변경 내용 저장" : "초안 저장"}
               </button>
               <button
                 type="button"
@@ -438,7 +447,7 @@ export function RecordEditor({
                 disabled={busy || uploading}
                 onClick={() => void save(true)}
               >
-                {data.status === "published" ? "공개 기록 저장" : "회원에게 공개"}
+                {data.status === "published" ? "저장하고 기록 보기" : "회원에게 공개"}
               </button>
             </div>
           </div>

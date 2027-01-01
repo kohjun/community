@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { CatalogGameId } from "@/domain/game-catalog";
+import { gameCoverSrc } from "@/lib/game-cover-src";
 import styles from "./game-catalog.module.css";
 
 const cardSizes =
@@ -22,7 +23,7 @@ export function GameCover({
       aria-hidden="true"
     >
       <Image
-        src={`/images/game-covers/${game}.webp`}
+        src={gameCoverSrc(game)}
         alt=""
         fill
         className={styles.coverImage}

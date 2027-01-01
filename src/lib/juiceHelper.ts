@@ -603,9 +603,9 @@ export const juice = {
       triggerParticles({ layer: o.layer ?? null, kind: "spark", origin: o.origin, count: 10 });
     triggerVibrate(HAPTICS.soft);
   },
-  start(o?: FxOptions) {
+  start(o?: FxOptions & { silent?: boolean }) {
     soundManager.resetComboState();
-    sfx("start_chime", o);
+    if (!o?.silent) sfx("start_chime", o);
     triggerScreenFlash({ target: o?.layer ?? null, opacity: 0.18, durationMs: 220 });
     triggerPop(o?.pop);
   },

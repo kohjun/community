@@ -69,8 +69,7 @@ export function EmailSignup({ returnTo }: { returnTo: string }) {
         {confirmationRequired ? (
           <div className="onboarding-guest" role="status">
             <p>
-              가입 가능한 이메일이라면 확인 링크를 보내드려요. 링크를 열어 인증한 뒤 닉네임과
-              연락처를 입력하면 가입이 끝나요.
+              가입 가능한 이메일로 확인 링크를 보냅니다. 링크를 열어 닉네임과 연락처를 등록하세요.
             </p>
             <p>이미 계정이 있거나 다른 기기에서 이메일을 확인했다면 로그인 화면을 이용해주세요.</p>
             <Link className="account-primary" href={login}>
@@ -79,9 +78,7 @@ export function EmailSignup({ returnTo }: { returnTo: string }) {
           </div>
         ) : (
           <>
-            <p className="onboarding-subtitle">
-              이메일을 로그인 아이디로 사용해요. 이메일 확인 후 기본정보를 입력해주세요.
-            </p>
+            <p className="onboarding-subtitle">이메일을 인증한 뒤 닉네임과 연락처를 등록하세요.</p>
             <form className="email-signup-form" method="post" onSubmit={submit} aria-busy={busy}>
               <fieldset disabled={busy}>
                 <label className="onboarding-field">
@@ -126,7 +123,7 @@ export function EmailSignup({ returnTo }: { returnTo: string }) {
               </fieldset>
             </form>
             <div className="login-help">
-              <Link href={login}>이미 계정이 있거나 카카오·구글로 가입하시나요?</Link>
+              <Link href={login}>이미 계정이 있거나 카카오나 구글로 가입하시나요?</Link>
             </div>
           </>
         )}

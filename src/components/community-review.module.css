@@ -1,0 +1,58 @@
+.preview {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.5rem;
+  padding-inline: clamp(1.25rem, 5vw, 4rem);
+  color: inherit;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.preview strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.mark {
+  justify-self: center;
+  inline-size: clamp(4rem, 8vw, 6rem);
+  color: var(--sl-accent);
+}
+
+@media (max-width: 720px) {
+  .preview strong {
+    font-size: 1rem;
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* The bookmark stays in its own corner, above the stretched post link. */
+.recruit:global(.ui-row) > button:global(.ui-row-action) {
+  position: absolute;
+}
+
+.recruit:not(:has(> :global(.sl-recruit__cover))) h3 {
+  padding-inline-end: 2.75rem;
+}
+
+.recruit :global(.sl-recruit__summary) {
+  min-height: 0;
+  padding-inline-end: 0;
+}
+
+.withIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.withIcon > svg {
+  flex-shrink: 0;
+}

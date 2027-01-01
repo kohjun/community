@@ -108,6 +108,10 @@ export const SOUND_EVENT_KEYS: readonly SoundEventKey[] = [
 /** Procedural (Web Audio) background loop moods. Each maps to a pattern in `audio/bgmMoods.ts`. */
 export type BgmMoodId =
   | "clockwork"
+  | "synthwave"
+  | "ice-rink"
+  | "witness"
+  | "secret-mission"
   | "arcade"
   | "noir-night"
   | "noir-day"
@@ -126,8 +130,8 @@ export interface GameBgmTrackConfig {
    * procedural loop with that file automatically on the next build / dev-server start.
    */
   key: string;
-  /** Procedural fallback loop played while no audio file exists for `key`. */
-  mood: BgmMoodId;
+  /** A null fallback leaves a file-only track silent when it cannot be decoded. */
+  mood: BgmMoodId | null;
   /** Explicit file path override (skips the `public/audio/bgm/<key>.*` lookup). */
   src?: string;
   /** Relative track gain (0..1) applied on top of the user's BGM volume. */
@@ -172,6 +176,25 @@ export const GAME_AUDIO_CONFIG: Record<string, GameAudioEntry> = {
       volume: 0.42,
       fadeInMs: 900,
       fadeOutMs: 600,
+    },
+    sfx: {},
+  },
+  racing: {
+    bgm: { key: "racing", mood: "synthwave", volume: 0.4, fadeInMs: 600 },
+  },
+  "ice-brawl": {
+    bgm: { key: "ice-brawl", mood: "ice-rink", volume: 0.38, fadeInMs: 600 },
+  },
+  witness: {
+    bgm: { key: "witness", mood: "witness", volume: 0.34, fadeInMs: 700 },
+  },
+  "secret-mission": {
+    bgm: { key: "secret-mission", mood: "secret-mission", volume: 0.22, fadeInMs: 1300 },
+  },
+  // Only the waiting room opts in. Recording, screening and replays stay silent.
+  foley: {
+    variants: {
+      lobby: { key: "foley", mood: null, volume: 0.28, fadeInMs: 650, fadeOutMs: 40 },
     },
     sfx: {},
   },

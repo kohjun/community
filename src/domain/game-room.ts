@@ -19,6 +19,24 @@ import {
   type MafiaView,
 } from "./mafia-game";
 import { SWITCHABLE_GAME_IDS } from "./game-room-switch";
+import { MAX_STEPS } from "./racing-engine";
+import type { RacingView } from "./racing-game";
+import type { IceBrawlView } from "./ice-brawl";
+import { WITNESS_TOTAL, type WitnessView } from "./witness";
+import {
+  SECRET_MIN,
+  SECRET_MAX,
+  SECRET_PER_PLAYER,
+  type SecretMissionView,
+} from "./secret-mission";
+import {
+  FOLEY_MIN,
+  FOLEY_MAX,
+  FOLEY_AWARDS,
+  FOLEY_CUES,
+  FOLEY_FILM_IDS,
+  type FoleyView,
+} from "./foley";
 import {
   DEFAULT_TEMPERATURE_SETTINGS,
   TEMPERATURE_MODES,
@@ -61,9 +79,15 @@ export const createGameRoomSchema = z
     ...clocktowerSettingsFields,
     ...mafiaSettingsFields,
     ...creativeSettingsFields,
+    foleyFilm: z.enum(FOLEY_FILM_IDS).optional(),
     gameType: z
       .enum([
         "clocktower",
+        "racing",
+        "ice-brawl",
+        "witness",
+        "secret-mission",
+        "foley",
         "snap-pang",
         "mafia",
         "lobby",
@@ -103,8 +127,17 @@ export const createGameRoomSchema = z
   .strict()
   .refine((v) => v.minPlayers <= v.capacity, "최소 인원은 정원 이하여야 해요.")
   .refine(
+    (v) => v.gameType !== "foley" || (v.minPlayers >= FOLEY_MIN && v.capacity <= FOLEY_MAX),
+    `효과음 제작소는 ${FOLEY_MIN}~${FOLEY_MAX}명으로 설정해주세요.`,
+  )
+  .refine(
     (v) =>
-      !["drawing", "clue", "snap-pang"].includes(v.gameType) ||
+      v.gameType !== "secret-mission" || (v.minPlayers >= SECRET_MIN && v.capacity <= SECRET_MAX),
+    `몰래 미션은 ${SECRET_MIN}~${SECRET_MAX}명으로 설정해주세요.`,
+  )
+  .refine(
+    (v) =>
+      !["drawing", "clue", "snap-pang", "racing", "ice-brawl"].includes(v.gameType) ||
       (v.capacity <= SNAP_PANG_MAX_PLAYERS &&
         (v.gameType !== "drawing" || v.minPlayers >= DRAWING_MODES[v.drawingMode].minimum)),
     "새 게임은 최대 12명이며 선택한 모드의 최소 인원이 필요해요.",
@@ -131,10 +164,44 @@ export type GameRoomSettings = z.output<typeof createGameRoomSchema>;
 const temperatureTurn = z.number().int().min(1).max(300);
 const temperatureValue = z.number().int().min(0).max(100);
 const temperatureSubmission = { turn: temperatureTurn, runId: gameRoomId };
+const missionSubmission = {
+  runId: gameRoomId,
+  index: z.number().int().min(0).lt(SECRET_PER_PLAYER),
+};
 export const gamePlayerActionSchema = z.discriminatedUnion("action", [
   ...snapPangPlayerActions,
   ...mafiaPlayerActions,
   ...creativePlayerActions,
+  z.strictObject({
+    action: z.literal("foley-vote"),
+    runId: gameRoomId,
+    votes: z.array(z.number().int().min(0).lt(FOLEY_CUES.length)).length(FOLEY_AWARDS.length),
+  }),
+  z.strictObject({
+    action: z.literal("mission-claim"),
+    ...missionSubmission,
+    targetId: gameRoomId.nullable(),
+  }),
+  z.strictObject({
+    action: z.literal("mission-confirm"),
+    ...missionSubmission,
+    playerId: gameRoomId,
+    accept: z.boolean(),
+  }),
+  z.strictObject({
+    action: z.literal("witness-answer"),
+    runId: gameRoomId,
+    turn: z.number().int().min(1).max(WITNESS_TOTAL),
+    choice: z.number().int().min(0).max(3),
+  }),
+  z.strictObject({
+    action: z.literal("racing-finish"),
+    runId: gameRoomId,
+    inputs: z
+      .string()
+      .max(MAX_STEPS)
+      .regex(/^[012]+$/),
+  }),
   z.strictObject({
     action: z.literal("temperature-guess"),
     ...temperatureSubmission,
@@ -236,6 +303,12 @@ export const gameHostActionSchema = z.discriminatedUnion("action", [
   snapPangHostActionSchema,
   clocktowerHostActionSchema,
   mafiaHostActionSchema,
+  z.strictObject({ action: z.literal("mission-review"), revision }),
+  z.strictObject({
+    action: z.enum(["foley-screen", "foley-results"]),
+    revision,
+    runId: gameRoomId,
+  }),
   z.strictObject({
     action: z.literal("creative-control"),
     revision,
@@ -283,6 +356,7 @@ export const gameHostActionSchema = z.discriminatedUnion("action", [
       action: z.literal("switch-game"),
       revision,
       gameType: z.enum(SWITCHABLE_GAME_IDS),
+      foleyFilm: z.enum(FOLEY_FILM_IDS).optional(),
       startImmediately: z.boolean().default(false),
     })
     .strict(),
@@ -303,6 +377,11 @@ export type GamePlayerStatus = "waiting" | "admitted" | "left" | "kicked";
 export type GameRoomView = {
   snapPang?: SnapPangView | null;
   clocktower?: ClocktowerView | null;
+  racing?: RacingView | null;
+  iceBrawl?: IceBrawlView | null;
+  witness?: WitnessView | null;
+  secretMission?: SecretMissionView | null;
+  foley?: FoleyView | null;
   mafia?: MafiaView | null;
   drawing?: DrawingView | null;
   clue?: ClueView | null;

@@ -76,7 +76,6 @@ export function AdmissionTicket({
           {ticket && image && (
             <>
               <div className="admission-ticket">
-                <span className="ops-eyebrow">SLIPER · EVENT PASS</span>
                 <h3>{ticket.title}</h3>
                 <img src={image} width={280} height={280} alt="행사 담당자에게 보여줄 QR 입장권" />
                 <strong>{ticket.attendeeName}</strong>

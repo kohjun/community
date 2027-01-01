@@ -9,14 +9,15 @@ import { SliperMark } from "./sliper-mark";
 import { AudienceToggle } from "./audience-toggle";
 import { DynamicHeaderSearch } from "./dynamic-search-box";
 
-/** Brand mark and wordmark shared by header and footer. */
-export function SiteBrand({ mark = true }: { mark?: boolean }) {
+export function SiteBrand({ wordmark = false }: { wordmark?: boolean }) {
   return (
     <Link className="sl-brand" href="/" aria-label="Sliper 홈">
-      {mark && <SliperMark className="sl-brand__mark" />}
-      <span className="sl-brand__word">
-        sliper<span className="sl-brand__dot">.</span>
-      </span>
+      <SliperMark className="sl-brand__mark" />
+      {wordmark && (
+        <span className="sl-brand__word">
+          sliper<span className="sl-brand__dot">.</span>
+        </span>
+      )}
     </Link>
   );
 }
@@ -39,7 +40,7 @@ export function SiteHeader({
       <div className="sl-header__inner">
         <div className="sl-header__top">
           <div className="sl-header__brand">
-            <SiteBrand mark />
+            <SiteBrand wordmark />
             <span className="sl-header__slogan">일상에 예능 한 스푼</span>
           </div>
           <div className="sl-header__search">{search ?? <DynamicHeaderSearch />}</div>

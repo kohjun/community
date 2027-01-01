@@ -15,16 +15,16 @@
   margin-bottom: 22px;
 }
 .ops-heading h1 {
-  font-size: 25px;
+  font-size: 24px;
   letter-spacing: -0.04em;
   margin: 8px 0;
 }
 .ops-heading p {
-  font-size: 14px;
+  font-size: var(--ui-label);
   color: #677588;
 }
 .ops-eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   color: #0879e9;
   font-weight: 750;
   letter-spacing: 0.05em;
@@ -38,7 +38,7 @@
 .ops-summary > div {
   padding: 16px 20px;
   border: 1px solid #e5edf7;
-  background: #f5f9ff;
+  background: #fff;
   border-radius: 12px;
 }
 .ops-summary small {
@@ -48,7 +48,7 @@
   margin-bottom: 8px;
 }
 .ops-summary strong {
-  font-size: 26px;
+  font-size: 28px;
   color: #126bc5;
 }
 .ops-summary strong span {
@@ -70,11 +70,11 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 17px;
+  font-size: 18px;
   margin-bottom: 12px;
 }
 .ops-card h3 {
-  font-size: 15px;
+  font-size: var(--ui-body);
   margin-bottom: 8px;
 }
 .ops-note {
@@ -87,7 +87,7 @@
 .ops-code {
   display: grid;
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 600;
 }
 .ops-card input,
@@ -99,7 +99,7 @@
   padding: 10px 12px;
   border: 1px solid #dce5ef;
   border-radius: 9px;
-  font-size: 16px;
+  font-size: var(--ui-body);
   color: #25384e;
   background: #fff;
   box-sizing: border-box;
@@ -141,7 +141,7 @@
   position: relative;
   overflow: hidden;
   cursor: pointer;
-  font-size: 13px !important;
+  font-size: var(--ui-caption) !important;
   display: inline-flex !important;
   align-items: center;
 }
@@ -155,17 +155,17 @@
 .ops-candidate {
   padding: 18px;
   border-radius: 12px;
-  background: #f0f7ff;
+  background: #fff;
   border: 1px solid #d9eafb;
   margin-top: 18px;
 }
 .ops-candidate h3 {
-  font-size: 22px;
+  font-size: 24px;
   margin: 10px 0;
 }
 .ops-candidate p,
 .ops-candidate small {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #536982;
   line-height: 1.7;
 }
@@ -174,7 +174,7 @@
   align-items: center;
   gap: 8px;
   color: #0b72d8;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   padding: 10px 0;
 }
 .ops-search {
@@ -192,11 +192,11 @@
 }
 .ops-roster strong {
   display: block;
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .ops-roster small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: #7a8798;
   margin-top: 5px;
 }
@@ -204,9 +204,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #ebf5ff;
+  background: #fff;
   color: #1871c4;
-  font-size: 11px;
+  font-size: 12px;
   padding: 5px 8px;
   border-radius: 6px;
   white-space: nowrap;
@@ -220,7 +220,7 @@
   justify-content: center;
   align-items: center;
   gap: 14px;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   margin-top: 18px;
 }
 .ops-payment-entry {
@@ -238,7 +238,7 @@
 .ops-tags span {
   font-size: 12px;
   color: #2976c1;
-  background: #f0f7ff;
+  background: #fff;
   padding: 6px 9px;
   border-radius: 6px;
 }
@@ -249,12 +249,12 @@
   margin: 15px 0;
 }
 .ops-payment-facts dt {
-  font-size: 11px;
+  font-size: 12px;
   color: #7d8a9b;
   margin-bottom: 5px;
 }
 .ops-payment-facts dd {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   margin: 0;
 }
 .ops-review-note {
@@ -264,11 +264,11 @@
   border-radius: 8px;
 }
 .ops-review-note small {
-  font-size: 11px;
+  font-size: 12px;
   color: #758496;
 }
 .ops-review-note p {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   white-space: pre-wrap;
   margin: 8px 0 0;
 }
@@ -280,7 +280,7 @@
   margin-top: 14px;
 }
 .ops-empty p {
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .ops-public-review {
   border-top: 1px solid #e6edf5;
@@ -292,26 +292,26 @@
   color: #25384c;
 }
 .ops-public-review p {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .ops-public-review small {
-  font-size: 11px;
+  font-size: 12px;
   color: #7d8b9b;
 }
 .ops-review-form {
   margin: 16px 0;
   border: 1px solid #e2edf8;
-  background: #f8fbff;
+  background: #fff;
   border-radius: 10px;
   padding: 15px;
 }
 .ops-review-form summary,
 .ops-code summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--ui-caption);
   color: #1476d5;
 }
 .admission-ticket-dialog {
@@ -321,14 +321,14 @@
 }
 .admission-ticket {
   border: 1px solid #e0ebf7;
-  background: #f9fcff;
+  background: #fff;
   padding: 20px;
   border-radius: 14px;
   margin: 15px 0;
   text-align: center;
 }
 .admission-ticket h3 {
-  font-size: 17px;
+  font-size: 18px;
   margin: 10px 0;
   overflow-wrap: anywhere;
 }
@@ -346,7 +346,7 @@
 }
 .admission-ticket small {
   color: #77889b;
-  font-size: 11px;
+  font-size: 12px;
 }
 .ops-code {
   margin-top: 16px;
@@ -361,10 +361,10 @@
   align-items: center;
   gap: 4px;
   color: #0879e9;
-  background: #edf6ff;
+  background: #fff;
   border-radius: 5px;
   padding: 4px 7px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .ops-page :focus-visible,
 .ops-card :focus-visible {
@@ -383,7 +383,7 @@
     gap: 10px;
   }
   .ops-heading h1 {
-    font-size: 21px;
+    font-size: var(--ui-title);
   }
   .ops-summary {
     gap: 7px;
@@ -392,7 +392,7 @@
     padding: 13px 12px;
   }
   .ops-summary strong {
-    font-size: 23px;
+    font-size: 24px;
   }
   .ops-page {
     padding-top: 12px;

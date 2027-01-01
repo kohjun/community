@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Check, Plus, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Check, Plus } from "lucide-react";
 import { TOPICS, topicUrl, topicsForTags } from "@/domain/topics";
 
 export function RelatedTopics({ tags }: { tags: readonly string[] }) {
@@ -16,8 +16,7 @@ export function RelatedTopics({ tags }: { tags: readonly string[] }) {
             href={topicUrl(topic.slug)}
             className="topic-connection-topic-link"
           >
-            {topic.title}
-            <ArrowUpRight size={13} aria-hidden="true" />
+            {topic.title} <ArrowUpRight size={13} aria-hidden="true" />
           </Link>
         ))}
       </div>
@@ -30,27 +29,40 @@ export function TopicTagPicker({
   onAddTag,
   disabled = false,
   maxTags = 5,
+  variant = "post",
 }: {
   tags: readonly string[];
   onAddTag: (tag: string) => void;
   disabled?: boolean;
   maxTags?: number;
+  variant?: "post" | "archive";
 }) {
+  const archive = variant === "archive";
   const connected = topicsForTags(tags);
   const selected = new Set(connected.map((topic) => topic.slug));
-  const full = tags.filter((tag) => tag.trim()).length >= maxTags;
+  const count = tags.filter((tag) => tag.trim()).length;
+  const full = count >= maxTags;
   return (
-    <section className="topic-connection-picker" aria-label="주제 연결">
+    <section
+      className={archive ? "marketplace-section" : "topic-connection-picker"}
+      aria-label={archive ? "관련 주제" : "주제 연결"}
+    >
       <div className="topic-connection-picker-heading">
-        <span className="topic-connection-label">
-          주제 연결 <small>선택</small>
-        </span>
+        {archive ? (
+          <h2>관련 주제</h2>
+        ) : (
+          <span className="topic-connection-label">
+            주제 연결 <small>선택</small>
+          </span>
+        )}
         <span className="topic-connection-limit">
-          {tags.filter((tag) => tag.trim()).length}/{maxTags}개 태그
+          {count}/{maxTags}개 태그
         </span>
       </div>
       <p className="topic-connection-description">
-        주제를 선택하면 연결에 필요한 태그가 추가돼요. 직접 입력한 태그는 그대로 유지돼요.
+        {archive
+          ? "태그를 추가하면 해당 주제에서 자료를 찾을 수 있어요."
+          : "주제를 선택하면 관련 태그가 추가돼요."}
       </p>
       <div className="topic-connection-choices">
         {TOPICS.map((topic) => {
@@ -77,8 +89,8 @@ export function TopicTagPicker({
       </div>
       <p className="topic-connection-preview" aria-live="polite">
         {connected.length
-          ? "연결될 주제: " + connected.map((topic) => topic.title).join(" · ")
-          : "현재 태그에 연결된 주제가 없어요. 필요한 주제만 선택해주세요."}
+          ? "연결될 주제: " + connected.map((topic) => topic.title).join(", ")
+          : "연결된 주제가 없어요."}
       </p>
       {full && (
         <p className="topic-connection-description">

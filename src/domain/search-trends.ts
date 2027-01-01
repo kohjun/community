@@ -17,13 +17,42 @@ export interface SearchSuggestionsResponse {
   updatedAt: string;
 }
 
+/** Suggested terms can include curated fallbacks. Display each once, without a ranking. */
+export function discoveryKeywords({
+  popular,
+  recommended,
+}: Pick<SearchSuggestionsResponse, "popular" | "recommended">) {
+  const terms = new Map<string, SearchKeywordItem>();
+  for (const item of [...popular, ...recommended]) {
+    const key = item.keyword.toLocaleLowerCase("ko-KR");
+    if (!terms.has(key)) terms.set(key, item);
+  }
+  return Array.from(terms.values());
+}
+
+/** Only observed post tags carry the "인기" badge. Fallback terms are suggestions. */
+export function discoveryGroups(
+  suggestions: Pick<SearchSuggestionsResponse, "popular" | "recommended">,
+  limit?: number,
+) {
+  const keywords = discoveryKeywords(suggestions).slice(0, limit);
+  return [
+    { title: "인기 태그", popular: true, items: keywords.filter((item) => item.badge === "인기") },
+    {
+      title: "추천 검색어",
+      popular: false,
+      items: keywords.filter((item) => item.badge !== "인기"),
+    },
+  ].filter((group) => group.items.length);
+}
+
 const DEFAULT_RECOMMENDED: ReadonlyArray<{
   keyword: string;
   badge: NonNullable<SearchKeywordItem["badge"]>;
   prompt: string;
 }> = [
   { keyword: "스냅 팡 3D", badge: "웹게임", prompt: "설치 없는 3D 카메라 파티 게임 '스냅 팡 3D'" },
-  { keyword: "추리", badge: "인기", prompt: "요즘 인기! '추리' 모임·룰북 찾아보기" },
+  { keyword: "추리", badge: "추천", prompt: "요즘 인기! '추리' 모임·룰북 찾아보기" },
   { keyword: "번개", badge: "모임", prompt: "이번 주말 가볍게 만나는 '번개' 검색" },
   { keyword: "파티", badge: "추천", prompt: "MT·연말 모임 필수 '파티' 기획·후기 검색" },
   { keyword: "MBTI", badge: "웹게임", prompt: "어색한 첫 만남 깨는 'MBTI' 게임·이야기" },
@@ -50,8 +79,7 @@ export function keywordSearchHref(keyword: string): string {
 }
 
 /**
- * Merges live DB-observed tags/topics with curated seasonal & SEO keywords into deduplicated
- * popular rankings, recommendation chips, and rotating dynamic search placeholders.
+ * Keep the ranking limited to observed topics. Presets can populate suggestions and placeholders only.
  */
 export function buildSearchSuggestions(
   liveKeywords: ReadonlyArray<{ keyword: string; badge?: SearchKeywordItem["badge"] }>,
@@ -74,51 +102,20 @@ export function buildSearchSuggestions(
     if (popular.length >= 8) break;
   }
 
-  for (const fallback of DEFAULT_RECOMMENDED) {
-    if (popular.length >= 8) break;
-    const key = fallback.keyword.toLocaleLowerCase("ko-KR");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    popular.push({
-      keyword: fallback.keyword,
-      badge: fallback.badge,
-      href: keywordSearchHref(fallback.keyword),
-    });
-  }
-
   const recommended: SearchKeywordItem[] = DEFAULT_RECOMMENDED.map((entry) => ({
     keyword: entry.keyword,
     badge: entry.badge,
     href: keywordSearchHref(entry.keyword),
   }));
 
-  const placeholderSeen = new Set<string>();
-  const placeholders: SearchPlaceholderItem[] = [];
-
-  // Lead with top 3 live trending terms, then blend curated discovery prompts.
-  for (const top of popular.slice(0, 3)) {
-    const key = top.keyword.toLocaleLowerCase("ko-KR");
-    if (placeholderSeen.has(key)) continue;
-    placeholderSeen.add(key);
-    const matchedCurated = DEFAULT_RECOMMENDED.find(
-      (entry) => entry.keyword.toLocaleLowerCase("ko-KR") === key,
-    );
-    placeholders.push({
-      keyword: top.keyword,
-      prompt: matchedCurated?.prompt ?? `지금 인기 검색어 '${top.keyword}' 찾아보기`,
+  const placeholders = discoveryKeywords({ popular: popular.slice(0, 3), recommended })
+    .slice(0, 7)
+    .map(({ keyword }) => {
+      const prompt = DEFAULT_RECOMMENDED.find(
+        (entry) => entry.keyword.toLocaleLowerCase("ko-KR") === keyword.toLocaleLowerCase("ko-KR"),
+      )?.prompt;
+      return { keyword, prompt: prompt ?? "지금 인기 검색어 '" + keyword + "' 찾아보기" };
     });
-  }
-
-  for (const entry of DEFAULT_RECOMMENDED) {
-    if (placeholders.length >= 7) break;
-    const key = entry.keyword.toLocaleLowerCase("ko-KR");
-    if (placeholderSeen.has(key)) continue;
-    placeholderSeen.add(key);
-    placeholders.push({
-      keyword: entry.keyword,
-      prompt: entry.prompt,
-    });
-  }
 
   return {
     popular,

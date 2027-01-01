@@ -8,9 +8,9 @@
   overflow: hidden;
   border: 1px solid #e6eef8;
   border-radius: 50%;
-  background: #eff6ff;
+  background: #fff;
   color: #0a84fe;
-  font-size: 20px;
+  font-size: var(--ui-title);
   line-height: 1;
 }
 .member-avatar > img {
@@ -34,7 +34,7 @@
   padding: 16px;
   border: 1px solid #e7ecf2;
   border-radius: 12px;
-  background: #fafcff;
+  background: #fff;
 }
 .profile-photo-preview {
   width: 56px;
@@ -45,14 +45,14 @@
   min-width: 0;
 }
 .profile-photo-editor-body > .field-label {
-  font-size: 13px;
+  font-size: var(--ui-caption);
   font-weight: 600;
 }
 .profile-photo-editor-body > small {
   display: block;
   margin-top: 8px;
   color: #69788c;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .profile-photo-actions {
@@ -87,7 +87,7 @@
 
 .profile-avatar-picker {
   margin: 0 0 20px;
-  border: 1px solid var(--sl-accent-line);
+  border: 1px solid var(--ui-control-line);
   border-radius: 12px;
   background: var(--sl-paper);
 }
@@ -118,11 +118,11 @@
   display: grid;
   gap: 2px;
   color: var(--sl-ink);
-  font-size: 13px;
+  font-size: var(--ui-caption);
 }
 .profile-avatar-picker__summary small {
   color: var(--sl-ink-3);
-  font-size: 11px;
+  font-size: 12px;
 }
 .profile-avatar-picker > fieldset {
   min-inline-size: 0;

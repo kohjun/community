@@ -7,7 +7,7 @@ import {
   getProfileAvatar,
   type ProfileAvatar,
 } from "@/domain/profile-avatars";
-import { MemberAvatar } from "./member-avatar";
+import { AvatarSymbol, MemberAvatar } from "./member-avatar";
 
 export function ProfileAvatarPicker({
   value,
@@ -38,7 +38,7 @@ export function ProfileAvatarPicker({
           {"src" in option ? (
             <img src={option.src} alt="" width={48} height={48} loading="lazy" decoding="async" />
           ) : (
-            option.symbol
+            <AvatarSymbol id={option.id} />
           )}
           <Check className="profile-avatar-choice__check" size={15} />
         </span>

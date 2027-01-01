@@ -1,4 +1,7 @@
 "use client";
+import { ChevronRight } from "lucide-react";
+import { formatDate, formatNumber } from "@/lib/ui-format";
+import { useFilterParam } from "@/lib/use-filter-param";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
@@ -11,19 +14,13 @@ import {
   MapPin,
   Camera,
   Trash2,
-  ChevronRight,
   Settings2,
   UserRound,
 } from "lucide-react";
 import { CATEGORIES } from "@/domain/categories";
 import { activityLevel } from "@/domain/boards";
 import { profileInputSchema } from "@/domain/validation";
-import {
-  isProfileReadyForApplication,
-  type MyProfile,
-  type ProfileAgeBand,
-  type ProfileGender,
-} from "@/domain/profile";
+import { isProfileReadyForApplication, type MyProfile } from "@/domain/profile";
 import { communityRequest } from "@/lib/api-client";
 import { prepareImageForUpload } from "@/lib/image-precompression";
 import { RequestSequence } from "@/lib/request-sequence";
@@ -34,6 +31,7 @@ import { ParticipationShell } from "./participation-shell";
 import { TestAccountControls } from "./test-account-controls";
 import { PushSettings } from "./push-settings";
 import { MemberAvatar } from "./member-avatar";
+import { ProfilePrivateFields } from "./member-choice";
 import { ProfileAvatarPicker } from "./profile-avatar-picker";
 import { useReadPosts } from "@/lib/use-read-posts";
 import { MyPageNavigation } from "./workspace-navigation";
@@ -47,10 +45,14 @@ const profileRequest = (
 export function MyPage({ initial }: { initial: MyProfile }) {
   const readPosts = useReadPosts();
   const [profile, setProfile] = useState(initial),
-    [tab, setTab] = useState("posts"),
     [editing, setEditing] = useState(false),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
+  const [tab, setTab] = useFilterParam<string>(
+    "activity",
+    ["posts", "comments", "saved", "points"],
+    "posts",
+  );
   const [photoBusy, setPhotoBusy] = useState<"prepare" | "upload" | "remove" | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const photoPreparation = useRef<AbortController | null>(null);
@@ -101,11 +103,10 @@ export function MyPage({ initial }: { initial: MyProfile }) {
       if (sequence.current.isCurrent(token)) {
         setProfile(next);
         setEditing(false);
-        setMessage("프로필을 저장했어요.");
       }
     } catch (e) {
       if (sequence.current.isCurrent(token))
-        setMessage(e instanceof Error ? e.message : "저장 실패");
+        setMessage(e instanceof Error ? e.message : "프로필을 저장하지 못했습니다.");
     } finally {
       saving.current = false;
       if (sequence.current.isCurrent(token)) setBusy(false);
@@ -146,7 +147,6 @@ export function MyPage({ initial }: { initial: MyProfile }) {
       );
       if (sequence.current.isCurrent(token)) {
         setProfile(updated);
-        setMessage(file ? "프로필 사진을 저장했어요." : "프로필 사진을 삭제했어요.");
       }
     } catch (error) {
       if (sequence.current.isCurrent(token))
@@ -162,6 +162,7 @@ export function MyPage({ initial }: { initial: MyProfile }) {
   }
   const ready = isProfileReadyForApplication(profile);
   const openEditor = () => {
+    setMessage("");
     setDraft({
       nickname: profile.nickname,
       phoneNumber: profile.phoneNumber ?? "",
@@ -192,7 +193,7 @@ export function MyPage({ initial }: { initial: MyProfile }) {
                 Lv.{level.level} {level.name}
               </span>
             </div>
-            <p className={styles.bio}>{profile.bio || "나를 소개하는 한 줄을 남겨보세요."}</p>
+            {profile.bio && <p className={styles.bio}>{profile.bio}</p>}
             {(profile.region || profile.interests.length > 0) && (
               <div className={styles.tags}>
                 {profile.region && (
@@ -208,7 +209,12 @@ export function MyPage({ initial }: { initial: MyProfile }) {
             )}
           </div>
           <div className={styles.profileActions}>
-            <Button variant="outline" onClick={openEditor}>
+            <Button
+              variant="outline"
+              aria-expanded={editing}
+              aria-controls={editing ? "profile-editor" : undefined}
+              onClick={openEditor}
+            >
               <Pencil size={15} aria-hidden="true" />
               {editing ? "편집 닫기" : "프로필 편집"}
             </Button>
@@ -222,8 +228,7 @@ export function MyPage({ initial }: { initial: MyProfile }) {
         {!ready && (
           <Link className={styles.notice} href="/signup?returnTo=%2Fmypage">
             <span>
-              <strong>기본정보를 입력하면 모임에 신청할 수 있어요</strong>
-              <small>연락처와 기본정보가 아직 비어 있어요.</small>
+              <strong>모임 신청에 필요한 기본 정보 입력</strong>
             </span>
             <ChevronRight size={18} aria-hidden="true" />
           </Link>
@@ -233,7 +238,7 @@ export function MyPage({ initial }: { initial: MyProfile }) {
           <div className={styles.pointsTop}>
             <span>활동점수</span>
             <strong>
-              {profile.points}
+              {formatNumber(profile.points)}
               <small>P</small>
             </strong>
           </div>
@@ -249,8 +254,8 @@ export function MyPage({ initial }: { initial: MyProfile }) {
           </div>
           <p className={styles.pointsNext}>
             {level.next
-              ? `${level.next.name}까지 ${level.next.threshold - profile.points}P`
-              : "최고 레벨 달성!"}
+              ? `${level.next.name}까지 ${formatNumber(level.next.threshold - profile.points)}P`
+              : "최고 레벨"}
           </p>
           <div className={styles.stats}>
             {[
@@ -260,7 +265,7 @@ export function MyPage({ initial }: { initial: MyProfile }) {
               { label: "방문한 날", value: profile.counts.visits },
             ].map((item) => (
               <div key={item.label}>
-                <strong>{item.value}</strong>
+                <strong>{formatNumber(item.value)}</strong>
                 <span>{item.label}</span>
               </div>
             ))}
@@ -268,11 +273,17 @@ export function MyPage({ initial }: { initial: MyProfile }) {
         </section>
 
         {editing && (
-          <section className="profile-edit-panel">
+          <section className="profile-edit-panel" id="profile-editor">
             <div className="section-heading">
               <h2>프로필과 기본 정보</h2>
-              <button aria-label="프로필 편집 닫기" onClick={() => setEditing(false)}>
-                <X size={18} />
+              <button
+                aria-label="프로필 편집 닫기"
+                onClick={() => {
+                  setEditing(false);
+                  setMessage("");
+                }}
+              >
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={save}>
@@ -288,7 +299,7 @@ export function MyPage({ initial }: { initial: MyProfile }) {
                     <span className="field-label">프로필 사진</span>
                     <div className="profile-photo-actions">
                       <button type="button" onClick={() => photoInput.current?.click()}>
-                        <Camera size={14} />
+                        <Camera size={14} aria-hidden="true" />
                         {photoBusy === "prepare"
                           ? "사진 준비 중…"
                           : photoBusy === "upload"
@@ -303,13 +314,13 @@ export function MyPage({ initial }: { initial: MyProfile }) {
                           onClick={() => void updatePhoto()}
                           aria-label="프로필 사진 삭제"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden="true" />
                           {photoBusy === "remove" ? "삭제 중…" : "삭제"}
                         </button>
                       )}
                     </div>
                     <small>
-                      최대 5MB · 용량을 줄여 자동 저장해요. 움직이는 사진은 첫 장면만 저장돼요.
+                      최대 5MB, 용량을 줄여 자동 저장해요. 움직이는 사진은 첫 장면만 저장돼요.
                     </small>
                   </div>
                   <input
@@ -347,7 +358,7 @@ export function MyPage({ initial }: { initial: MyProfile }) {
                     활동 지역{" "}
                     <input
                       maxLength={80}
-                      placeholder="서울 · 성수"
+                      placeholder="서울 성수"
                       value={draft.region}
                       onChange={(event) =>
                         setDraft((current) => ({ ...current, region: event.target.value }))
@@ -355,75 +366,44 @@ export function MyPage({ initial }: { initial: MyProfile }) {
                     />
                   </label>
                 </div>
-                <div className="form-grid">
-                  <label className="field-label">
-                    휴대폰 번호
-                    <input
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      maxLength={40}
-                      placeholder="010-1234-5678"
-                      value={draft.phoneNumber}
-                      onChange={(event) =>
-                        setDraft((current) => ({ ...current, phoneNumber: event.target.value }))
-                      }
-                    />
-                  </label>
-                  <label className="field-label">
-                    연령대 <small>선택 · 비공개</small>
-                    <select
-                      value={draft.ageBand ?? ""}
-                      onChange={(event) =>
-                        setDraft((current) => ({
-                          ...current,
-                          ageBand: (event.target.value || null) as ProfileAgeBand | null,
-                        }))
-                      }
-                    >
-                      <option value="">선택 안 함</option>
-                      <option value="20s">20대</option>
-                      <option value="30s">30대</option>
-                      <option value="40s">40대</option>
-                      <option value="50plus">50대 이상</option>
-                    </select>
-                  </label>
-                </div>
+                <label className="field-label">
+                  휴대폰 번호
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    maxLength={40}
+                    placeholder="010-1234-5678"
+                    value={draft.phoneNumber}
+                    onChange={(event) =>
+                      setDraft((current) => ({ ...current, phoneNumber: event.target.value }))
+                    }
+                  />
+                </label>
                 <p className="profile-contact-note">
                   모임 신청 때 내 연락처가 자동으로 사용돼요. 번호를 바꾸면 기존 문자 인증은
                   해제돼요. 현재 문자 인증은 준비 중이며, 번호 형식만 확인해요.
                 </p>
-                <label className="field-label">
-                  성별 <small>선택 · 비공개</small>
-                  <select
-                    value={draft.gender ?? ""}
-                    onChange={(event) =>
-                      setDraft((current) => ({
-                        ...current,
-                        gender: (event.target.value || null) as ProfileGender | null,
-                      }))
-                    }
-                  >
-                    <option value="">선택 안 함</option>
-                    <option value="female">여성</option>
-                    <option value="male">남성</option>
-                    <option value="other">그 외</option>
-                  </select>
-                </label>
+                <ProfilePrivateFields
+                  value={draft}
+                  onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+                />
                 <label className="field-label">
                   자기소개
                   <textarea
                     maxLength={300}
                     rows={3}
                     value={draft.bio}
-                    placeholder="어떤 즐거움을 좋아하나요?"
+                    placeholder="자기소개를 입력하세요"
                     onChange={(event) =>
                       setDraft((current) => ({ ...current, bio: event.target.value }))
                     }
                   />
                 </label>
-                <label className="field-label">관심사</label>
-                <div className="interest-picker">
+                <span className="field-label" id="profile-interests">
+                  관심사
+                </span>
+                <div className="interest-picker" role="group" aria-labelledby="profile-interests">
                   {CATEGORIES.map((category) => (
                     <button
                       key={category.slug}
@@ -443,8 +423,13 @@ export function MyPage({ initial }: { initial: MyProfile }) {
                     </button>
                   ))}
                 </div>
+                {message && (
+                  <p className="participation-error" role="alert">
+                    {message}
+                  </p>
+                )}
                 <Button type="submit">
-                  <Check size={16} />
+                  <Check size={16} aria-hidden="true" />
                   {busy && !photoBusy ? "저장 중…" : "프로필 저장"}
                 </Button>
               </fieldset>
@@ -452,7 +437,7 @@ export function MyPage({ initial }: { initial: MyProfile }) {
           </section>
         )}
         <section className="my-activity">
-          <div className="my-tabs">
+          <div className="my-tabs ui-segments" role="group" aria-label="내 활동">
             {[
               { value: "posts", label: "내 글", icon: Pencil },
               { value: "comments", label: "내 댓글", icon: MessageCircle },
@@ -461,11 +446,10 @@ export function MyPage({ initial }: { initial: MyProfile }) {
             ].map((item) => (
               <button
                 key={item.value}
-                className={tab === item.value ? "active" : ""}
                 aria-pressed={tab === item.value}
                 onClick={() => setTab(item.value)}
               >
-                <item.icon size={15} />
+                <item.icon size={15} aria-hidden="true" />
                 {item.label}
               </button>
             ))}
@@ -473,7 +457,7 @@ export function MyPage({ initial }: { initial: MyProfile }) {
           {(tab === "posts" || tab === "saved") && (
             <div className="my-post-list">
               {(tab === "posts" ? profile.recentPosts : profile.savedPosts).map((post) => (
-                <Link key={post.id} href={`/?post=${post.id}`}>
+                <Link key={post.id} href={`/posts/${post.id}`}>
                   <span>{post.kind === "후기" ? "이야기" : post.kind}</span>
                   <strong
                     className={cn(readPosts.includes(post.id.toLowerCase()) && "title-is-read")}
@@ -484,25 +468,23 @@ export function MyPage({ initial }: { initial: MyProfile }) {
                     )}
                   </strong>
                   <small>
-                    {post.time} · 댓글 {post.comments}
+                    {post.time} <span>댓글 {formatNumber(post.comments)}</span>
                   </small>
                 </Link>
               ))}
               {!(tab === "posts" ? profile.recentPosts : profile.savedPosts).length && (
                 <p className="account-list-empty">
-                  {tab === "posts"
-                    ? "첫 이야기를 커뮤니티에 남겨보세요."
-                    : "좋아하는 이야기를 북마크에 담아보세요."}
+                  {tab === "posts" ? "작성한 글이 없어요." : "북마크한 글이 없어요."}
                 </p>
               )}
               {tab === "posts" && profile.counts.posts > 20 && (
                 <Link href="/?view=mine" className="my-more">
-                  내 글 모두 보기 →
+                  내 글 모두 보기
                 </Link>
               )}
               {tab === "saved" && profile.counts.bookmarks > 20 && (
                 <Link href="/?view=bookmarks" className="my-more">
-                  북마크 모두 보기 →
+                  북마크 모두 보기
                 </Link>
               )}
             </div>
@@ -510,7 +492,7 @@ export function MyPage({ initial }: { initial: MyProfile }) {
           {tab === "comments" && (
             <div className="my-post-list">
               {profile.recentComments.map((comment) => (
-                <Link key={comment.id} href={`/?post=${comment.postId}`}>
+                <Link key={comment.id} href={`/posts/${comment.postId}`}>
                   <small
                     className={cn(
                       readPosts.includes(comment.postId.toLowerCase()) && "title-is-read",
@@ -522,15 +504,11 @@ export function MyPage({ initial }: { initial: MyProfile }) {
                     )}
                   </small>
                   <strong>{comment.body.slice(0, 140)}</strong>
-                  <small>
-                    {new Date(comment.createdAt).toLocaleDateString("ko-KR", {
-                      timeZone: "Asia/Seoul",
-                    })}
-                  </small>
+                  <small>{formatDate(comment.createdAt)}</small>
                 </Link>
               ))}
               {!profile.recentComments.length && (
-                <p className="account-list-empty">다른 사람의 이야기에 한마디를 보태보세요.</p>
+                <p className="account-list-empty">작성한 댓글이 없어요.</p>
               )}
             </div>
           )}
@@ -542,16 +520,12 @@ export function MyPage({ initial }: { initial: MyProfile }) {
                     {ACTIVITY_REWARDS[item.reason as keyof typeof ACTIVITY_REWARDS]?.label ??
                       item.reason}
                   </span>
-                  <small>
-                    {new Date(item.createdAt).toLocaleDateString("ko-KR", {
-                      timeZone: "Asia/Seoul",
-                    })}
-                  </small>
-                  <strong>+{item.points}P</strong>
+                  <small>{formatDate(item.createdAt)}</small>
+                  <strong className="ui-number">+{formatNumber(item.points)}P</strong>
                 </div>
               ))}
               {!profile.history.length && (
-                <p className="account-list-empty">다음 참여부터 활동점수가 쌓여요.</p>
+                <p className="account-list-empty">아직 점수 기록이 없어요.</p>
               )}
             </div>
           )}
@@ -562,7 +536,7 @@ export function MyPage({ initial }: { initial: MyProfile }) {
         <details className={styles.settings}>
           <summary>
             <Settings2 size={16} aria-hidden="true" />
-            알림 · 계정 설정
+            알림과 계정 설정
           </summary>
           <div className={styles.settingsBody}>
             <PushSettings />
@@ -573,30 +547,20 @@ export function MyPage({ initial }: { initial: MyProfile }) {
               </div>
               <div>
                 <dt>가입일</dt>
-                <dd>
-                  {new Date(profile.joinedAt).toLocaleDateString("ko-KR", {
-                    timeZone: "Asia/Seoul",
-                  })}
-                </dd>
+                <dd>{formatDate(profile.joinedAt)}</dd>
               </div>
             </dl>
             <p className={styles.pointsGuide}>
-              활동점수: 글 +{ACTIVITY_REWARDS.post.points}P · 댓글 +
-              {ACTIVITY_REWARDS.comment.points}P · 투표 +{ACTIVITY_REWARDS.vote.points}P · 하루 방문
-              +{ACTIVITY_REWARDS.visit.points}P (일별 한도 있음)
+              활동점수: 글 +{ACTIVITY_REWARDS.post.points}P, 댓글 +{ACTIVITY_REWARDS.comment.points}
+              P, 투표 +{ACTIVITY_REWARDS.vote.points}P, 하루 방문 +{ACTIVITY_REWARDS.visit.points}P
+              (일별 한도 있음)
             </p>
             <TestAccountControls />
             <Link href="/settings/account" className={styles.textLink}>
-              계정 · 신고 · 차단 관리
-              <ChevronRight size={14} aria-hidden="true" />
+              계정, 신고, 차단 관리 <ChevronRight size={14} aria-hidden="true" />
             </Link>
           </div>
         </details>
-        {message && (
-          <div className="toast" role="status">
-            {message}
-          </div>
-        )}
       </div>
     </ParticipationShell>
   );

@@ -11,11 +11,11 @@ export default async function Page() {
       <ParticipationShell>
         <section className="participation-card inbox-login">
           <span className="inbox-empty-icon">
-            <Bell size={24} />
+            <Bell size={24} aria-hidden="true" />
           </span>
-          <h1>나의 새로운 소식을 모아봐요</h1>
-          <p>댓글, 모임 공지와 구독한 모집 소식을 한곳에서 확인하세요.</p>
-          <Link className="participation-primary" href="/login">
+          <h1>알림함</h1>
+          <p>로그인하면 댓글과 모임 소식을 확인할 수 있습니다.</p>
+          <Link className="participation-primary" href="/login?returnTo=%2Fnotifications">
             로그인하고 알림 확인
           </Link>
         </section>

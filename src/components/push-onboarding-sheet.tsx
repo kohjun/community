@@ -155,8 +155,7 @@ export function PushOnboardingSheet({
         <header className="push-onboarding-heading">
           {installation && (
             <span className="push-onboarding-step-label">
-              <Smartphone size={13} aria-hidden="true" />
-              1. 홈 화면에 추가 <span aria-hidden="true">·</span> 2. 알림 허용
+              <Smartphone size={13} aria-hidden="true" />홈 화면에 추가한 뒤 알림을 허용하세요.
             </span>
           )}
           <DialogTitle className="push-onboarding-title">{title}</DialogTitle>
@@ -218,13 +217,13 @@ export function PushOnboardingSheet({
             <div>
               <strong>
                 {ios
-                  ? "iPhone·iPad 설정에서 알림을 켜주세요"
+                  ? "iPhone과 iPad 설정에서 알림을 켜주세요"
                   : "브라우저의 알림 권한을 확인해주세요"}
               </strong>
               <p>
                 {ios
-                  ? "설정 → 알림 → Sliper → 알림 허용을 켜주세요. 이후 홈 화면의 Sliper로 돌아오세요."
-                  : `${browserLabel}의 사이트 설정 → 알림에서 Sliper를 허용해주세요. 휴대폰 설정에서 브라우저 앱의 알림도 켜져 있어야 해요.`}
+                  ? "설정의 알림 메뉴에서 Sliper를 선택하고 알림을 허용하세요. 이후 홈 화면의 Sliper로 돌아오세요."
+                  : `${browserLabel}의 사이트 설정의 알림 메뉴에서 Sliper를 허용해주세요. 휴대폰 설정에서 브라우저 앱의 알림도 켜져 있어야 해요.`}
               </p>
               <small>기기와 브라우저 버전에 따라 설정 메뉴의 이름이 다를 수 있어요.</small>
             </div>
@@ -341,7 +340,7 @@ export function PushOnboardingSheet({
           disabled={busy}
           onClick={onClose}
         >
-          다음에 할게요 · 7일 동안 숨기기
+          7일 동안 숨기기
         </Button>
         {phase === "permission" && (
           <p className="push-onboarding-footnote">

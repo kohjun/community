@@ -1,10 +1,13 @@
 "use client";
+import { ArrowUpRight } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useFilterParam } from "@/lib/use-filter-param";
+import { formatDateTime } from "@/lib/ui-format";
 import { loginHref } from "@/domain/login-return";
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  ArrowUpRight,
   CalendarDays,
   BookOpenCheck,
   Check,
@@ -74,17 +77,9 @@ const emptyDraft = (): Draft => ({
 });
 const categoryName = (slug: string) =>
   CATEGORIES.find((category) => category.slug === slug)?.name ?? "이벤트";
-const spaceNames = { indoor: "실내", outdoor: "야외", mixed: "실내 · 야외" };
+const spaceNames = { indoor: "실내", outdoor: "야외", mixed: "실내외" };
 function eventDate(value: string | null) {
-  if (!value) return "일정 미정";
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: "Asia/Seoul",
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
+  return formatDateTime(value) || "일정 미정";
 }
 function publicWebsite(value: string | null) {
   if (!value) return null;
@@ -130,11 +125,23 @@ export function EventMapCommunity({
   initialSelection?: string | null;
 }) {
   const [snapshot, setSnapshot] = useState(initial);
-  const [mode, setMode] = useState<Mode>("all");
+  const [mode, setMode] = useFilterParam<Mode>("meetupType", ["all", "event", "lightning"], "all");
   const [mobileView, setMobileView] = useState<"map" | "list">(clientId ? "map" : "list");
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("all");
-  const [freeOnly, setFreeOnly] = useState(false);
+  const searchParams = useSearchParams();
+  const query = (searchParams.get("q") ?? "").slice(0, 100);
+  function setQuery(value: string) {
+    const url = new URL(window.location.href);
+    if (value) url.searchParams.set("q", value);
+    else url.searchParams.delete("q");
+    window.history.replaceState(null, "", url);
+  }
+  const [category, setCategory] = useFilterParam<string>(
+    "category",
+    ["all", ...categories.map((item) => item.slug)],
+    "all",
+  );
+  const [price, setPrice] = useFilterParam("freeOnly", ["false", "true"], "false");
+  const freeOnly = price === "true";
   const [mapBounds, setMapBounds] = useState<MapBounds | null>(null);
   const [useMapArea, setUseMapArea] = useState(false);
   const [focusPoint, setFocusPoint] = useState<MapPoint | null>(initialFocus);
@@ -145,7 +152,6 @@ export function EventMapCommunity({
   const [detailError, setDetailError] = useState("");
   const [mutationError, setMutationError] = useState("");
   const [mutating, setMutating] = useState(false);
-  const [notice, setNotice] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [editing, setEditing] = useState<CommunityVenue | null>(null);
@@ -364,7 +370,7 @@ export function EventMapCommunity({
     event.preventDefault();
     if (mutationBusy.current) return;
     if (!draft.point) {
-      setFormError("주소·지도에서 모임 장소를 선택해주세요.");
+      setFormError("지도에서 모임 장소를 선택하세요.");
       return;
     }
     const tags = [
@@ -431,7 +437,6 @@ export function EventMapCommunity({
       setMobileView("map");
       setFocusPoint({ latitude: next.latitude, longitude: next.longitude });
       setFormOpen(false);
-      setNotice(editing ? "장소 정보를 수정했어요." : "우리의 이벤트 맵에 새 장소를 추가했어요.");
       refresh();
     } catch (error) {
       if (mounted.current && token === mutationSequence.current && !controller.signal.aborted) {
@@ -481,7 +486,6 @@ export function EventMapCommunity({
         setSelectedId(null);
         setDetail(null);
         setDeleteOpen(false);
-        setNotice("장소를 삭제했어요.");
       } else {
         const next = await appRequest<CommunityVenue>(
           `/api/event-map/${venue.id}/recommend`,
@@ -528,11 +532,10 @@ export function EventMapCommunity({
       <section className="event-map-page">
         <header className="event-map-heading">
           <div>
-            <span>
-              <MapPin size={15} /> 함께 만드는 이벤트 맵
-            </span>
-            <h1>이벤트 맵</h1>
-            <p>지금 모집 중인 이벤트·행사와 번개·모임을 찾아보세요.</p>
+            <h1>
+              <MapPin size={22} aria-hidden="true" /> 이벤트 맵
+            </h1>
+            <p>지역이나 장소로 모집 중인 모임을 찾으세요.</p>
           </div>
           {canWrite ? (
             <button className="emap-primary" onClick={() => begin()}>
@@ -544,15 +547,6 @@ export function EventMapCommunity({
             </Link>
           )}
         </header>
-        {notice && (
-          <div className="emap-notice" role="status">
-            <Check size={16} />
-            {notice}
-            <button aria-label="안내 닫기" onClick={() => setNotice("")}>
-              <X size={16} />
-            </button>
-          </div>
-        )}
         <div
           className={`emap-workspace${showDetail ? " has-detail" : ""}`}
           data-mobile-view={mobileView}
@@ -575,7 +569,7 @@ export function EventMapCommunity({
                 </button>
               )}
             </div>
-            <div className="emap-modes" role="group" aria-label="지도에 표시할 항목">
+            <div className="emap-modes ui-segments" role="group" aria-label="지도에 표시할 항목">
               {(
                 [
                   { value: "all", label: "전체" },
@@ -587,7 +581,6 @@ export function EventMapCommunity({
                   key={item.value}
                   type="button"
                   aria-pressed={mode === item.value}
-                  className={mode === item.value ? "is-active" : ""}
                   onClick={() => {
                     if (mode === item.value) return;
                     setMode(item.value);
@@ -621,9 +614,16 @@ export function EventMapCommunity({
                 type="button"
                 aria-pressed={freeOnly}
                 className={freeOnly ? "is-active" : ""}
-                onClick={() => setFreeOnly((value) => !value)}
+                onClick={() => setPrice(freeOnly ? "false" : "true")}
               >
-                {freeOnly && <Check size={13} />} 무료·사전 결제 없음
+                {freeOnly ? (
+                  <>
+                    <Check size={13} aria-hidden="true" /> 사전 결제 없음
+                    <X size={13} aria-hidden="true" />
+                  </>
+                ) : (
+                  "사전 결제 없음"
+                )}
               </button>
               {mapBounds && (
                 <button
@@ -652,24 +652,26 @@ export function EventMapCommunity({
               </div>
             )}
           </div>
-          <div className="emap-mobile-view" role="group" aria-label="이벤트 맵 보기 방식">
+          <div
+            className="emap-mobile-view ui-segments"
+            role="group"
+            aria-label="이벤트 맵 보기 방식"
+          >
             <button
               type="button"
-              className={mobileView === "map" ? "is-active" : ""}
               aria-pressed={mobileView === "map"}
               aria-controls="emap-map-panel"
               onClick={() => setMobileView("map")}
             >
-              <MapIcon size={17} /> 지도 보기
+              <MapIcon size={17} aria-hidden="true" /> 지도 보기
             </button>
             <button
               type="button"
-              className={mobileView === "list" ? "is-active" : ""}
               aria-pressed={mobileView === "list"}
               aria-controls="emap-list-panel"
               onClick={() => setMobileView("list")}
             >
-              <List size={17} /> 목록 보기
+              <List size={17} aria-hidden="true" /> 목록 보기
               <span>{snapshot.totalEvents}</span>
             </button>
           </div>
@@ -805,7 +807,7 @@ export function EventMapCommunity({
               {selectedVenue && (
                 <>
                   <div className="emap-detail-kicker">
-                    <MapPin size={14} /> 공유 장소 · {categoryName(selectedVenue.categorySlug)}
+                    <MapPin size={14} /> 공유 장소 {categoryName(selectedVenue.categorySlug)}
                     <span>{selectedVenue.isFree ? "무료" : "유료"}</span>
                   </div>
                   <h2>{selectedVenue.name}</h2>
@@ -817,7 +819,7 @@ export function EventMapCommunity({
                       rel="noopener noreferrer"
                       aria-label="네이버 지도에서 장소 확인"
                     >
-                      네이버 지도 <ArrowUpRight size={13} />
+                      네이버 지도 <ArrowUpRight size={13} aria-hidden="true" />
                     </a>
                   </p>
                   <p className="emap-detail-description">{selectedVenue.description}</p>
@@ -952,15 +954,11 @@ export function EventMapCommunity({
           }}
         >
           <div className="emap-form-header">
-            <span>
-              <MapPin size={16} /> 우리의 지도에 한 곳 더
-            </span>
             <DialogTitle ref={formHeading} tabIndex={-1}>
+              <MapPin size={16} aria-hidden="true" />
               {editing ? "장소 정보 수정" : "이벤트 장소 공유하기"}
             </DialogTitle>
-            <DialogDescription>
-              함께 놀기 좋은 장소를 알려주세요. 공개된 장소와 정확한 위치를 등록해요.
-            </DialogDescription>
+            <DialogDescription>공개된 장소의 이름과 정확한 위치를 입력하세요.</DialogDescription>
           </div>
           <form className="emap-form" onSubmit={submit}>
             <fieldset disabled={submitting}>
@@ -1022,17 +1020,21 @@ export function EventMapCommunity({
                   >
                     <option value="indoor">실내</option>
                     <option value="outdoor">야외</option>
-                    <option value="mixed">실내 · 야외</option>
+                    <option value="mixed">실내외</option>
                   </select>
                 </label>
               </div>
               <div className="emap-cost-toggle">
                 <span>이용 비용</span>
-                <div>
+                <div
+                  className="ui-segments"
+                  data-segment-size="content"
+                  role="group"
+                  aria-label="이용 비용"
+                >
                   <button
                     type="button"
                     aria-pressed={draft.isFree}
-                    className={draft.isFree ? "is-active" : ""}
                     onClick={() => setDraft((previous) => ({ ...previous, isFree: true }))}
                   >
                     무료
@@ -1040,7 +1042,6 @@ export function EventMapCommunity({
                   <button
                     type="button"
                     aria-pressed={!draft.isFree}
-                    className={!draft.isFree ? "is-active" : ""}
                     onClick={() => setDraft((previous) => ({ ...previous, isFree: false }))}
                   >
                     유료
@@ -1052,7 +1053,7 @@ export function EventMapCommunity({
                 <input
                   value={draft.feeNote}
                   maxLength={160}
-                  placeholder="예: 1인 2시간 8,000원 · 음료 별도"
+                  placeholder="예: 1인 2시간 8,000원 (음료 별도)"
                   onChange={(event) =>
                     setDraft((previous) => ({ ...previous, feeNote: event.target.value }))
                   }
@@ -1120,7 +1121,13 @@ export function EventMapCommunity({
             <div className="emap-form-footer">
               <span>등록한 장소는 누구나 볼 수 있어요.</span>
               <button className="emap-primary" type="submit" disabled={submitting}>
-                {submitting ? <LoaderCircle size={16} className="emap-spin" /> : <Plus size={16} />}
+                {submitting ? (
+                  <LoaderCircle size={16} aria-hidden="true" className="emap-spin" />
+                ) : editing ? (
+                  <Check size={16} aria-hidden="true" />
+                ) : (
+                  <Plus size={16} aria-hidden="true" />
+                )}
                 {submitting ? "저장 중…" : editing ? "수정 완료" : "장소 등록"}
               </button>
             </div>
@@ -1178,14 +1185,14 @@ function MapEventDetail({ event }: { event: MapEvent }) {
     <>
       <div className="emap-detail-kicker">
         {event.meetupType === "lightning" ? <Zap size={14} /> : <CalendarDays size={14} />}
-        {MEETUP_TYPE_LABELS[event.meetupType]} · {categoryName(event.categorySlug)}
+        {MEETUP_TYPE_LABELS[event.meetupType]} {categoryName(event.categorySlug)}
         <span>{event.open ? "모집 중" : "모집 마감"}</span>
       </div>
       <h2>{event.title}</h2>
       <p className="emap-detail-address">
         {event.location}
         <a href={naverPlaceLink(event, event.location)} target="_blank" rel="noopener noreferrer">
-          네이버 지도 <ArrowUpRight size={13} />
+          네이버 지도 <ArrowUpRight size={13} aria-hidden="true" />
         </a>
       </p>
       <div className="emap-detail-meta">
@@ -1203,7 +1210,7 @@ function MapEventDetail({ event }: { event: MapEvent }) {
       </div>
       <div className="emap-detail-actions">
         <Link className="emap-primary" href={`/events/${event.id}`}>
-          모집 상세 보기 <ArrowUpRight size={16} />
+          모집 상세 보기 <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
       </div>
     </>

@@ -13,8 +13,8 @@ import {
   RefreshCw,
   ShieldCheck,
   SkipForward,
-  Sparkles,
   Sun,
+  Sparkles,
   Timer,
   Trophy,
   Volume2,
@@ -135,7 +135,6 @@ const freshProgress = (): RoundProgress => ({
 type StageToast = {
   id: number;
   icon: GameIconName;
-  eyebrow: string;
   title: string;
   detail: string;
   swatch?: string;
@@ -173,16 +172,14 @@ function missionToast(
   if (mission.kind === "color")
     return {
       icon: "palette",
-      eyebrow: "찾을 색깔",
-      title: mission.colorName,
+      title: `${mission.colorName} 물건 찾기`,
       detail: "이 색깔의 물건을 가운데 원에 맞추고 셔터를 눌러요.",
       swatch: mission.targetHex,
     };
   if (mission.kind === "object")
     return {
       icon: "package",
-      eyebrow: "찾을 물건",
-      title: mission.label,
+      title: `${mission.label} 찾기`,
       detail:
         mission.targetCount > 1
           ? `${mission.targetCount}개를 한 화면에 함께 담고, 초록 상자가 생기면 셔터를 눌러요.`
@@ -192,19 +189,16 @@ function missionToast(
     return isAttacker
       ? {
           icon: "bomb",
-          eyebrow: "웃음 참기 · 내가 공격자",
-          title: "다른 사람들을 웃겨보세요!",
-          detail: mission.attackCard ?? "카드 미션으로 테이블을 웃겨요.",
+          title: "공격자는 다른 사람을 웃겨요",
+          detail: mission.attackCard ?? "카드에 적힌 미션을 수행하세요.",
         }
       : {
           icon: "bomb",
-          eyebrow: "웃음 참기",
-          title: "웃으면 내 폭탄이 터져요!",
+          title: "웃으면 내 폭탄이 터져요",
           detail: `${attackerName ?? "공격자"}님이 웃기는 동안 무표정을 지키세요.`,
         };
   return {
     icon: "smile",
-    eyebrow: "표정 릴레이",
     title: mission.expressions.map((expr) => SNAP_EXPRESSION_LABELS[expr].label).join(" → "),
     detail: "순서대로 표정을 짓고 잠깐 유지하면 다음으로 넘어가요.",
   };
@@ -218,7 +212,7 @@ const OBJECT_LABEL_KO: Record<string, string> = {
   handbag: "가방",
   backpack: "백팩",
   suitcase: "가방",
-  book: "책·메뉴판",
+  book: "책이나 메뉴판",
   chair: "의자",
   bowl: "그릇",
   laptop: "노트북",
@@ -973,7 +967,9 @@ export function SnapPangStage({
         <div className={styles.badges}>
           <span className={styles.roundBadge}>
             <Sparkles size={13} aria-hidden="true" />
-            {game.stage === "result" ? "최종 3D 시상대" : `R${game.round} / ${game.totalRounds}`}
+            {game.stage === "result"
+              ? "최종 결과"
+              : `총 ${game.totalRounds}라운드 중 ${game.round}라운드`}
           </span>
           {mission && game.stage !== "result" && (
             <span className={styles.kindBadge}>{MISSION_PLAIN_LABEL(mission)}</span>
@@ -1018,7 +1014,6 @@ export function SnapPangStage({
             </span>
           )}
           <span className={styles.toastBody}>
-            <small>{toast.eyebrow}</small>
             <strong>{toast.title}</strong>
             <span>{toast.detail}</span>
           </span>
@@ -1143,7 +1138,7 @@ export function SnapPangStage({
                     </span>
                     <span className={styles.hudTargetText}>
                       <small>
-                        찾을 물건{mission.targetCount > 1 ? ` · ${mission.targetCount}개 함께` : ""}
+                        찾을 물건{mission.targetCount > 1 ? ` ${mission.targetCount}개` : ""}
                       </small>
                       <strong>{mission.label}</strong>
                     </span>
@@ -1155,7 +1150,7 @@ export function SnapPangStage({
                       <GameStageIcon name="bomb" size={22} />
                     </span>
                     <span className={styles.hudTargetText}>
-                      <small>웃음 참기 · 공격자 {attackerName}</small>
+                      <small>웃음 참기 공격자 {attackerName}</small>
                       <strong>웃으면 폭탄이 터져요</strong>
                     </span>
                   </>
@@ -1229,7 +1224,7 @@ export function SnapPangStage({
                       {colorAccuracy >= 75
                         ? "아주 비슷해요! 지금 찍으세요"
                         : colorAccuracy >= SNAP_COLOR_MIN_ACCURACY
-                          ? "점수는 받아요 · 더 비슷한 색을 찾아도 좋아요"
+                          ? "점수를 얻었어요. 더 비슷한 색을 찾아도 돼요."
                           : "가운데 원에 같은 색 물건을 맞춰요"}
                     </small>
                   </span>
@@ -1324,7 +1319,7 @@ export function SnapPangStage({
                   <span>
                     <strong>
                       {myPopped
-                        ? "실패 · 폭탄이 터졌어요"
+                        ? "폭탄이 터졌어요."
                         : modelStatus === "loading"
                           ? "표정 인식 준비 중…"
                           : !faceDetected
@@ -1427,7 +1422,7 @@ export function SnapPangStage({
           <div className={styles.briefOverlay}>
             <div className={styles.briefCard}>
               <span className={styles.roundBadge}>
-                ROUND {game.round} · {MISSION_PLAIN_LABEL(mission)}
+                {game.round}라운드 {MISSION_PLAIN_LABEL(mission)}
               </span>
               {mission.kind === "color" && (
                 <span
@@ -1506,8 +1501,7 @@ export function SnapPangStage({
                     style={{ background: game.mySubmission.hex, width: 16, height: 16 }}
                   />
                   <span>
-                    셔터 완료! 일치도 <strong>{game.mySubmission.accuracy}%</strong> · 다른 참가자를
-                    기다려요
+                    일치도 <strong>{game.mySubmission.accuracy}%</strong>. 다른 참가자를 기다려요
                   </span>
                 </div>
               ) : null}
@@ -1533,7 +1527,7 @@ export function SnapPangStage({
                 <div className={styles.statusBanner} role="status">
                   <CheckCircle2 size={16} aria-hidden="true" />
                   <span>
-                    3D 캡처 성공! ({(game.mySubmission.elapsedMs / 1000).toFixed(1)}초) · 다른
+                    {(game.mySubmission.elapsedMs / 1000).toFixed(1)}초 만에 포착했어요. 다른
                     참가자를 기다려요
                   </span>
                 </div>
@@ -1664,7 +1658,7 @@ export function SnapPangStage({
         <div className={styles.missionPanel}>
           <div className={styles.missionHeader}>
             <h3>
-              <GameStageIcon name="sparkles" size={16} /> ROUND {game.lastResult.round} 결과 발표
+              <GameStageIcon name="sparkles" size={16} /> {game.lastResult.round}라운드 결과
             </h3>
             {game.lastResult.mission.kind === "color" && (
               <span className={styles.kindBadge}>
@@ -1676,7 +1670,7 @@ export function SnapPangStage({
                     height: 14,
                   }}
                 />
-                목표: {game.lastResult.mission.colorName}
+                목표 색상 {game.lastResult.mission.colorName}
               </span>
             )}
           </div>
@@ -1685,7 +1679,7 @@ export function SnapPangStage({
               <li key={entry.playerId} className={styles.resultRow}>
                 <div className={styles.resultLeft}>
                   <span className={styles.rankTag} data-rank={entry.rank ?? undefined}>
-                    {entry.rank ? `${entry.rank}` : "·"}
+                    {entry.rank ? `${entry.rank}위` : "순위 없음"}
                   </span>
                   {entry.hex && (
                     <span className={styles.swatchDot} style={{ background: entry.hex }} />

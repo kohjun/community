@@ -6,7 +6,6 @@
   border-radius: 20px;
   background: #ffffff;
   padding: 16px;
-  box-shadow: 0 8px 28px rgb(10 132 254 / 7%);
 }
 
 .topBar {
@@ -24,30 +23,16 @@
   gap: 8px;
 }
 
-.roundBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: #eaf4ff;
-  color: #095eac;
-  font-size: 12px;
-  font-weight: 750;
-}
-
+.roundBadge,
 .kindBadge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: #f1f5f9;
+  gap: 6px;
   color: #334155;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-
 .timerPill {
   display: inline-flex;
   align-items: center;
@@ -85,7 +70,7 @@
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid #d9e6f6;
-  background: linear-gradient(180deg, #e8f3ff 0%, #f8fbff 100%);
+  background: #fff;
 }
 
 @media (max-width: 520px) {
@@ -419,7 +404,7 @@
 
 .attackCard {
   border-radius: 14px;
-  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  background: #fff7ed;
   border: 1px solid #fed7aa;
   padding: 13px 14px;
   color: #9a3412;
@@ -516,11 +501,13 @@
   justify-content: space-between;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  font-variant-numeric: tabular-nums;
 }
-
+.resultRow:hover {
+  background: #f1f5fa;
+}
 .resultLeft {
   display: flex;
   align-items: center;
@@ -529,33 +516,19 @@
 }
 
 .rankTag {
-  min-width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 800;
-  background: #f1f5f9;
-  color: #334155;
+  min-inline-size: 4.5ch;
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+  color: #475567;
 }
-
 .rankTag[data-rank="1"] {
-  background: #fef08a;
-  color: #854d0e;
+  font-weight: 800;
+  color: #075fc4;
 }
-
-.rankTag[data-rank="2"] {
-  background: #e2e8f0;
-  color: #334155;
-}
-
-.rankTag[data-rank="3"] {
-  background: #fed7aa;
-  color: #9a3412;
-}
-
 .resultMeta {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -573,8 +546,9 @@
 
 .pointsBadge {
   font-size: 14px;
-  font-weight: 800;
-  color: #0a84fe;
+  font-weight: 700;
+  text-align: right;
+  flex-shrink: 0;
   white-space: nowrap;
 }
 
@@ -664,12 +638,6 @@
   display: grid;
   gap: 2px;
   min-width: 0;
-}
-
-.toastBody small {
-  color: #93c5fd;
-  font-size: 12px;
-  font-weight: 750;
 }
 
 .toastBody strong {
@@ -1206,12 +1174,6 @@
 
   .desktopBadge {
     display: none;
-  }
-
-  .roundBadge,
-  .kindBadge {
-    padding: 4px 9px;
-    font-size: 11.5px;
   }
 
   .timerPill {
